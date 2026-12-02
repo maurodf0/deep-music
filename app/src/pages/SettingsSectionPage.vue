@@ -1,0 +1,558 @@
+<script setup lang="ts">
+import M3Switch from '../components/m3/M3Switch.vue'
+import { ink, status } from '../utils/tokens'
+import { computed, ref } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import { api } from '../api/client'
+import Artwork from '../components/Artwork.vue'
+import DeepLogo from '../components/DeepLogo.vue'
+import Icon from '../components/Icon.vue'
+import M3Shape from '../components/M3Shape.vue'
+import PageHeader from '../components/PageHeader.vue'
+import { appVersion, isStandalone, platform } from '../config'
+import { useAccountStore } from '../stores/account'
+import { useOfflineStore } from '../stores/offline'
+import { usePlayerStore } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { useStatsStore } from '../stores/stats'
+import { useUiStore } from '../stores/ui'
+import { useUpdateStore } from '../stores/update'
+import { mix, rgba } from '../utils/color'
+import { nPlays } from '../utils/format'
+
+export type SettingsSection = 'account' | 'playback' | 'offline' | 'lastfm' | 'data' | 'help' | 'about'
+/** Le 4 pagine delle Impostazioni: ognuna raccoglie più sezioni. */
+export type SettingsGroup = 'account' | 'listening' | 'help'
+
+const props = defineProps<{ section: SettingsGroup }>()
+const GROUPS: Record<SettingsGroup, SettingsSection[]> = {
+  account: ['account', 'lastfm'],
+  listening: ['playback', 'offline'],
+  help: ['help', 'data', 'about'],
+}
+const has = (s: SettingsSection) => GROUPS[props.section].includes(s)
+
+const prefs = usePrefsStore()
+const stats = useStatsStore()
+const player = usePlayerStore()
+const ui = useUiStore()
+const account = useAccountStore()
+const offline = useOfflineStore()
+const router = useRouter()
+
+const TITLES: Record<SettingsGroup, { title: string; subtitle: string }> = {
+  account: { title: 'Account', subtitle: 'YouTube Music, sincronizzazione e Last.fm' },
+  listening: { title: 'Ascolto', subtitle: 'Qualità, dissolvenza, equalizzatore, download e statistiche' },
+  help: { title: 'Aiuto e info', subtitle: 'Guida, privacy, versione e servizi usati' },
+}
+const head = computed(() => TITLES[props.section])
+
+/* ----------------------------------------------------------- account */
+async function login() {
+  const ok = await account.login()
+  if (ok) ui.showToast('Accesso eseguito: sincronizzo la tua musica')
+}
+const confirmLogout = ref(false)
+async function logout() {
+  if (!confirmLogout.value) {
+    confirmLogout.value = true
+    return
+  }
+  confirmLogout.value = false
+  await account.logout()
+  ui.showToast('Ora usi Deep come ospite')
+}
+function syncNow() {
+  account.sync()
+}
+const syncLabel = computed(() => {
+  if (account.syncing) return 'Sincronizzo…'
+  if (!account.lastSync) return 'Cronologia, Mi piace e playlist di YouTube Music'
+  const min = Math.round((Date.now() - account.lastSync) / 60000)
+  return min < 1 ? 'Sincronizzato ora' : `Sincronizzato ${min} min fa`
+})
+
+/* ---------------------------------------------------------- playback */
+const CROSSFADE = [0, 3, 6, 9, 12]
+const EQS = [
+  { key: 'flat', label: 'Normale' },
+  { key: 'bass', label: 'Bassi' },
+  { key: 'vocal', label: 'Voce' },
+  { key: 'treble', label: 'Acuti' },
+  { key: 'loud', label: 'Loudness' },
+] as const
+const chipOn = computed(() => ({ backgroundColor: prefs.accent.colors[0] }))
+const chipOnText = computed(() => ({ color: prefs.onAccent }))
+const QUALITIES = [
+  { key: 'standard', label: 'Standard', hint: 'AAC 131 kbps: compatibile con tutto, consuma meno dati.' },
+  { key: 'high', label: 'Massima', hint: 'Opus 146 kbps: il massimo che YouTube Music offre senza abbonamento, più fedele a parità di bitrate.' },
+] as const
+const qualityHint = computed(() => QUALITIES.find((q) => q.key === prefs.state.audioQuality)?.hint ?? '')
+/** cosa offre davvero YouTube al tuo account (misurato dal motore) */
+const available = ref<{ aac: number; opus: number; premium: boolean } | null>(null)
+if (has('playback')) api.quality.get().then((r) => (available.value = r.available)).catch(() => {})
+const availableText = computed(() => {
+  const a = available.value
+  return a ? `Disponibili per i tuoi brani: AAC ${a.aac} kbps · Opus ${a.opus} kbps.` : ''
+})
+function setQuality(k: (typeof QUALITIES)[number]['key']) {
+  prefs.state.audioQuality = k
+}
+function setCrossfade(c: number) {
+  prefs.state.crossfade = c
+}
+function setEq(k: (typeof EQS)[number]['key']) {
+  prefs.state.eq = k
+}
+const engineLabel = computed(() =>
+  player.engineKind === 'native' ? 'Nativo (Media3) · notifica, cuffie, Android Auto' : 'Simulato: nell\'anteprima non c\'è audio reale',
+)
+
+/* ----------------------------------------------------------- offline */
+const offlineSummary = computed(() => `${offline.list.tracks.length} brani · ${offline.sizeLabel}`)
+const hasOffline = computed(() => offline.list.tracks.length > 0)
+const pendingCount = computed(() => offline.list.pending.filter((p) => !p.error).length)
+function openDownloads() {
+  router.push('/offline')
+}
+const confirmOffline = ref(false)
+async function clearOffline() {
+  if (!confirmOffline.value) {
+    confirmOffline.value = true
+    return
+  }
+  confirmOffline.value = false
+  await offline.remove(offline.list.tracks.map((t) => t.id))
+  ui.showToast('Download eliminati')
+}
+
+/* ------------------------------------------------------------ lastfm */
+const lfm = computed(() => account.lastfm)
+const lfKey = ref('')
+const lfSecret = ref('')
+const lfUser = ref('')
+const lfPass = ref('')
+const lfBusy = ref(false)
+const lfError = ref('')
+async function lastfmLogin() {
+  if (lfBusy.value || !lfUser.value || !lfPass.value) return
+  lfBusy.value = true
+  lfError.value = ''
+  try {
+    await account.lastfmLogin(lfUser.value.trim(), lfPass.value, lfKey.value || undefined, lfSecret.value || undefined)
+    lfPass.value = ''
+    ui.showToast('Last.fm collegato')
+  } catch (e) {
+    lfError.value = e instanceof Error ? e.message : 'Accesso non riuscito'
+  } finally {
+    lfBusy.value = false
+  }
+}
+function lastfmLogout() {
+  account.lastfmLogout()
+}
+
+/* -------------------------------------------------------------- dati */
+const playCount = computed(() => stats.plays.length)
+const confirmClear = ref(false)
+function clearHistory() {
+  if (!confirmClear.value) {
+    confirmClear.value = true
+    return
+  }
+  stats.clear()
+  confirmClear.value = false
+  ui.showToast('Cronologia cancellata')
+}
+const confirmReset = ref(false)
+function resetPrefs() {
+  if (!confirmReset.value) {
+    confirmReset.value = true
+    return
+  }
+  confirmReset.value = false
+  prefs.reset()
+  ui.showToast('Preferenze ripristinate')
+}
+
+/* -------------------------------------------------------------- aiuto */
+const FAQ = [
+  {
+    q: 'Come apro il player completo?',
+    a: 'Tocca il mini player in basso. Dalla barra in fondo al player passi a copertina, testo, coda, pannello Audio e informazioni sul brano.',
+  },
+  {
+    q: 'Come funzionano i testi?',
+    a: 'Nel player tocca «Aa». Se il brano ha il testo sincronizzato la riga in corso si illumina e scorre da sola; tocca una riga per saltare in quel punto. «Traduci» apre la scelta della lingua.',
+  },
+  {
+    q: 'Posso ascoltare senza connessione?',
+    a: 'Sì: tocca ↓ in un album o in una playlist, oppure «Scarica» dal menu ⋯ di un brano. I brani scaricati sono in Libreria → Scaricati e funzionano anche in Android Auto.',
+  },
+  {
+    q: 'Come uso Android Auto?',
+    a: 'Collega il telefono all\'auto: Deep compare tra le app multimediali con Home, Recenti, Libreria ed Esplora. Puoi anche dire «Ok Google, riproduci… su Deep».',
+  },
+  {
+    q: 'Come trasmetto a un Chromecast?',
+    a: 'Nel player tocca l\'icona Cast in alto e scegli il dispositivo. Telefono e Chromecast devono essere sulla stessa Wi‑Fi.',
+  },
+  {
+    q: 'Da dove arrivano le statistiche?',
+    a: 'Ogni brano ascoltato per almeno 30 secondi viene registrato sul telefono. Con l\'account Google si aggiunge la cronologia di YouTube Music; il genere arriva da Deezer.',
+  },
+  {
+    q: 'Come cambio i colori?',
+    a: 'In Impostazioni → Aspetto: accento fisso, personalizzato o preso dalla copertina in riproduzione, pagine colorate o scure, stile del player.',
+  },
+  {
+    q: 'Come personalizzo la Home?',
+    a: 'Tocca l\'icona dei cursori accanto al saluto: puoi riordinare e nascondere le sezioni e fissare i mood che preferisci.',
+  },
+]
+const openFaq = ref<number | null>(0)
+function toggleFaq(i: number) {
+  openFaq.value = openFaq.value === i ? null : i
+}
+const guideStyle = computed(() => ({ backgroundColor: prefs.cardBg, borderColor: prefs.cardLine, borderWidth: '1px', borderStyle: 'solid' }))
+const shareMod = typeof NativeModules !== 'undefined' ? NativeModules?.DeepShare : undefined
+const canOpenLinkSettings = !!shareMod?.openLinkSettings
+function openLinkSettings() {
+  shareMod?.openLinkSettings?.()
+}
+function replayGuide() {
+  ui.openOnboarding()
+}
+
+/* --------------------------------------------------------- informazioni */
+const standalone = isStandalone()
+const updates = useUpdateStore()
+/** versione in uso: quella aggiornata dall'app se c'è, altrimenti quella dell'APK */
+const version = computed(() => updates.status?.current ?? appVersion())
+if (has('about')) updates.check({ show: false })
+async function checkUpdates() {
+  if (updates.phase === 'checking') return
+  const s = await updates.check({ force: true })
+  if (!s) ui.showToast('Non riesco a controllare gli aggiornamenti')
+  else if (s.error) ui.showToast('Controllo non riuscito: riprova più tardi')
+  else if (!s.available) ui.showToast(`Hai già l'ultima versione (${s.current})`)
+}
+const bridgeDraft = ref(prefs.state.bridgeUrl)
+const testing = ref<'idle' | 'busy' | 'ok' | 'fail'>('idle')
+async function testBridge() {
+  prefs.setBridge(bridgeDraft.value)
+  testing.value = 'busy'
+  try {
+    await api.health()
+    testing.value = 'ok'
+  } catch {
+    testing.value = 'fail'
+  }
+}
+const SERVICES = [
+  { name: 'YouTube Music', what: 'catalogo, Home, ricerca, audio, testi' },
+  { name: 'LRCLIB', what: 'testi sincronizzati' },
+  { name: 'Deezer', what: 'generi degli artisti' },
+  { name: 'Google Traduttore', what: 'traduzione dei testi' },
+  { name: 'Last.fm', what: 'scrobbling (facoltativo)' },
+]
+</script>
+
+<template>
+  <view class="fill">
+    <scroll-view class="page-scroll" scroll-orientation="vertical">
+      <view>
+        <PageHeader :title="head.title" :subtitle="head.subtitle" />
+
+        <!-- ============================================== account -->
+        <template v-if="has('account')">
+          <view class="set-card set-card--first">
+            <template v-if="account.loggedIn">
+              <view class="row set-row">
+                <Artwork v-if="account.info.photo" :src="account.info.photo" :size="52" round />
+                <view v-else class="set-avatar" :style="prefs.accentGradient"><text class="set-avatar-text">{{ account.initial || 'G' }}</text></view>
+                <view class="fill set-account-text">
+                  <text class="set-row-title" text-maxline="1">{{ account.info.name }}</text>
+                  <text class="set-row-sub" text-maxline="1">{{ account.info.email || account.info.handle || 'Account Google' }}</text>
+                </view>
+              </view>
+              <view class="row set-row hairline-top" @tap="syncNow">
+                <view class="fill">
+                  <text class="set-row-title">Sincronizza ora</text>
+                  <text class="set-row-sub">{{ syncLabel }}</text>
+                </view>
+                <Icon name="refresh" :size="20" :color="ink.secondary" />
+              </view>
+              <view class="row set-row hairline-top" @tap="logout">
+                <text class="set-row-title fill set-danger">{{ confirmLogout ? 'Tocca di nuovo per uscire' : 'Esci dall\'account' }}</text>
+              </view>
+            </template>
+            <template v-else>
+              <view class="row set-row">
+                <view class="set-avatar set-avatar--shape">
+                  <M3Shape class="set-tile-shape" name="cookie12" :size="46" :color="prefs.scheme.secondaryContainer" />
+                  <Icon name="user" :size="22" :color="prefs.scheme.onSecondaryContainer" />
+                </view>
+                <view class="fill set-account-text">
+                  <text class="set-row-title">Ospite</text>
+                  <text class="set-row-sub">Ascolti, statistiche e libreria restano su questo telefono</text>
+                </view>
+              </view>
+              <view v-if="account.available()" class="set-google" @tap="login">
+                <view class="set-google-g"><text class="set-google-g-text">G</text></view>
+                <text class="set-google-text">{{ account.busy ? 'Accesso in corso…' : 'Accedi con Google' }}</text>
+              </view>
+            </template>
+          </view>
+          <text class="set-label">Cosa cambia con l'account</text>
+          <view class="set-card">
+            <text class="set-bullet">• Home e consigli personalizzati da YouTube Music</text>
+            <text class="set-bullet">• La cronologia di YouTube Music entra nelle statistiche</text>
+            <text class="set-bullet">• I «Mi piace» e le playlist si sincronizzano in entrambe le direzioni</text>
+            <text class="set-bullet">• La password resta su Google: Deep riceve solo il permesso di accesso</text>
+          </view>
+        </template>
+
+        <!-- ============================================ riproduzione -->
+        <template v-if="has('playback')">
+          <text class="set-label set-label--first">Dissolvenza tra i brani</text>
+          <view class="set-card">
+            <text class="set-row-sub">Il brano successivo entra mentre quello attuale sfuma. Non si applica con «Ripeti brano» e con il Chromecast.</text>
+            <view class="row set-chips">
+              <view v-for="c in CROSSFADE" :key="c" class="set-chip" :style="prefs.state.crossfade === c ? chipOn : undefined" @tap="setCrossfade(c)">
+                <text class="set-chip-text" :style="prefs.state.crossfade === c ? chipOnText : undefined">{{ c ? c + ' s' : 'No' }}</text>
+              </view>
+            </view>
+          </view>
+
+          <text class="set-label">Equalizzatore</text>
+          <view class="set-card">
+            <text class="set-row-sub">Vale per tutta la musica di Deep, anche in cuffia e in auto.</text>
+            <view class="row set-chips">
+              <view v-for="e in EQS" :key="e.key" class="set-chip" :style="prefs.state.eq === e.key ? chipOn : undefined" @tap="setEq(e.key)">
+                <text class="set-chip-text" :style="prefs.state.eq === e.key ? chipOnText : undefined">{{ e.label }}</text>
+              </view>
+            </view>
+          </view>
+
+          <text class="set-label">Timer di spegnimento</text>
+          <view class="set-card">
+            <text class="set-row-sub">Si imposta dal player: pulsante con i cursori → Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>
+          </view>
+
+          <text class="set-label">Qualità e motore</text>
+          <view class="set-card">
+            <view class="set-row">
+              <text class="set-row-title">Qualità audio</text>
+              <text class="set-row-sub">{{ qualityHint }}</text>
+              <text v-if="availableText" class="set-row-sub set-quality-av">{{ availableText }}</text>
+              <view class="row set-chips">
+                <view v-for="q in QUALITIES" :key="q.key" class="set-chip" :style="prefs.state.audioQuality === q.key ? chipOn : undefined" @tap="setQuality(q.key)">
+                  <text class="set-chip-text" :style="prefs.state.audioQuality === q.key ? chipOnText : undefined">{{ q.label }}</text>
+                </view>
+              </view>
+            </view>
+            <view class="row set-row hairline-top">
+              <view class="fill">
+                <text class="set-row-title">Motore audio</text>
+                <text class="set-row-sub">{{ engineLabel }}</text>
+              </view>
+              <text class="set-badge">{{ platform }}</text>
+            </view>
+          </view>
+        </template>
+
+        <!-- =============================================== offline -->
+        <template v-if="has('offline')">
+          <text class="set-group">Download</text>
+          <view class="set-card set-card--first">
+            <view class="row set-row" @tap="openDownloads">
+              <view class="set-tile">
+                <M3Shape class="set-tile-shape" name="clover" :size="44" :color="prefs.scheme.tertiaryContainer" />
+                <Icon name="download" :size="20" :color="prefs.scheme.onTertiaryContainer" />
+              </view>
+              <view class="fill">
+                <text class="set-row-title">Brani scaricati</text>
+                <text class="set-row-sub">{{ offlineSummary }}{{ pendingCount ? ' · ' + pendingCount + ' in download' : '' }}</text>
+              </view>
+              <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+            </view>
+            <view v-if="hasOffline" class="row set-row hairline-top" @tap="clearOffline">
+              <text class="set-row-title fill set-danger">{{ confirmOffline ? 'Tocca di nuovo per eliminare tutto' : 'Elimina tutti i download' }}</text>
+            </view>
+          </view>
+          <text class="set-label">Come funziona</text>
+          <view class="set-card">
+            <text class="set-bullet">• Tocca ↓ in un album o in una playlist, oppure «Scarica» dal menu ⋯ di un brano</text>
+            <text class="set-bullet">• Un brano occupa circa 3–4 MB</text>
+            <text class="set-bullet">• I brani scaricati suonano senza rete, anche in Android Auto e con il Chromecast</text>
+            <text class="set-bullet">• Se un download non riesce, Deep riprova da solo fino a tre volte</text>
+          </view>
+        </template>
+
+        <!-- ================================================ last.fm -->
+        <template v-if="has('playback')">
+          <text class="set-group">Statistiche</text>
+          <view class="set-card">
+            <view class="row set-row" @tap="prefs.state.recapPreview = !prefs.state.recapPreview">
+              <view class="fill">
+                <text class="set-row-title">Anteprima riepilogo annuale</text>
+                <text class="set-row-sub">Di solito compare a dicembre nelle Statistiche</text>
+              </view>
+              <M3Switch :on="prefs.state.recapPreview" />
+            </view>
+            <view v-if="prefs.recapAvailable" class="row set-row hairline-top" @tap="router.push('/wrapped')">
+              <view class="fill">
+                <text class="set-row-title">Apri il riepilogo</text>
+                <text class="set-row-sub">Il tuo anno in musica</text>
+              </view>
+              <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+            </view>
+          </view>
+        </template>
+
+        <template v-if="has('lastfm')">
+          <text class="set-group">Last.fm</text>
+          <view class="set-card set-card--first">
+            <view v-if="lfm.user" class="row set-row">
+              <view class="set-avatar" :style="{ backgroundColor: '#d51007' }"><Icon name="scrobble" :size="22" :color="ink.primary" /></view>
+              <view class="fill set-account-text">
+                <text class="set-row-title">{{ lfm.user }}</text>
+                <text class="set-row-sub">Scrobbling attivo{{ lfm.queued ? ' · ' + lfm.queued + ' in attesa di rete' : '' }}</text>
+              </view>
+              <view class="pill set-btn" @tap="lastfmLogout"><text class="pill-text">Esci</text></view>
+            </view>
+            <template v-else>
+              <template v-if="!lfm.configured">
+                <text class="set-field-label">Chiave API (gratuita, da last.fm/api/account/create)</text>
+                <input class="set-input" :value="lfKey" placeholder="API key" @input="(e: any) => (lfKey = e.detail.value)" />
+                <input class="set-input set-input--gap" :value="lfSecret" placeholder="Shared secret" @input="(e: any) => (lfSecret = e.detail.value)" />
+              </template>
+              <input class="set-input set-input--gap" :value="lfUser" placeholder="Nome utente Last.fm" @input="(e: any) => (lfUser = e.detail.value)" />
+              <input class="set-input set-input--gap" :value="lfPass" placeholder="Password" type="password" @input="(e: any) => (lfPass = e.detail.value)" />
+              <view class="row set-bridge-row">
+                <view class="pill pill--accent" @tap="lastfmLogin"><text class="pill-text">{{ lfBusy ? 'Accesso…' : 'Collega Last.fm' }}</text></view>
+                <text v-if="lfError" class="set-status set-danger">{{ lfError }}</text>
+              </view>
+            </template>
+          </view>
+          <text class="set-label">Cos'è lo scrobbling</text>
+          <view class="set-card">
+            <text class="set-bullet">• Ogni brano ascoltato per almeno metà (o 4 minuti) finisce sul tuo profilo Last.fm</text>
+            <text class="set-bullet">• Statistiche a vita su tutte le app e i dispositivi, consigli e classifiche con gli amici</text>
+            <text class="set-bullet">• Senza connessione gli scrobble restano in coda e partono appena torna la rete</text>
+            <text class="set-bullet">• La chiave API si crea una volta sola, gratis; puoi condividerla con i tuoi amici</text>
+          </view>
+        </template>
+
+        <!-- ================================================== dati -->
+        <template v-if="has('data')">
+          <text class="set-group">Privacy e dati</text>
+          <text class="set-label set-label--first">Cosa salva Deep</text>
+          <view class="set-card">
+            <text class="set-bullet">• Cronologia degli ascolti ({{ nPlays(playCount) }}), libreria, playlist e preferenze</text>
+            <text class="set-bullet">• Tutto resta nella memoria privata dell'app su questo telefono</text>
+            <text class="set-bullet">• Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text>
+            <text class="set-bullet">• Con l'account Google, il permesso di accesso resta solo sul telefono</text>
+          </view>
+          <view class="set-card set-card--gap">
+            <view class="row set-row" @tap="clearHistory">
+              <view class="fill">
+                <text class="set-row-title set-danger">{{ confirmClear ? 'Tocca di nuovo per confermare' : 'Cancella cronologia ascolti' }}</text>
+                <text class="set-row-sub">Azzera statistiche, riepilogo e playlist automatiche</text>
+              </view>
+              <Icon name="trash" :size="20" color="#ff5a6e" />
+            </view>
+            <view class="row set-row hairline-top" @tap="resetPrefs">
+              <view class="fill">
+                <text class="set-row-title set-danger">{{ confirmReset ? 'Tocca di nuovo per confermare' : 'Ripristina le preferenze' }}</text>
+                <text class="set-row-sub">Colori, Home, audio e lingua tornano come all'inizio</text>
+              </view>
+            </view>
+          </view>
+        </template>
+
+        <!-- ================================================= aiuto -->
+        <template v-if="has('help')">
+          <view class="set-guide" :style="guideStyle" @tap="replayGuide">
+            <view class="fill">
+              <text class="set-guide-t">Rivedi la guida</text>
+              <text class="set-guide-s">Il tour iniziale con tutte le funzioni di Deep</text>
+            </view>
+            <view class="set-guide-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="16" :color="prefs.onAccent" /></view>
+          </view>
+          <view v-if="canOpenLinkSettings" class="set-card set-card--gap">
+            <view class="row set-row" @tap="openLinkSettings">
+              <view class="fill">
+                <text class="set-row-title">Apri i link con Deep</text>
+                <text class="set-row-sub">Attiva «Apri link supportati»: i link di YouTube Music condivisi con te si apriranno qui.</text>
+              </view>
+              <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+            </view>
+          </view>
+          <text class="set-label">Domande frequenti</text>
+          <view class="set-card">
+            <view v-for="(f, i) in FAQ" :key="f.q" class="set-faq" :class="{ 'hairline-top': i > 0 }" @tap="toggleFaq(i)">
+              <view class="row">
+                <text class="set-row-title fill">{{ f.q }}</text>
+                <Icon :name="openFaq === i ? 'chevronUp' : 'chevronDown'" :size="16" :color="ink.secondary" />
+              </view>
+              <text v-if="openFaq === i" class="set-faq-a">{{ f.a }}</text>
+            </view>
+          </view>
+        </template>
+
+        <!-- ========================================== informazioni -->
+        <template v-if="has('about')">
+          <text class="set-group">Informazioni</text>
+          <view class="set-about">
+            <DeepLogo :size="96" />
+            <text class="set-about-name">DEEP Music</text>
+            <text class="set-about-ver">Versione {{ version }} · {{ platform }}</text>
+          </view>
+          <view v-if="updates.status?.enabled" class="set-card set-card--gap">
+            <view class="row set-row" @tap="updates.status?.available ? (updates.open = true) : checkUpdates()">
+              <view class="fill">
+                <text class="set-row-title">{{ updates.status?.available ? `Aggiorna alla ${updates.status.version}` : 'Cerca aggiornamenti' }}</text>
+                <text class="set-row-sub">{{ updates.phase === 'checking' ? 'Controllo in corso…' : 'Le novità arrivano direttamente nell\'app, senza reinstallare' }}</text>
+              </view>
+              <Icon name="download" :size="18" :color="updates.status?.available ? prefs.accent.colors[0] : ink.tertiary" />
+            </view>
+          </view>
+          <text class="set-label">Servizi usati</text>
+          <view class="set-card">
+            <view v-for="(s, i) in SERVICES" :key="s.name" class="row set-row" :class="{ 'hairline-top': i > 0 }">
+              <view class="fill">
+                <text class="set-row-title">{{ s.name }}</text>
+                <text class="set-row-sub">{{ s.what }}</text>
+              </view>
+            </view>
+          </view>
+          <text class="set-label">Motore</text>
+          <view class="set-card">
+            <text class="set-bullet">• Interfaccia: Vue Lynx</text>
+            <text class="set-bullet">• Motore YouTube Music integrato nell'app (nessun server esterno)</text>
+            <text class="set-bullet">• Audio: Media3 / ExoPlayer, Android Auto, Chromecast</text>
+          </view>
+
+          <template v-if="!standalone">
+            <text class="set-label">Server bridge (sviluppo)</text>
+            <view class="set-card">
+              <text class="set-field-label">Indirizzo del bridge YouTube Music</text>
+              <input class="set-input" :value="bridgeDraft" placeholder="http://192.168.1.10:8787" @input="(e: any) => (bridgeDraft = e.detail.value)" @confirm="testBridge" />
+              <view class="row set-bridge-row">
+                <view class="pill pill--accent" @tap="testBridge"><text class="pill-text">Salva e verifica</text></view>
+                <text v-if="testing === 'busy'" class="set-status">Verifico…</text>
+                <text v-else-if="testing === 'ok'" class="set-status set-ok">● Connesso</text>
+                <text v-else-if="testing === 'fail'" class="set-status set-danger">● Non raggiungibile</text>
+              </view>
+            </view>
+          </template>
+        </template>
+
+        <view class="bottom-spacer" />
+      </view>
+    </scroll-view>
+  </view>
+</template>

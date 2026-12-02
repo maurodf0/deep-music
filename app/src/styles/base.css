@@ -1,0 +1,413 @@
+@import './tokens.css';
+
+/*
+ * In Lynx il layout predefinito è "linear": rendiamo esplicito flex in colonna
+ * per tutte le view, così il comportamento è prevedibile come su web/RN.
+ */
+view {
+  display: flex;
+  flex-direction: column;
+}
+
+text {
+  color: var(--label);
+  font-size: 15px;
+  /* su Android text-maxline taglia il testo solo con overflow nascosto */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------------------------------------------------------------- layout */
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+}
+.fill {
+  flex: 1;
+}
+.center {
+  align-items: center;
+  justify-content: center;
+}
+
+/* pagina scrollabile a tutta altezza */
+.page-scroll {
+  width: 100%;
+  height: 100%;
+}
+
+/* spazio per mini player + tab bar in fondo alle pagine */
+.bottom-spacer {
+  height: 200px;
+}
+
+/* ------------------------------------------------------------ tipografia */
+/*
+ * Una sola scala: i titoli grandi (34px e oltre) e i numeri usano il carattere
+ * stretto "Deep Display" (Bricolage Grotesque, registrato all'avvio), senza
+ * stringere la spaziatura; titoli di sezione e testo usano il carattere di
+ * sistema. Il display è già nero (800): niente grassetto sintetico.
+ */
+.t-display {
+  font-family: 'Deep Display';
+  font-weight: normal;
+}
+.t-large-title {
+  font-family: 'Deep Display';
+  font-size: 45px;
+  font-weight: normal;
+  letter-spacing: 0.4px;
+}
+/* titoli di sezione: carattere di sistema in grassetto, più leggibile del display stretto */
+.t-title {
+  font-size: 22px;
+  font-weight: 500;
+}
+.t-headline {
+  font-size: 16px;
+  font-weight: 500;
+}
+.t-body {
+  font-size: 16px;
+}
+.t-sub {
+  font-size: 14px;
+  color: var(--label-2);
+}
+.t-caption {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  color: var(--label-3);
+}
+.t-dim {
+  color: var(--label-2);
+}
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+/* --------------------------------------------- scala tipografica Material 3 */
+/* display e headline large usano "Deep Display" (già nero: nessun grassetto sintetico) */
+.m3-display-large {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 57px;
+  line-height: 64px;
+  letter-spacing: -0.25px;
+}
+.m3-display-medium {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 45px;
+  line-height: 52px;
+}
+.m3-display-small {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 36px;
+  line-height: 44px;
+}
+.m3-headline-large {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 32px;
+  line-height: 40px;
+}
+.m3-headline-medium {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 400;
+}
+.m3-headline-small {
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+}
+.m3-title-large {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.m3-title-medium {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+.m3-title-small {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+.m3-body-large {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+.m3-body-medium {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0.25px;
+}
+.m3-body-small {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+}
+.m3-label-large {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+.m3-label-medium {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+.m3-label-small {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* ------------------------------------------------------------ superfici */
+.card {
+  background-color: var(--surface-1);
+  border-radius: var(--r-lg);
+}
+.hairline-top {
+  border-top-width: 0.5px;
+  border-top-style: solid;
+  border-top-color: var(--hairline);
+}
+
+/* --------------------------------------------------------------- pulsanti */
+.pill {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 22px;
+  background-color: var(--surface-2);
+}
+.pill-text {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pill--accent {
+  background-color: var(--accent);
+}
+.pill--accent .pill-text {
+  color: var(--on-accent);
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn--surface {
+  background-color: var(--surface-2);
+}
+
+/* feedback al tocco: un piccolo affondo, come un oggetto fisico */
+.pressable {
+  transition: transform 0.14s ease-out, opacity 0.14s ease-out;
+}
+.pressable:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+/* -------------------------------------------------------------- sezioni */
+.section {
+  margin-top: 32px;
+}
+.section-head {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 20px;
+  margin-bottom: 12px;
+}
+.h-scroll {
+  width: 100%;
+}
+.h-scroll-inner {
+  display: flex;
+  flex-direction: row;
+  padding: 0 20px;
+}
+
+/* ------------------------------------------------------------ animazioni */
+@keyframes a-fade {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes a-sheet {
+  0% {
+    transform: translateY(100%);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+@keyframes a-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+@keyframes a-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes a-cascade {
+  0% {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+/* blocchi che entrano uno dopo l'altro (ritardo inline: animationDelay) */
+.cascade {
+  animation: a-cascade 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
+}
+/* fondo dei fogli e dei popup */
+.anim-fade {
+  animation: a-fade 0.22s ease-out;
+}
+/* fogli che salgono dal basso */
+.anim-sheet {
+  animation: a-sheet 0.34s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+/* contenuti che entrano salendo */
+.anim-rise {
+  animation: a-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.anim-pop {
+  animation: a-pop 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* uscita in dissolvenza (Transition name="fade") */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* cambio pagina (Transition name="page") */
+.page-enter-active {
+  transition: opacity 0.24s ease-out, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.page-leave-active {
+  transition: opacity 0.12s ease-in;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateX(18px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+/* --------------------------------------------- forme M3 Expressive (pulsanti) */
+/*
+ * m3s-<taglia>-<round|square>: raggio della forma a riposo e, alla pressione,
+ * angoli più stretti (shape morph). Le usano M3Button, IconButton e i gruppi.
+ */
+.m3s-xs-round {
+  border-radius: 16px;
+}
+.m3s-xs-square {
+  border-radius: 12px;
+}
+.m3s-xs-round:active,
+.m3s-xs-square:active {
+  border-radius: 8px;
+  transform: scale(0.96);
+}
+.m3s-sm-round {
+  border-radius: 20px;
+}
+.m3s-sm-square {
+  border-radius: 12px;
+}
+.m3s-sm-round:active,
+.m3s-sm-square:active {
+  border-radius: 8px;
+  transform: scale(0.96);
+}
+.m3s-md-round {
+  border-radius: 28px;
+}
+.m3s-md-square {
+  border-radius: 16px;
+}
+.m3s-md-round:active,
+.m3s-md-square:active {
+  border-radius: 12px;
+  transform: scale(0.96);
+}
+.m3s-lg-round {
+  border-radius: 48px;
+}
+.m3s-lg-square {
+  border-radius: 28px;
+}
+.m3s-lg-round:active,
+.m3s-lg-square:active {
+  border-radius: 16px;
+  transform: scale(0.96);
+}
+.m3s-xl-round {
+  border-radius: 68px;
+}
+.m3s-xl-square {
+  border-radius: 28px;
+}
+.m3s-xl-round:active,
+.m3s-xl-square:active {
+  border-radius: 16px;
+  transform: scale(0.96);
+}

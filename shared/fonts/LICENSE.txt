@@ -1,0 +1,4 @@
+Bricolage Grotesque — Copyright 2022 The Bricolage Grotesque Project Authors
+(https://github.com/ateliertriay/bricolage). Licensed under the SIL Open Font
+License, Version 1.1 (https://openfontlicense.org). Istanze statiche
+(opsz 96, wdth 75, wght 700/800) generate da Google Fonts.

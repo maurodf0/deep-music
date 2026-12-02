@@ -1,0 +1,235 @@
+<script setup lang="ts">
+import IconButton from '../components/m3/IconButton.vue'
+import { ink, status } from '../utils/tokens'
+import { computed, ref } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import Artwork from '../components/Artwork.vue'
+import Icon from '../components/Icon.vue'
+import LargeHeader from '../components/LargeHeader.vue'
+import StateView from '../components/StateView.vue'
+import { useNav } from '../composables/useNav'
+import { useAccountStore } from '../stores/account'
+import { useLibraryStore } from '../stores/library'
+import { useOfflineStore } from '../stores/offline'
+import { useStatsStore } from '../stores/stats'
+import { usePrefsStore } from '../stores/prefs'
+import { useUiStore } from '../stores/ui'
+import { tileGradient } from '../utils/color'
+
+defineOptions({ name: 'LibraryPage' })
+
+type Filter = 'all' | 'playlist' | 'album' | 'artist'
+
+const router = useRouter()
+const nav = useNav()
+const library = useLibraryStore()
+const prefs = usePrefsStore()
+const ui = useUiStore()
+const filter = ref<Filter>('all')
+
+const FILTERS: Array<{ key: Filter; label: string }> = [
+  { key: 'all', label: 'Tutto' },
+  { key: 'playlist', label: 'Playlist' },
+  { key: 'album', label: 'Album' },
+  { key: 'artist', label: 'Artisti' },
+]
+
+const account = useAccountStore()
+const offline = useOfflineStore()
+const stats = useStatsStore()
+const smart = computed(() => stats.smartPlaylists())
+/** salvati qui + quelli dell'account YouTube Music (senza doppioni) */
+const saved = computed(() => {
+  const r = account.remote
+  const all = [...library.state.saved, ...r.playlists, ...r.albums, ...r.artists]
+  const seen = new Set<string>()
+  return all.filter((c) => {
+    if (seen.has(c.id) || (filter.value !== 'all' && c.kind !== filter.value)) return false
+    seen.add(c.id)
+    return true
+  })
+})
+const showLocal = computed(() => filter.value === 'all' || filter.value === 'playlist')
+const isEmpty = computed(
+  () => !library.state.liked.length && !library.state.playlists.length && !saved.value.length,
+)
+
+function newPlaylist() {
+  const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`)
+  ui.showToast(`Creata «${pl.name}»`)
+  router.push(`/local/${pl.id}`)
+}
+
+const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as const
+</script>
+
+<template>
+  <scroll-view class="page-scroll" scroll-orientation="vertical">
+    <view>
+      <LargeHeader title="Libreria">
+        <IconButton icon="plus" variant="tonal" @tap="newPlaylist" />
+      </LargeHeader>
+
+      <scroll-view class="h-scroll lib-filters" scroll-orientation="horizontal">
+        <view class="h-scroll-inner">
+          <view
+            v-for="f in FILTERS"
+            :key="f.key"
+            class="filter-chip"
+            :style="filter === f.key ? { backgroundColor: prefs.accent.colors[0] } : undefined"
+            @tap="filter = f.key"
+          >
+            <text class="filter-text" :style="filter === f.key ? { color: prefs.onAccent, fontWeight: '700' } : undefined">{{ f.label }}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="lib-list">
+        <!-- creati per te (dai tuoi ascolti) -->
+        <scroll-view v-if="filter === 'all' && smart.length" class="h-scroll lib-smart" scroll-orientation="horizontal">
+          <view class="h-scroll-inner">
+            <view v-for="p in smart" :key="p.id" class="lib-smart-card" @tap="router.push(`/smart/${p.id}`)">
+              <view class="lib-smart-cover">
+                <Artwork v-if="p.tracks[0]?.artwork" :src="p.tracks[0].artwork" :size="64" :radius="12" />
+                <view class="lib-smart-dot" :style="{ backgroundColor: p.color }" />
+                <text class="lib-smart-name" text-maxline="2">{{ p.title }}</text>
+              </view>
+              <text class="lib-smart-sub" text-maxline="1">{{ p.tracks.length }} brani</text>
+            </view>
+          </view>
+        </scroll-view>
+
+        <!-- scaricati -->
+        <view v-if="filter === 'all' && (offline.list.tracks.length || offline.list.pending.length)" class="lib-row" @tap="router.push('/offline')">
+          <view class="lib-cover" :style="tileGradient(status.success)">
+            <Icon name="download" :size="26" />
+          </view>
+          <view class="lib-text">
+            <text class="lib-title">Scaricati</text>
+            <text class="t-sub">{{ offline.list.tracks.length }} brani · {{ offline.sizeLabel }}{{ offline.list.pending.length ? ` · ${offline.list.pending.length} in download` : '' }}</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
+        <!-- brani preferiti -->
+        <view v-if="filter === 'all'" class="lib-row" @tap="router.push('/liked')">
+          <view class="lib-cover" :style="prefs.accentGradient">
+            <Icon name="heartFill" :size="26" />
+          </view>
+          <view class="lib-text">
+            <text class="lib-title">Brani che ti piacciono</text>
+            <text class="t-sub">Playlist · {{ library.state.liked.length }} brani</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
+        <!-- playlist locali -->
+        <template v-if="showLocal">
+          <view v-for="pl in library.state.playlists" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
+            <view class="lib-cover" :style="tileGradient(pl.color)">
+              <Artwork v-if="pl.tracks[0]?.artwork" :src="pl.tracks[0].artwork" :size="64" :radius="10" />
+              <Icon v-else name="note" :size="24" :color="ink.primary" />
+            </view>
+            <view class="lib-text">
+              <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
+              <text class="t-sub">Playlist · {{ pl.tracks.length }} brani · tua</text>
+            </view>
+            <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+          </view>
+        </template>
+
+        <!-- raccolte salvate -->
+        <view v-for="c in saved" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
+          <Artwork :src="c.artwork" :size="64" :seed="c.id" :radius="10" :round="c.kind === 'artist'" />
+          <view class="lib-text">
+            <text class="lib-title" text-maxline="1">{{ c.title }}</text>
+            <text class="t-sub" text-maxline="1">{{ kindLabel[c.kind] }}{{ c.subtitle && c.kind !== 'artist' ? ' · ' + c.subtitle.split(' • ').slice(-1)[0] : '' }}</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+      </view>
+
+      <StateView
+        v-if="isEmpty"
+        kind="empty"
+        icon="library"
+        title="La tua libreria è vuota"
+        message="Metti ♥ ai brani, salva album e artisti o crea una playlist con il pulsante +"
+        action="Cerca musica"
+        @action="router.push('/search')"
+      />
+
+      <view class="bottom-spacer" />
+    </view>
+  </scroll-view>
+</template>
+
+<style>
+.lib-filters {
+  margin-top: 12px;
+}
+.lib-list {
+  margin-top: 12px;
+}
+.lib-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 20px;
+}
+.lib-cover {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+}
+.lib-text {
+  flex: 1;
+  margin: 0 12px 0 16px;
+}
+.lib-title {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.lib-smart {
+  margin-bottom: 12px;
+}
+.lib-smart-card {
+  width: 136px;
+  margin-right: 12px;
+}
+.lib-smart-cover {
+  width: 136px;
+  height: 136px;
+  border-radius: 20px;
+  padding: 12px;
+  justify-content: space-between;
+  background-color: var(--card);
+  border-width: 0.5px;
+  border-style: solid;
+  border-color: var(--card-line);
+}
+.lib-smart-dot {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+}
+.lib-smart-name {
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--label);
+  letter-spacing: -0.3px;
+}
+.lib-smart-sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+</style>

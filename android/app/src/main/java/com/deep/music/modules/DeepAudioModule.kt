@@ -1,0 +1,33 @@
+package com.deep.music.modules
+
+import android.content.Context
+import com.deep.music.auto.PlayerHub
+import com.lynx.jsbridge.LynxMethod
+import com.lynx.jsbridge.LynxModule
+import com.lynx.tasm.behavior.LynxContext
+import org.json.JSONObject
+
+/** Riproduzione nativa (Media3/ExoPlayer) — vedi docs/native-audio.md */
+class DeepAudioModule(context: Context) : LynxModule(context) {
+    init {
+        PlayerHub.init((context as? LynxContext)?.context ?: context)
+    }
+
+    @LynxMethod
+    fun load(url: String, meta: String, autoplay: Boolean) =
+        PlayerHub.loadFromApp(url, runCatching { JSONObject(meta) }.getOrDefault(JSONObject()), autoplay)
+
+    @LynxMethod fun play() = PlayerHub.play()
+    @LynxMethod fun pause() = PlayerHub.pause()
+    @LynxMethod fun seek(seconds: Double) = PlayerHub.seek(seconds)
+    @LynxMethod fun stop() = PlayerHub.stop()
+    @LynxMethod fun setVolume(v: Double) = PlayerHub.setVolume(v.toFloat())
+    /** secondi di dissolvenza tra i brani (0 = disattivata) */
+    @LynxMethod fun setCrossfade(sec: Double) { PlayerHub.crossfade = sec.toInt().coerceIn(0, 12) }
+    /** flat | bass | vocal | treble | loud */
+    @LynxMethod fun setEq(preset: String) = PlayerHub.setEq(preset)
+    /** timer di spegnimento: sfuma e mette in pausa */
+    @LynxMethod fun fadeOutAndPause(sec: Double) = PlayerHub.fadeOutAndPause(sec)
+    /** brani che seguono quello in corso (JSON): servono se l'interfaccia viene chiusa */
+    @LynxMethod fun setUpcoming(tracks: String, radio: Boolean) = PlayerHub.setUpcoming(tracks, radio)
+}

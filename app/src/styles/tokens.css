@@ -1,0 +1,95 @@
+/*
+ * Deep — design tokens, Material 3 (tema scuro).
+ *
+ * I colori sono i ruoli M3 (--md-*) calcolati a runtime dal colore della
+ * copertina in riproduzione (vedi utils/m3.ts e stores/prefs: themeVars).
+ * Qui ci sono i valori di partenza, cioè lo schema neutro (nessun brano).
+ * Le variabili storiche (--bg, --label, --accent…) restano come alias dei
+ * ruoli M3 e vengono aggiornate insieme a loro.
+ */
+:root {
+  /* ruoli colore M3 (schema neutro di partenza) */
+  --md-primary: #c7c6c6;
+  --md-on-primary: #303031;
+  --md-primary-container: #919190;
+  --md-on-primary-container: #161718;
+  --md-inverse-primary: #5e5e5e;
+  --md-secondary: #c8c6c5;
+  --md-on-secondary: #303030;
+  --md-secondary-container: #474746;
+  --md-on-secondary-container: #b7b5b4;
+  --md-tertiary: #cac5c7;
+  --md-on-tertiary: #323031;
+  --md-tertiary-container: #948f91;
+  --md-on-tertiary-container: #181718;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+  --md-surface: #141313;
+  --md-surface-dim: #141313;
+  --md-surface-bright: #3a3939;
+  --md-surface-container-lowest: #0e0e0e;
+  --md-surface-container-low: #1c1b1b;
+  --md-surface-container: #201f1f;
+  --md-surface-container-high: #2a2a2a;
+  --md-surface-container-highest: #353434;
+  --md-on-surface: #e5e2e1;
+  --md-on-surface-variant: #c4c7c7;
+  --md-inverse-surface: #e5e2e1;
+  --md-inverse-on-surface: #313030;
+  --md-outline: #8e9192;
+  --md-outline-variant: #444748;
+  --md-scrim: #000000;
+
+  /* alias storici → ruoli M3 */
+  --bg: #141313;
+  --app-bg: #141313;
+  --bg-elevated: #201f1f;
+  --bg-sheet: #2a2a2a;
+  --card: #201f1f;
+  --card-line: #444748;
+  --surface-1: rgba(255, 255, 255, 0.04);
+  --surface-2: rgba(255, 255, 255, 0.07);
+  --surface-3: rgba(255, 255, 255, 0.11);
+  --hairline: #444748;
+  --label: #e5e2e1;
+  --label-2: #c4c7c7;
+  --label-3: #8e9192;
+  --label-4: #444748;
+  --on-light: #0b0b10;
+  --accent: #c7c6c6;
+  --accent-2: #919190;
+  --on-accent: #303031;
+
+  /* stato */
+  --danger: #ffb4ab;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --scrim: rgba(0, 0, 0, 0.55);
+
+  /* spazio: 2 · 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40 · 48 · 64 */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+
+  /* forme M3 (raggi) */
+  --shape-xs: 4px;
+  --shape-sm: 8px;
+  --shape-md: 12px;
+  --shape-lg: 16px;
+  --shape-lg-plus: 20px;
+  --shape-xl: 28px;
+  --shape-xl-plus: 32px;
+  --shape-xxl: 48px;
+  --shape-full: 999px;
+  /* alias storici */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 28px;
+}

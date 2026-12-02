@@ -1,0 +1,6 @@
+<resources>
+    <color name="deep_bg">#07070B</color>
+    <color name="ic_launcher_background">#0B0B10</color>
+    <!-- puntino dell'icona: cyan di Deep; da Android 12 segue il tema di sistema -->
+    <color name="icon_dot">#00D8FF</color>
+</resources>

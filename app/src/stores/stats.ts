@@ -1,0 +1,469 @@
+import { defineStore } from 'pinia'
+import { ref, shallowRef } from 'vue-lynx'
+
+import type { ArtistRef, Track } from '../../../shared/music'
+import { api } from '../api/client'
+import { loadState, saveState } from '../services/storage'
+import { dayKey, dayLabel } from '../utils/format'
+
+/** Un ascolto. La cronologia può contenere migliaia di eventi. */
+export interface PlayEvent {
+  id: string
+  title: string
+  artists: ArtistRef[]
+  album?: string
+  albumId?: string
+  artwork?: string
+  /** inizio ascolto (ms epoch) */
+  at: number
+  /** millisecondi effettivamente ascoltati */
+  ms: number
+  duration?: number
+}
+
+export interface SmartPlaylist {
+  id: string
+  title: string
+  description: string
+  color: string
+  tracks: Track[]
+}
+
+export type StatsRange = '7d' | '30d' | 'year' | 'all'
+
+const MAX_EVENTS = 20000
+/** Come Spotify: un ascolto "conta" dopo 30 secondi (o metà brano se più corto). */
+const MIN_PLAY_MS = 30_000
+const DAY = 86_400_000
+const WEEKDAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica']
+
+function rangeBounds(r: StatsRange, now = Date.now()): { from: number; prevFrom?: number } {
+  if (r === '7d') return { from: now - 7 * DAY, prevFrom: now - 14 * DAY }
+  if (r === '30d') return { from: now - 30 * DAY, prevFrom: now - 60 * DAY }
+  if (r === 'year') {
+    const y = new Date(now).getFullYear()
+    return { from: new Date(y, 0, 1).getTime(), prevFrom: new Date(y - 1, 0, 1).getTime() }
+  }
+  return { from: 0 }
+}
+
+export interface RankedTrack {
+  track: Track
+  plays: number
+  minutes: number
+}
+export interface RankedArtist {
+  artist: ArtistRef
+  artwork?: string
+  plays: number
+  minutes: number
+  /** titolo di un brano ascoltato: aiuta a distinguere gli omonimi per il genere */
+  hint: string
+}
+export interface RankedAlbum {
+  name: string
+  id?: string
+  artist: string
+  artwork?: string
+  plays: number
+  minutes: number
+}
+
+const artistKey = (a: ArtistRef) => a.id ?? a.name.toLowerCase()
+
+export const useStatsStore = defineStore('stats', () => {
+  // shallowRef: la lista viene sostituita, mai mutata in profondità.
+  const plays = shallowRef<PlayEvent[]>([])
+  /** genere per nome artista (null = sconosciuto) */
+  const genres = ref<Record<string, string | null>>({})
+  const loaded = ref(false)
+
+  async function load() {
+    const [saved, g] = await Promise.all([loadState<PlayEvent[]>('history'), loadState<Record<string, string | null>>('genres')])
+    if (Array.isArray(saved)) plays.value = saved
+    if (g) genres.value = g
+    loaded.value = true
+  }
+
+  function record(track: Track, listenedMs: number, startedAt: number) {
+    const threshold = Math.min(MIN_PLAY_MS, ((track.duration ?? 60) * 1000) / 2)
+    if (listenedMs < threshold) return
+    const ev: PlayEvent = {
+      id: track.id,
+      title: track.title,
+      artists: track.artists,
+      album: track.album?.name,
+      albumId: track.album?.id,
+      artwork: track.artwork,
+      at: startedAt,
+      ms: Math.round(listenedMs),
+      duration: track.duration,
+    }
+    const next = [...plays.value, ev]
+    plays.value = next.length > MAX_EVENTS ? next.slice(next.length - MAX_EVENTS) : next
+    saveState('history', plays.value, 2000)
+  }
+
+  /**
+   * Importa la cronologia dell'account YouTube Music. Le sezioni del sito
+   * ("Oggi", "Ieri", "Questa settimana", mesi…) danno una data stimata; un
+   * brano già presente (ascoltato qui o importato) in quel periodo non viene
+   * duplicato.
+   */
+  function importRemote(sections: { title: string; tracks: Track[] }[]): number {
+    const now = Date.now()
+    const DAY = 86400000
+    const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+    const windowOf = (title: string): [number, number] | null => {
+      const t = title.toLowerCase()
+      if (/oggi|today/.test(t)) return [now - DAY / 2, now - DAY / 2]
+      if (/ieri|yesterday/.test(t)) return [now - DAY, now - DAY]
+      if (/questa settimana|this week/.test(t)) return [now - 6 * DAY, now - 2 * DAY]
+      if (/settimana scorsa|last week/.test(t)) return [now - 13 * DAY, now - 7 * DAY]
+      const m = MONTHS.findIndex((name) => t.includes(name))
+      if (m >= 0) {
+        const y = Number(t.match(/\d{4}/)?.[0]) || new Date(now).getFullYear() - (m > new Date(now).getMonth() ? 1 : 0)
+        const start = new Date(y, m, 1).getTime()
+        return [start, Math.min(new Date(y, m + 1, 0).getTime(), now - 14 * DAY)]
+      }
+      return null
+    }
+    const added: PlayEvent[] = []
+    for (const sec of sections) {
+      const w = windowOf(sec.title)
+      if (!w) continue
+      sec.tracks.forEach((track, i) => {
+        // distribuisce i brani nel periodo, dal più recente al più vecchio
+        const at = Math.round(w[1] - ((w[1] - w[0]) * i) / Math.max(1, sec.tracks.length))
+        const dup = [...plays.value, ...added].some((p) => p.id === track.id && Math.abs(p.at - at) < Math.max(DAY * 1.5, w[1] - w[0]))
+        if (dup) return
+        added.push({
+          id: track.id,
+          title: track.title,
+          artists: track.artists,
+          album: track.album?.name,
+          albumId: track.album?.id,
+          artwork: track.artwork,
+          at,
+          ms: Math.round((track.duration ?? 180) * 1000 * 0.9),
+          duration: track.duration,
+        })
+      })
+    }
+    if (added.length) {
+      plays.value = [...plays.value, ...added].sort((a, b) => a.at - b.at).slice(-MAX_EVENTS)
+      saveState('history', plays.value, 500)
+    }
+    return added.length
+  }
+
+  const inWindow = (from: number, to = Infinity) => plays.value.filter((p) => p.at >= from && p.at < to)
+  const inRange = (r: StatsRange) => inWindow(rangeBounds(r).from)
+  const minutesOf = (list: PlayEvent[]) => list.reduce((s, p) => s + p.ms, 0) / 60000
+
+  /* ------------------------------------------------------------- riepilogo */
+  function summary(r: StatsRange) {
+    const { from, prevFrom } = rangeBounds(r)
+    const list = inWindow(from)
+    const minutes = minutesOf(list)
+    const prevMinutes = prevFrom != null ? minutesOf(inWindow(prevFrom, from)) : null
+    const days = new Set(list.map((p) => dayKey(p.at)))
+    const spanDays = r === 'all'
+      ? Math.max(1, Math.ceil((Date.now() - (plays.value[0]?.at ?? Date.now())) / DAY))
+      : Math.max(1, Math.ceil((Date.now() - from) / DAY))
+    return {
+      minutes,
+      hours: minutes / 60,
+      plays: list.length,
+      tracks: new Set(list.map((p) => p.id)).size,
+      artists: new Set(list.flatMap((p) => p.artists.map(artistKey))).size,
+      activeDays: days.size,
+      spanDays,
+      avgPerActiveDay: days.size ? minutes / days.size : 0,
+      /** variazione % rispetto al periodo precedente di pari durata (null se non calcolabile) */
+      delta: prevMinutes ? ((minutes - prevMinutes) / prevMinutes) * 100 : null,
+    }
+  }
+
+  const toTrack = (p: PlayEvent): Track => ({
+    id: p.id,
+    title: p.title,
+    artists: p.artists,
+    album: p.album ? { id: p.albumId, name: p.album } : undefined,
+    artwork: p.artwork,
+    duration: p.duration,
+  })
+
+  /* --------------------------------------------------------------- classifiche */
+  function topTracks(r: StatsRange, n = 10): RankedTrack[] {
+    const map = new Map<string, RankedTrack>()
+    for (const p of inRange(r)) {
+      const e = map.get(p.id) ?? { track: toTrack(p), plays: 0, minutes: 0 }
+      e.plays++
+      e.minutes += p.ms / 60000
+      map.set(p.id, e)
+    }
+    return [...map.values()].sort((a, b) => b.plays - a.plays || b.minutes - a.minutes).slice(0, n)
+  }
+
+  function topArtists(r: StatsRange, n = 10): RankedArtist[] {
+    const map = new Map<string, RankedArtist>()
+    for (const p of inRange(r)) {
+      // il primo artista è il principale; gli altri sono "feat."
+      const a = p.artists[0]
+      if (!a) continue
+      const key = artistKey(a)
+      const e = map.get(key) ?? { artist: a, artwork: p.artwork, plays: 0, minutes: 0, hint: p.title }
+      e.plays++
+      e.minutes += p.ms / 60000
+      map.set(key, e)
+    }
+    return [...map.values()].sort((a, b) => b.minutes - a.minutes).slice(0, n)
+  }
+
+  function topAlbums(r: StatsRange, n = 10): RankedAlbum[] {
+    const map = new Map<string, RankedAlbum>()
+    for (const p of inRange(r)) {
+      if (!p.album || p.album === p.title) continue // i singoli omonimi non sono "album"
+      const key = p.albumId ?? `${p.album}|${p.artists[0]?.name}`
+      const e = map.get(key) ?? { name: p.album, id: p.albumId, artist: p.artists[0]?.name ?? '', artwork: p.artwork, plays: 0, minutes: 0 }
+      e.plays++
+      e.minutes += p.ms / 60000
+      map.set(key, e)
+    }
+    return [...map.values()].sort((a, b) => b.minutes - a.minutes).slice(0, n)
+  }
+
+  /* ----------------------------------------------------------------- generi */
+  /** Chiede al bridge i generi degli artisti più ascoltati che ancora mancano. */
+  async function ensureGenres(artists: RankedArtist[]) {
+    const missing = artists.filter((a) => !(a.artist.name in genres.value)).slice(0, 25)
+    if (!missing.length) return
+    try {
+      const res = await api.genres(missing.map((a) => `${a.artist.name}~${a.hint}`))
+      genres.value = { ...genres.value, ...res }
+      saveState('genres', genres.value, 500)
+    } catch {
+      /* offline: riproveremo */
+    }
+  }
+
+  /** Minuti per genere (top 5 + "Altro"), dal primo artista di ogni ascolto. */
+  function genreBreakdown(r: StatsRange) {
+    const totals = new Map<string, number>()
+    let known = 0
+    for (const p of inRange(r)) {
+      const g = p.artists[0] ? genres.value[p.artists[0].name] : null
+      if (!g) continue
+      const m = p.ms / 60000
+      totals.set(g, (totals.get(g) ?? 0) + m)
+      known += m
+    }
+    const sorted = [...totals.entries()].sort((a, b) => b[1] - a[1])
+    const top = sorted.slice(0, 5).map(([genre, minutes]) => ({ genre, minutes }))
+    const rest = sorted.slice(5).reduce((s, [, m]) => s + m, 0)
+    if (rest > 0) top.push({ genre: 'Altro', minutes: rest })
+    return { items: top.map((x) => ({ ...x, pct: known ? (x.minutes / known) * 100 : 0 })), knownMinutes: known }
+  }
+
+  /* --------------------------------------------------------------- tempo */
+  /** Minuti per giorno sugli ultimi `days` giorni (oggi incluso). */
+  function daily(days = 7) {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const buckets = Array.from({ length: days }, (_, i) => {
+      const d = new Date(today.getTime() - (days - 1 - i) * DAY)
+      return { key: dayKey(d.getTime()), label: days <= 7 ? dayLabel(d) : String(d.getDate()), minutes: 0 }
+    })
+    const index = new Map(buckets.map((b, i) => [b.key, i]))
+    for (const p of plays.value) {
+      const i = index.get(dayKey(p.at))
+      if (i != null) buckets[i].minutes += p.ms / 60000
+    }
+    return buckets
+  }
+
+  /** Minuti per mese sugli ultimi 12 mesi. */
+  function monthly() {
+    const MONTHS = ['G', 'F', 'M', 'A', 'M', 'G', 'L', 'A', 'S', 'O', 'N', 'D']
+    const now = new Date()
+    const buckets = Array.from({ length: 12 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1)
+      return { key: `${d.getFullYear()}-${d.getMonth()}`, label: MONTHS[d.getMonth()], minutes: 0 }
+    })
+    const index = new Map(buckets.map((b, i) => [b.key, i]))
+    for (const p of plays.value) {
+      const d = new Date(p.at)
+      const i = index.get(`${d.getFullYear()}-${d.getMonth()}`)
+      if (i != null) buckets[i].minutes += p.ms / 60000
+    }
+    return buckets
+  }
+
+  /** Minuti per ora del giorno (0–23). */
+  function hourly(r: StatsRange) {
+    const out = Array.from({ length: 24 }, (_, h) => ({ hour: h, minutes: 0 }))
+    for (const p of inRange(r)) out[new Date(p.at).getHours()].minutes += p.ms / 60000
+    return out
+  }
+
+  /** Minuti per giorno della settimana (Lunedì … Domenica). */
+  function weekdays(r: StatsRange) {
+    const out = WEEKDAYS.map((label) => ({ label, short: label.slice(0, 3), minutes: 0 }))
+    for (const p of inRange(r)) out[(new Date(p.at).getDay() + 6) % 7].minutes += p.ms / 60000
+    return out
+  }
+
+  /* ------------------------------------------------------------- curiosità */
+  /** Giorni consecutivi (fino a oggi o ieri) con almeno un ascolto. */
+  function streak(): number {
+    const days = new Set(plays.value.map((p) => dayKey(p.at)))
+    let count = 0
+    let t = Date.now()
+    if (!days.has(dayKey(t))) t -= DAY // la serie resta valida se oggi non hai ancora ascoltato
+    while (days.has(dayKey(t))) {
+      count++
+      t -= DAY
+    }
+    return count
+  }
+
+  /** Serie più lunga di sempre. */
+  function bestStreak(): number {
+    const days = [...new Set(plays.value.map((p) => dayKey(p.at)))].sort()
+    let best = 0
+    let cur = 0
+    let prev = 0
+    for (const d of days) {
+      const t = new Date(`${d}T12:00:00`).getTime()
+      cur = prev && Math.round((t - prev) / DAY) === 1 ? cur + 1 : 1
+      best = Math.max(best, cur)
+      prev = t
+    }
+    return best
+  }
+
+  /** Artisti ascoltati per la prima volta nel periodo. */
+  function discoveries(r: StatsRange): ArtistRef[] {
+    const { from } = rangeBounds(r)
+    if (!from) return []
+    const first = new Map<string, { a: ArtistRef; at: number }>()
+    for (const p of plays.value) {
+      const a = p.artists[0]
+      if (a && !first.has(artistKey(a))) first.set(artistKey(a), { a, at: p.at })
+    }
+    return [...first.values()].filter((x) => x.at >= from).map((x) => x.a)
+  }
+
+  /** Il brano ascoltato più volte in un solo giorno. */
+  function loopTrack(r: StatsRange): { track: Track; plays: number; day: number } | null {
+    const map = new Map<string, { p: PlayEvent; n: number }>()
+    for (const p of inRange(r)) {
+      const k = `${dayKey(p.at)}|${p.id}`
+      const e = map.get(k) ?? { p, n: 0 }
+      e.n++
+      map.set(k, e)
+    }
+    const best = [...map.values()].sort((a, b) => b.n - a.n)[0]
+    return best && best.n >= 2 ? { track: toTrack(best.p), plays: best.n, day: best.p.at } : null
+  }
+
+  /** Brani unici più recenti. */
+  /* ----------------------------------------------- playlist automatiche */
+  /**
+   * Playlist create dai tuoi ascolti (si aggiornano da sole). Restano solo
+   * quelle con abbastanza brani da avere senso.
+   */
+  function smartPlaylists(): SmartPlaylist[] {
+    const DAY = 86400000
+    const now = Date.now()
+    const out: SmartPlaylist[] = []
+    const rank = (list: PlayEvent[], min = 1) => {
+      const m = new Map<string, { p: PlayEvent; n: number }>()
+      for (const p of list) {
+        const e = m.get(p.id) ?? { p, n: 0 }
+        e.n++
+        e.p = p
+        m.set(p.id, e)
+      }
+      return [...m.values()].filter((e) => e.n >= min).sort((a, b) => b.n - a.n).map((e) => toTrack(e.p))
+    }
+    const push = (id: string, title: string, description: string, color: string, tracks: Track[], min = 5) => {
+      if (tracks.length >= min) out.push({ id, title, description, color, tracks: tracks.slice(0, 60) })
+    }
+    push('loop', 'In loop', 'I brani che non riesci a smettere di ascoltare (ultime 2 settimane)', '#fa2d48', rank(inWindow(now - 14 * DAY), 2))
+    push('month', 'Le tue top del mese', 'I più ascoltati negli ultimi 30 giorni', '#ff7a18', rank(inWindow(now - 30 * DAY)))
+    const firstSeen = new Map<string, number>()
+    for (const p of plays.value) if (!firstSeen.has(p.id)) firstSeen.set(p.id, p.at)
+    push(
+      'new',
+      'Scoperte recenti',
+      'Brani entrati nei tuoi ascolti nelle ultime 2 settimane',
+      '#10b981',
+      rank(inWindow(now - 14 * DAY)).filter((t) => (firstSeen.get(t.id) ?? 0) >= now - 14 * DAY),
+    )
+    const recentIds = new Set(inWindow(now - 30 * DAY).map((p) => p.id))
+    push(
+      'rediscover',
+      'Da riscoprire',
+      'Li ascoltavi spesso, poi li hai lasciati: bentornati',
+      '#8b5cf6',
+      rank(inWindow(0, now - 30 * DAY), 3).filter((t) => !recentIds.has(t.id)),
+    )
+    push(
+      'night',
+      'Notte fonda',
+      'Quello che ascolti tra le 22 e le 4',
+      '#2f80ed',
+      rank(plays.value.filter((p) => {
+        const h = new Date(p.at).getHours()
+        return h >= 22 || h < 4
+      })),
+    )
+    push('forever', 'Le tue di sempre', 'I brani più ascoltati da quando usi Deep', '#e8a400', rank(plays.value, 2), 8)
+    return out
+  }
+
+  function recentTracks(n = 12): Track[] {
+    const seen = new Set<string>()
+    const out: Track[] = []
+    for (let i = plays.value.length - 1; i >= 0 && out.length < n; i--) {
+      const p = plays.value[i]
+      if (seen.has(p.id)) continue
+      seen.add(p.id)
+      out.push(toTrack(p))
+    }
+    return out
+  }
+
+  function clear() {
+    plays.value = []
+    saveState('history', [], 0)
+  }
+
+  return {
+    plays,
+    genres,
+    loaded,
+    load,
+    record,
+    importRemote,
+    smartPlaylists,
+    summary,
+    topTracks,
+    topArtists,
+    topAlbums,
+    ensureGenres,
+    genreBreakdown,
+    daily,
+    monthly,
+    hourly,
+    weekdays,
+    streak,
+    bestStreak,
+    discoveries,
+    loopTrack,
+    recentTracks,
+    clear,
+  }
+})

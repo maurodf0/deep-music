@@ -1,0 +1,315 @@
+import { defineStore } from 'pinia'
+import { computed, reactive, ref, watch } from 'vue-lynx'
+
+import { api, setBridgeUrl, type AudioQuality } from '../api/client'
+import { defaultBridgeUrl, isStandalone } from '../config'
+import { loadState, saveState } from '../services/storage'
+import { nowPlayingTint } from '../services/tint'
+import { accentPair } from '../utils/color'
+import { m3Scheme, m3Vars, type ColorStyle } from '../utils/m3'
+import { setInk } from '../utils/tokens'
+import { type Intensity, type SurfaceStyle } from '../utils/surface'
+import type { EqPreset } from '../services/audio'
+
+export const ACCENTS = {
+  deep: { name: 'Deep', colors: ['#00d8ff', '#7eeaff'] },
+  rosa: { name: 'Rosa', colors: ['#fa2d48', '#ff7a93'] },
+  corallo: { name: 'Corallo', colors: ['#ff5e57', '#ffa28a'] },
+  tramonto: { name: 'Tramonto', colors: ['#ff7a18', '#ffd166'] },
+  oro: { name: 'Oro', colors: ['#e8a400', '#ffe08a'] },
+  menta: { name: 'Menta', colors: ['#10b981', '#8ef0c6'] },
+  acqua: { name: 'Acqua', colors: ['#06b6d4', '#8beeff'] },
+  oceano: { name: 'Oceano', colors: ['#2f80ed', '#5ee7df'] },
+  indaco: { name: 'Indaco', colors: ['#5b5bf0', '#a5b4ff'] },
+  viola: { name: 'Viola', colors: ['#8b5cf6', '#d0a8ff'] },
+  magenta: { name: 'Magenta', colors: ['#e11d74', '#ff8ac4'] },
+} as const
+export type AccentKey = keyof typeof ACCENTS
+
+/** preset · colore personalizzato · colore della copertina in riproduzione */
+export type AccentMode = 'preset' | 'custom' | 'artwork'
+export type PlayerStyle = 'fullbleed' | 'classic'
+export type ArtworkCorners = 'rounded' | 'square'
+
+/** Sezioni "locali" della Home, calcolate dalla cronologia d'ascolto. */
+export const LOCAL_SHELVES = {
+  'local-recent': 'Ascoltati di recente',
+  'local-for-you': 'Consigliati per te',
+  'local-top': 'I tuoi più ascoltati',
+  'local-liked': 'Brani che ti piacciono',
+} as const
+export type LocalShelfId = keyof typeof LOCAL_SHELVES
+
+interface PrefsState {
+  bridgeUrl: string
+  displayName: string
+  accent: AccentKey
+  accentMode: AccentMode
+  /** colore personalizzato: tonalità 0–360 e vivacità 0–1 */
+  customHue: number
+  customSat: number
+  /** pagine album/artista e player: colori della copertina (anche chiari) o sempre scuri */
+  surfaceStyle: SurfaceStyle
+  /** colori dello schema: Material 3 (pastello) o accesi */
+  colorStyle: ColorStyle
+  playerStyle: PlayerStyle
+  gradientIntensity: Intensity
+  artworkCorners: ArtworkCorners
+  /** ordine delle sezioni della Home (id), quelle nuove vanno in coda */
+  homeOrder: string[]
+  homeHidden: string[]
+  /** mood/generi fissati in cima alla Home */
+  pinnedMoods: string[]
+  recentSearches: string[]
+  /** testi: mostra la traduzione e in quale lingua */
+  lyricsTranslate: boolean
+  lyricsLang: string
+  /** qualità audio: standard (AAC 131k) · alta (Opus 146k) · massima */
+  audioQuality: AudioQuality
+  /** secondi di dissolvenza tra i brani (0 = disattivata) */
+  crossfade: number
+  /** equalizzatore */
+  eq: EqPreset
+  /** player: colori animati sullo sfondo */
+  animatedPlayer: boolean
+  /** movimento ridotto: niente voli, particelle, pulsazioni e sfocature */
+  reduceMotion: boolean
+  /** comandi del player avvolti da una capsula mentre suona (prova) */
+  controlsDrawer: boolean
+  /** player essenziale: niente capsule né cerchi, solo icone e testo (prova) */
+  playerMinimal: boolean
+  /** barra di avanzamento ondulata (Material 3 Expressive), solo con lo stile colori Material 3 */
+  wavyProgress: boolean
+  /** guida iniziale già vista */
+  onboarded: boolean
+  /** riepilogo annuale visibile anche fuori da dicembre (anteprima) */
+  recapPreview: boolean
+  /** versione delle preferenze: serve a migrare i predefiniti nuovi */
+  v: number
+}
+
+const DEFAULTS: PrefsState = {
+  bridgeUrl: '',
+  displayName: '',
+  accent: 'deep',
+  // colori di accento e superfici seguono la copertina in riproduzione
+  accentMode: 'artwork',
+  customHue: 330,
+  customSat: 0.85,
+  surfaceStyle: 'adaptive',
+  colorStyle: 'material',
+  playerStyle: 'fullbleed',
+  gradientIntensity: 'medium',
+  artworkCorners: 'rounded',
+  homeOrder: ['local-recent', 'local-for-you'],
+  homeHidden: [],
+  pinnedMoods: [],
+  recentSearches: [],
+  lyricsTranslate: false,
+  lyricsLang: 'it',
+  audioQuality: 'high',
+  crossfade: 0,
+  eq: 'flat',
+  animatedPlayer: false,
+  reduceMotion: false,
+  controlsDrawer: true,
+  playerMinimal: false,
+  wavyProgress: true,
+  onboarded: false,
+  recapPreview: false,
+  v: 4,
+}
+
+export const usePrefsStore = defineStore('prefs', () => {
+  const state = reactive<PrefsState>({ ...DEFAULTS, bridgeUrl: defaultBridgeUrl() })
+  const loaded = ref(false)
+
+  async function load() {
+    const saved = await loadState<Partial<PrefsState>>('prefs')
+    if (saved) {
+      Object.assign(state, { ...DEFAULTS, ...saved })
+      // v3: accento dalla copertina e cyan di Deep come tavolozza predefinita
+      if (!saved.v || saved.v < 3) Object.assign(state, { accentMode: 'artwork', accent: 'deep' })
+      // v4: player senza colori animati, solo la copertina sfumata (si riattivano da Impostazioni)
+      if (!saved.v || saved.v < 4) Object.assign(state, { animatedPlayer: false, v: 4 })
+    }
+    // nell'app installata il motore è interno: l'indirizzo non si configura
+    if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()
+    // la traduzione dei testi si attiva a richiesta, mai in automatico
+    state.lyricsTranslate = false
+    setBridgeUrl(state.bridgeUrl)
+    loaded.value = true
+  }
+
+  // la qualità vive nel motore (vale anche per Android Auto)
+  watch(
+    () => [loaded.value, state.audioQuality] as const,
+    ([ok, q]) => {
+      if (ok) api.quality.set(q).catch(() => {})
+    },
+  )
+
+  watch(
+    () => ({ ...state }),
+    (v) => {
+      if (loaded.value) saveState('prefs', v)
+    },
+    { deep: true },
+  )
+
+  /**
+   * Colore di partenza dello schema Material 3: la copertina in riproduzione
+   * (accento "Dalla copertina"), altrimenti il colore scelto a mano.
+   */
+  const seed = computed<{ name: string; color: string }>(() => {
+    if (state.accentMode === 'artwork' && nowPlayingTint.value) return { name: 'Dalla copertina', color: nowPlayingTint.value }
+    if (state.accentMode === 'custom') return { name: 'Personalizzato', color: accentPair(state.customHue, state.customSat)[0] }
+    const a = ACCENTS[state.accent] ?? ACCENTS.deep
+    return { name: a.name, color: a.colors[0] }
+  })
+
+  /** Schema Material 3 (scuro) di tutta l'app. */
+  const scheme = computed(() => m3Scheme(seed.value.color, state.colorStyle))
+  watch(scheme, setInk, { immediate: true })
+
+  /**
+   * Accento = ruolo primary dello schema M3; il secondo colore è il
+   * primaryContainer (il colore pieno della copertina), per sfumature e dettagli.
+   */
+  const accent = computed<{ name: string; colors: readonly [string, string] | readonly string[] }>(() => ({
+    name: seed.value.name,
+    colors: [scheme.value.primary, scheme.value.primaryContainer],
+  }))
+
+  /** Colore del testo sopra l'accento (on-primary M3). */
+  const onAccent = computed(() => scheme.value.onPrimary)
+
+  /** Raggio degli angoli delle copertine secondo le preferenze. */
+  const artRadius = (r: number) => (state.artworkCorners === 'square' ? Math.min(r, 3) : r)
+
+  /** fondo dell'app: surface M3 */
+  const appBg = computed(() => scheme.value.surface)
+
+  /** card/mini player/barra: surface container M3, appena più chiaro dello sfondo */
+  const cardBg = computed(() => scheme.value.surfaceContainer)
+  const cardLine = computed(() => scheme.value.outlineVariant)
+
+  /** Variabili CSS applicate alla radice: ruoli M3 (--md-*) e alias storici. */
+  const themeVars = computed<Record<string, string>>(() => {
+    const m = scheme.value
+    return {
+      ...m3Vars(m),
+      '--card': m.surfaceContainer,
+      '--card-line': m.outlineVariant,
+      '--accent': m.primary,
+      '--accent-2': m.primaryContainer,
+      '--on-accent': m.onPrimary,
+      '--app-bg': m.surface,
+      '--bg': m.surface,
+      '--bg-elevated': m.surfaceContainer,
+      '--bg-sheet': m.surfaceContainerHigh,
+      '--label': m.onSurface,
+      '--label-2': m.onSurfaceVariant,
+      '--label-3': m.outline,
+      '--label-4': m.outlineVariant,
+      '--hairline': m.outlineVariant,
+      '--danger': m.error,
+      backgroundColor: m.surface,
+    }
+  })
+
+  const accentGradient = computed(() => ({
+    backgroundImage: `linear-gradient(135deg, ${accent.value.colors[1]} 0%, ${accent.value.colors[0]} 100%)`,
+  }))
+
+  function setBridge(url: string) {
+    state.bridgeUrl = url.trim()
+    setBridgeUrl(state.bridgeUrl)
+  }
+
+  /** Ordina gli id secondo le preferenze, accodando quelli mai visti. */
+  function orderShelves<T extends { id: string }>(shelves: T[]): T[] {
+    const pos = new Map(state.homeOrder.map((id, i) => [id, i]))
+    return [...shelves].sort((a, b) => (pos.get(a.id) ?? 1000 + shelves.indexOf(a)) - (pos.get(b.id) ?? 1000 + shelves.indexOf(b)))
+  }
+
+  function syncOrder(ids: string[]) {
+    // fissa l'ordine corrente (dopo un riordino) includendo le sezioni nuove
+    const known = new Set(state.homeOrder)
+    state.homeOrder = [...state.homeOrder.filter((id) => ids.includes(id) || id.startsWith('local-')), ...ids.filter((id) => !known.has(id))]
+  }
+
+  function moveShelf(ids: string[], id: string, dir: -1 | 1) {
+    syncOrder(ids)
+    const order = [...state.homeOrder]
+    const visible = order.filter((x) => ids.includes(x))
+    const i = visible.indexOf(id)
+    const j = i + dir
+    if (i < 0 || j < 0 || j >= visible.length) return
+    const a = order.indexOf(visible[i])
+    const b = order.indexOf(visible[j])
+    ;[order[a], order[b]] = [order[b], order[a]]
+    state.homeOrder = order
+  }
+
+  function toggleShelf(id: string) {
+    state.homeHidden = state.homeHidden.includes(id)
+      ? state.homeHidden.filter((x) => x !== id)
+      : [...state.homeHidden, id]
+  }
+
+  function togglePinnedMood(title: string) {
+    state.pinnedMoods = state.pinnedMoods.includes(title)
+      ? state.pinnedMoods.filter((x) => x !== title)
+      : [...state.pinnedMoods, title]
+  }
+
+  function addRecentSearch(q: string) {
+    const v = q.trim()
+    if (!v) return
+    state.recentSearches = [v, ...state.recentSearches.filter((x) => x.toLowerCase() !== v.toLowerCase())].slice(0, 12)
+  }
+
+  function clearRecentSearches() {
+    state.recentSearches = []
+  }
+
+  /** Il riepilogo annuale si sblocca a dicembre (o in anteprima dalle impostazioni). */
+  const recapAvailable = computed(() => new Date().getMonth() === 11 || state.recapPreview)
+
+  /** Preferenze come al primo avvio (la guida non si ripropone). */
+  function reset() {
+    Object.assign(state, { ...DEFAULTS, bridgeUrl: state.bridgeUrl, onboarded: true })
+  }
+
+  function resetHome() {
+    state.homeOrder = [...DEFAULTS.homeOrder]
+    state.homeHidden = []
+    state.pinnedMoods = []
+  }
+
+  return {
+    state,
+    loaded,
+    load,
+    accent,
+    scheme,
+    onAccent,
+    artRadius,
+    themeVars,
+    appBg,
+    cardBg,
+    cardLine,
+    accentGradient,
+    setBridge,
+    orderShelves,
+    moveShelf,
+    toggleShelf,
+    togglePinnedMood,
+    addRecentSearch,
+    clearRecentSearches,
+    resetHome,
+    reset,
+    recapAvailable,
+  }
+})

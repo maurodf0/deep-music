@@ -1,0 +1,469 @@
+<script setup lang="ts">
+import { ink, status } from '../utils/tokens'
+import { computed } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import Artwork from '../components/Artwork.vue'
+import Icon from '../components/Icon.vue'
+import type { IconName } from '../components/icons'
+import M3Shape from '../components/M3Shape.vue'
+import PageHeader from '../components/PageHeader.vue'
+import type { ShapeName } from '../utils/shapes'
+import { appVersion } from '../config'
+import { useAccountStore } from '../stores/account'
+import { useOfflineStore } from '../stores/offline'
+import { usePrefsStore } from '../stores/prefs'
+
+defineOptions({ name: 'SettingsPage' })
+
+const prefs = usePrefsStore()
+const account = useAccountStore()
+const offline = useOfflineStore()
+const router = useRouter()
+
+interface Row {
+  path: string
+  title: string
+  sub: string
+  icon: IconName
+  shape: ShapeName
+  tone: 'primary' | 'secondary' | 'tertiary' | 'neutral'
+}
+
+const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness' }
+
+/** Le 4 pagine: ogni voce ha titolo, una riga che dice cosa contiene e porta a una sola pagina. */
+const rows = computed<Row[]>(() => {
+  const mode = { preset: prefs.accent.name, custom: 'colore personalizzato', artwork: 'colori dalla copertina' }[prefs.state.accentMode]
+  return [
+    {
+      path: '/settings/account',
+      title: 'Account e sincronizzazione',
+      sub: account.loggedIn ? `YouTube Music collegato${account.lastfm.user ? ' · Last.fm ' + account.lastfm.user : ''}` : 'Accedi con Google, Last.fm',
+      icon: 'user',
+      shape: 'cookie9',
+      tone: 'primary',
+    },
+    {
+      path: '/settings/listening',
+      title: 'Ascolto',
+      sub: `Dissolvenza ${prefs.state.crossfade ? prefs.state.crossfade + ' s' : 'no'} · ${EQ_LABEL[prefs.state.eq]} · ${offline.list.tracks.length} scaricati`,
+      icon: 'eq',
+      shape: 'clover',
+      tone: 'tertiary',
+    },
+    {
+      path: '/settings/appearance',
+      title: 'Aspetto',
+      sub: `${mode} · ${prefs.state.playerStyle === 'fullbleed' ? 'player a tutto schermo' : 'player centrato'} · Home`,
+      icon: 'sparkle',
+      shape: 'flower',
+      tone: 'secondary',
+    },
+    { path: '/settings/help', title: 'Aiuto e info', sub: `Guida, privacy · Deep Music ${appVersion()}`, icon: 'help', shape: 'gem', tone: 'neutral' },
+  ]
+})
+/** ogni sezione ha la sua forma M3 e il suo ruolo tonale, come le impostazioni di Android 16 */
+function tone(t: Row['tone']): { bg: string; fg: string } {
+  const sc = prefs.scheme
+  if (t === 'primary') return { bg: sc.primaryContainer, fg: sc.onPrimaryContainer }
+  if (t === 'secondary') return { bg: sc.secondaryContainer, fg: sc.onSecondaryContainer }
+  if (t === 'tertiary') return { bg: sc.tertiaryContainer, fg: sc.onTertiaryContainer }
+  return { bg: sc.surfaceContainerHighest, fg: sc.onSurfaceVariant }
+}
+
+function go(path: string) {
+  router.push(path)
+}
+</script>
+
+<template>
+  <view class="fill">
+    <scroll-view class="page-scroll" scroll-orientation="vertical">
+      <view>
+        <PageHeader title="Impostazioni" />
+
+        <!-- account -->
+        <view class="row set-acc" @tap="go('/settings/account')">
+          <Artwork v-if="account.info.photo" :src="account.info.photo" :size="56" round />
+          <view v-else class="set-avatar set-avatar--lg set-avatar--shape">
+            <M3Shape class="set-tile-shape" name="cookie12" :size="56" :color="prefs.scheme.primary" />
+            <text v-if="account.loggedIn" class="set-avatar-text" :style="{ color: prefs.scheme.onPrimary }">{{ account.initial || 'G' }}</text>
+            <Icon v-else name="user" :size="26" :color="prefs.scheme.onPrimary" />
+          </view>
+          <view class="fill set-account-text">
+            <text class="set-acc-name" text-maxline="1">{{ account.loggedIn ? account.info.name : 'Ospite' }}</text>
+            <text class="set-row-sub" text-maxline="1">{{ account.loggedIn ? account.info.email || 'Account Google collegato' : 'Accedi con Google per sincronizzare la tua musica' }}</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
+        <view class="set-card set-card--list set-card--first">
+          <view
+            v-for="(r, i) in rows"
+            :key="r.path"
+            class="row set-nav"
+            :class="{ 'set-nav--first': i === 0, 'set-nav--last': i === rows.length - 1 }"
+            @tap="go(r.path)"
+          >
+            <view class="set-tile">
+              <M3Shape class="set-tile-shape" :name="r.shape" :size="44" :color="tone(r.tone).bg" />
+              <Icon :name="r.icon" :size="20" :color="tone(r.tone).fg" />
+            </view>
+            <view class="fill set-nav-text">
+              <text class="set-row-title">{{ r.title }}</text>
+              <text class="set-row-sub" text-maxline="1">{{ r.sub }}</text>
+            </view>
+            <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+          </view>
+        </view>
+
+        <text class="set-foot">Deep Music · musica da YouTube Music</text>
+        <view class="bottom-spacer" />
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<style>
+.set-title {
+  padding: 0 20px;
+}
+.set-label {
+  margin: 28px 28px 8px 28px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  color: var(--md-primary);
+}
+.set-card {
+  margin: 0 16px;
+  padding: 16px 16px;
+  border-radius: 20px;
+  background-color: var(--md-surface-container);
+}
+.set-field-label {
+  font-size: 13px;
+  color: var(--label-2);
+  margin-bottom: 8px;
+}
+.set-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
+.set-input {
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 16px;
+  caret-color: var(--md-primary);
+  background-color: var(--md-surface-container-highest);
+  font-size: 16px;
+  color: var(--label);
+}
+.set-btn {
+  margin-left: 12px;
+}
+.set-swatch-mini {
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  margin-right: 12px;
+}
+.set-swatches {
+  justify-content: space-between;
+}
+.set-swatch-cell {
+  align-items: center;
+}
+.set-swatch {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  align-items: center;
+  justify-content: center;
+}
+.set-swatch-name {
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--label-2);
+}
+.set-row {
+  min-height: 56px;
+  padding: 8px 0;
+}
+.set-row-title {
+  font-size: 16px;
+  color: var(--md-on-surface);
+}
+.set-row-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--md-on-surface-variant);
+}
+.set-badge {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--label-2);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--surface-2);
+}
+.switch {
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  padding: 2px;
+  background-color: rgba(120, 120, 128, 0.36);
+}
+.switch-knob {
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background-color: var(--label);
+  transform: translateX(0px);
+  transition: transform 0.2s ease;
+}
+.switch-knob--on {
+  transform: translateX(20px);
+}
+.set-bridge-row {
+  margin-top: 12px;
+}
+.set-status {
+  margin-left: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.set-help {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--label-3);
+}
+.set-foot {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--label-4);
+}
+.set-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  align-items: center;
+  justify-content: center;
+}
+.set-avatar--guest {
+  background-color: var(--surface-3);
+}
+.set-avatar-text {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--label);
+}
+.set-account-text {
+  margin-left: 16px;
+  min-width: 0;
+}
+.set-google {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  margin-top: 8px;
+  border-radius: 25px;
+  background-color: var(--label);
+}
+.set-google-g {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  background-image: linear-gradient(135deg, #4285f4 0%, #34a853 35%, #fbbc05 65%, #ea4335 100%);
+}
+.set-google-g-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--label);
+}
+.set-google-text {
+  margin-left: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #1f1f1f;
+}
+.set-chips {
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.set-chip {
+  height: 34px;
+  padding: 0 16px;
+  margin: 0 8px 8px 0;
+  border-radius: 17px;
+  justify-content: center;
+  background-color: var(--surface-2);
+}
+.set-chip-text {
+  font-size: 15px;
+  font-weight: 600;
+}
+.set-input--gap {
+  margin-top: 8px;
+}
+.set-help--top {
+  margin: 4px 0 12px 0;
+}
+.set-label--first {
+  margin-top: 16px;
+}
+.set-card--first {
+  margin-top: 16px;
+}
+.set-card--gap {
+  margin-top: 16px;
+}
+/* lista segmentata M3 Expressive: voci separate da 2px, angoli esterni ampi */
+.set-card--list {
+  padding: 0;
+  background-color: transparent;
+}
+.set-acc {
+  margin: 16px 16px 0 16px;
+  padding: 16px 16px;
+  border-radius: 28px;
+  background-color: var(--md-surface-container-high);
+}
+.set-acc-name {
+  font-size: 22px;
+  font-weight: 500;
+}
+.set-avatar--lg {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+}
+.set-nav {
+  min-height: 72px;
+  padding: 8px 16px;
+  margin-top: 2px;
+  border-radius: 4px;
+  background-color: var(--md-surface-container);
+  transition: border-radius 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+.set-nav--first {
+  margin-top: 0;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+}
+.set-nav--last {
+  border-bottom-left-radius: 20px;
+  border-bottom-right-radius: 20px;
+}
+.set-nav:active {
+  border-radius: 20px;
+  background-color: var(--md-surface-container-high);
+}
+/* titolo di una sezione dentro le pagine-gruppo (Ascolto, Account, Aiuto e info) */
+.set-group {
+  margin: 40px 20px 0 20px;
+  font-size: 22px;
+  color: var(--label);
+  font-weight: 700;
+}
+.set-tile + .fill {
+  margin-left: 16px;
+}
+.set-nav-text {
+  margin-left: 16px;
+  min-width: 0;
+}
+.set-tile {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0;
+}
+.set-tile-shape {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.set-avatar--shape {
+  position: relative;
+  background-color: transparent;
+}
+.set-nav:active .set-tile-shape {
+  transform: rotate(30deg) scale(1.06);
+}
+.set-tile-shape {
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.set-danger {
+  color: #ff5a6e;
+}
+.set-ok {
+  color: #34d399;
+}
+.set-bullet {
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+  margin: 4px 0;
+}
+.set-faq {
+  padding: 16px 0;
+}
+.set-faq-a {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--label-2);
+}
+.set-guide {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 16px 16px 0 16px;
+  padding: 20px;
+  border-radius: 22px;
+}
+.set-guide-t {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--label);
+}
+.set-guide-s {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label);
+}
+.set-guide-go {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background-color: var(--label);
+  align-items: center;
+  justify-content: center;
+}
+.set-about {
+  align-items: center;
+  padding: 24px 0 8px 0;
+}
+.set-about-name {
+  margin-top: 16px;
+  font-size: 24px;
+  font-weight: normal;
+  letter-spacing: 1px;
+  font-family: 'Deep Display';
+}
+.set-about-ver {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--label-3);
+}
+</style>

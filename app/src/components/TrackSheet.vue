@@ -1,0 +1,270 @@
+<script setup lang="ts">
+import { ink, status } from '../utils/tokens'
+import { computed, ref, watch } from 'vue-lynx'
+
+import { api } from '../api/client'
+import { useNav } from '../composables/useNav'
+import { safeAreaBottom } from '../config'
+import { useLibraryStore } from '../stores/library'
+import { useOfflineStore } from '../stores/offline'
+import { usePlayerStore } from '../stores/player'
+import { useUiStore } from '../stores/ui'
+import { tileGradient } from '../utils/color'
+import { artistNames } from '../utils/format'
+import Artwork from './Artwork.vue'
+import Icon from './Icon.vue'
+import type { IconName } from './icons'
+
+const ui = useUiStore()
+const player = usePlayerStore()
+const library = useLibraryStore()
+const nav = useNav()
+const offline = useOfflineStore()
+const bottom = safeAreaBottom()
+
+const track = computed(() => ui.sheetTrack)
+
+/** riproduzioni ufficiali del brano (da YouTube Music) */
+const views = ref<string | undefined>()
+const viewsCache = new Map<string, string | undefined>()
+watch(
+  track,
+  async (t) => {
+    views.value = undefined
+    if (!t) return
+    if (t.plays) {
+      views.value = t.plays
+      return
+    }
+    if (viewsCache.has(t.id)) {
+      views.value = viewsCache.get(t.id)
+      return
+    }
+    try {
+      const info = await api.track(t.id)
+      viewsCache.set(t.id, info.viewsLabel)
+      if (ui.sheetTrack?.id === t.id) views.value = info.viewsLabel
+    } catch {
+      /* le statistiche sono un di più */
+    }
+  },
+  { immediate: true },
+)
+const liked = computed(() => (track.value ? library.isLiked(track.value.id) : false))
+
+interface Action {
+  key: string
+  label: string
+  icon: IconName
+  run: () => void
+  danger?: boolean
+}
+
+const actions = computed<Action[]>(() => {
+  const t = track.value
+  if (!t) return []
+  const list: Action[] = [
+    { key: 'next', label: 'Riproduci dopo', icon: 'playNext', run: () => (player.playNext(t), done('In riproduzione dopo questo brano')) },
+    { key: 'queue', label: 'Aggiungi alla coda', icon: 'addList', run: () => (player.addToQueue(t), done('Aggiunto alla coda')) },
+    { key: 'radio', label: 'Avvia radio del brano', icon: 'radio', run: () => (player.startRadio(t), done()) },
+    {
+      key: 'like',
+      label: liked.value ? 'Non mi piace più' : 'Mi piace',
+      icon: liked.value ? 'heartFill' : 'heart',
+      run: () => done(library.toggleLike(t) ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono'),
+    },
+    { key: 'playlist', label: 'Aggiungi a una playlist…', icon: 'plus', run: () => (ui.sheetMode = 'add-to-playlist') },
+    offline.isDownloaded(t.id)
+      ? { key: 'dl', label: 'Rimuovi download', icon: 'downloaded', run: () => (offline.remove([t.id]), done('Download rimosso')) }
+      : {
+          key: 'dl',
+          label: offline.isPending(t.id) ? 'Download in corso…' : 'Scarica per l\'ascolto offline',
+          icon: 'download',
+          run: () => (offline.download([t]), done('Scarico il brano…')),
+        },
+    {
+      key: 'share',
+      label: 'Condividi…',
+      icon: 'share',
+      run: () => ui.openShare({ kind: 'track', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork }),
+    },
+  ]
+  if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })
+  const artist = t.artists.find((a) => a.id)
+  if (artist) list.push({ key: 'artist', label: "Vai all'artista", icon: 'user', run: () => (nav.openArtist(artist), done()) })
+  if (ui.sheetPlaylistId) {
+    const pid = ui.sheetPlaylistId
+    list.push({ key: 'remove', label: 'Rimuovi dalla playlist', icon: 'trash', danger: true, run: () => (library.removeFromPlaylist(pid, t.id), done('Rimosso dalla playlist')) })
+  }
+  return list
+})
+
+function done(message?: string) {
+  ui.closeSheet()
+  if (message) ui.showToast(message)
+}
+
+function addTo(playlistId: string, name: string) {
+  if (!track.value) return
+  const added = library.addToPlaylist(playlistId, track.value)
+  done(added ? `Aggiunto a «${name}»` : `Già presente in «${name}»`)
+}
+
+function createAndAdd() {
+  if (!track.value) return
+  const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`, track.value)
+  done(`Creata «${pl.name}»`)
+}
+</script>
+
+<template>
+  <Transition name="fade">
+  <view v-if="track" class="sheet-root">
+    <view class="sheet-backdrop anim-fade" @tap="ui.closeSheet()" />
+    <view class="sheet anim-sheet" :style="{ paddingBottom: `${bottom + 12}px` }">
+      <view class="sheet-grabber" />
+      <view class="sheet-head">
+        <Artwork :src="track.artwork" :size="52" :seed="track.id" :radius="8" />
+        <view class="sheet-head-text">
+          <text class="sheet-title" text-maxline="1">{{ track.title }}</text>
+          <text class="sheet-sub" text-maxline="1">{{ artistNames(track.artists) }}</text>
+          <text v-if="views" class="sheet-views" text-maxline="1">{{ views }} riproduzioni</text>
+        </view>
+      </view>
+
+      <view v-if="ui.sheetMode === 'actions'" class="sheet-list">
+        <view v-for="a in actions" :key="a.key" class="sheet-item" @tap="a.run()">
+          <Icon :name="a.icon" :size="24" :color="a.danger ? status.danger : ink.secondary" />
+          <text class="sheet-item-text sheet-item-text--lead" :style="a.danger ? { color: status.danger } : undefined">{{ a.label }}</text>
+        </view>
+      </view>
+
+      <scroll-view v-else class="sheet-scroll" scroll-orientation="vertical">
+        <view class="sheet-list">
+          <view class="sheet-item" @tap="createAndAdd">
+            <view class="row">
+              <view class="sheet-new"><Icon name="plus" :size="20" /></view>
+              <text class="sheet-item-text">Nuova playlist</text>
+            </view>
+          </view>
+          <view v-for="pl in library.state.playlists" :key="pl.id" class="sheet-item" @tap="addTo(pl.id, pl.name)">
+            <view class="row fill">
+              <view class="sheet-pl-cover" :style="tileGradient(pl.color)" />
+              <view class="fill">
+                <text class="sheet-item-text" text-maxline="1">{{ pl.name }}</text>
+                <text class="sheet-sub">{{ pl.tracks.length }} brani</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+  </Transition>
+</template>
+
+<style>
+.sheet-root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 80;
+  justify-content: flex-end;
+}
+.sheet-backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+.sheet {
+  background-color: var(--md-surface-container-low);
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  padding-top: 16px;
+  max-height: 80%;
+}
+.sheet-grabber {
+  width: 32px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--md-on-surface-variant);
+  opacity: 0.4;
+  align-self: center;
+  margin-bottom: 18px;
+}
+.sheet-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 24px 16px 24px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--md-outline-variant);
+}
+.sheet-views {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-primary);
+}
+.sheet-head-text {
+  flex: 1;
+  margin-left: 12px;
+}
+.sheet-title {
+  font-size: 16px;
+  font-weight: 500;
+}
+.sheet-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--md-on-surface-variant);
+}
+.sheet-scroll {
+  height: 360px;
+}
+.sheet-list {
+  padding: 8px 0;
+}
+.sheet-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  margin: 0 12px;
+  padding: 0 12px;
+  border-radius: 16px;
+}
+.sheet-item:active {
+  background-color: var(--md-surface-container-highest);
+}
+.sheet-item-text {
+  font-size: 16px;
+  color: var(--md-on-surface);
+}
+.sheet-item-text--lead {
+  flex: 1;
+  margin-left: 16px;
+}
+.sheet-new {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background-color: var(--md-secondary-container);
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+.sheet-pl-cover {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  margin-right: 12px;
+}
+</style>

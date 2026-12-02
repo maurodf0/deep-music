@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.Deep" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/deep_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:defaultFocusHighlightEnabled">false</item>
+        <!-- splash di sistema solo scuro: l'animazione del logo la fa SplashView -->
+        <item name="android:windowSplashScreenBackground">@color/deep_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

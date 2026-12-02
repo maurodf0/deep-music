@@ -1,0 +1,210 @@
+import type {
+  ArtistDetail,
+  CollectionCard,
+  CollectionDetail,
+  ExploreFeed,
+  HomeFeed,
+  Lyrics,
+  Palette,
+  SearchResults,
+  Shelf,
+  ShelfItem,
+  Track,
+} from '../../../shared/music'
+import { defaultBridgeUrl, engineKey } from '../config'
+
+let base = normalize(defaultBridgeUrl())
+
+function normalize(url: string) {
+  return url.trim().replace(/\/+$/, '')
+}
+
+export function setBridgeUrl(url: string) {
+  if (url) base = normalize(url)
+}
+export const bridgeUrl = () => base
+
+/**
+ * Risolve fetch pigramente (il thread principale/IFR non ce l'ha). A seconda
+ * del runtime Lynx è globale oppure solo un metodo dell'oggetto `lynx`
+ * (es. thread background di Lynx for Web).
+ */
+function getFetch(): typeof fetch {
+  const g = globalThis as { fetch?: typeof fetch }
+  if (typeof g.fetch === 'function') return g.fetch.bind(globalThis)
+  if (typeof fetch === 'function') return fetch
+  const l = (typeof lynx !== 'undefined' ? lynx : undefined) as unknown as { fetch?: typeof fetch } | undefined
+  if (l && typeof l.fetch === 'function') return l.fetch.bind(l)
+  throw new Error('fetch non disponibile in questo runtime')
+}
+
+const qs = (params: Record<string, string | undefined>) => {
+  const parts = Object.entries(params)
+    .filter(([, v]) => v != null && v !== '')
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v as string)}`)
+  return parts.length ? `?${parts.join('&')}` : ''
+}
+
+export class BridgeError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+  ) {
+    super(message)
+  }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(new BridgeError('Connessione lenta: riprova')), ms)
+    p.then(
+      (v) => {
+        clearTimeout(id)
+        resolve(v)
+      },
+      (e) => {
+        clearTimeout(id)
+        reject(e)
+      },
+    )
+  })
+}
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = 20000): Promise<T> {
+  let res: Response
+  try {
+    const key = engineKey()
+    const opts = key ? { ...init, headers: { ...(init?.headers as Record<string, string> | undefined), 'x-deep-key': key } } : init
+    res = await withTimeout(getFetch()(base + path, opts), timeoutMs)
+  } catch (e) {
+    if (e instanceof BridgeError) throw e
+    console.warn('[bridge] fetch fallita', base + path, e instanceof Error ? e.message : String(e))
+    throw new BridgeError('Nessuna connessione a internet')
+  }
+  if (!res.ok) {
+    let msg = `Errore ${res.status}`
+    try {
+      const body = (await res.json()) as { error?: string }
+      if (body?.error) msg = body.error
+    } catch {
+      /* corpo non JSON */
+    }
+    throw new BridgeError(msg, res.status)
+  }
+  return (await res.json()) as T
+}
+
+const get = <T>(path: string, timeoutMs?: number) => request<T>(path, undefined, timeoutMs)
+const post = <T>(path: string, body: unknown, timeoutMs?: number) =>
+  request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeoutMs)
+
+export type AudioQuality = 'standard' | 'high' | 'max'
+
+export interface OfflineList {
+  tracks: Track[]
+  bytes: number
+  pending: { id: string; done: number; total: number; error?: string }[]
+}
+
+export interface LastfmStatus {
+  configured: boolean
+  user?: string
+  queued: number
+}
+
+export interface AccountInfo {
+  loggedIn: boolean
+  name?: string
+  handle?: string
+  email?: string
+  photo?: string
+  stale?: boolean
+}
+
+export interface UpdateStatus {
+  enabled: boolean
+  current: string
+  available: boolean
+  version?: string
+  date?: string
+  kind?: 'ota' | 'apk'
+  apk?: string
+  releases?: { version: string; date: string; notes: string[] }[]
+  size?: number
+  error?: string
+}
+
+export const api = {
+  update: {
+    check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),
+    apply: () => post<{ ok: boolean; version?: string; error?: string }>('/api/update/apply', {}, 180000),
+  },
+  health: () => get<{ ok: boolean }>('/health', 4000),
+  home: () => get<HomeFeed>('/api/home', 30000),
+  explore: () => get<ExploreFeed>('/api/explore'),
+  mood: (id: string, params?: string) => get<{ title: string; shelves: Shelf[] }>(`/api/mood/${encodeURIComponent(id)}${qs({ params })}`),
+  search: (q: string) => get<SearchResults>(`/api/search${qs({ q })}`),
+  suggest: (q: string) => get<{ queries: string[]; items: ShelfItem[] }>(`/api/suggest${qs({ q })}`, 8000),
+  album: (id: string) => get<CollectionDetail>(`/api/album/${encodeURIComponent(id)}`),
+  playlist: (id: string) => get<CollectionDetail>(`/api/playlist/${encodeURIComponent(id)}`),
+  artist: (id: string) => get<ArtistDetail>(`/api/artist/${encodeURIComponent(id)}`),
+  radio: (videoId: string) => get<{ title: string; tracks: Track[] }>(`/api/radio/${encodeURIComponent(videoId)}`),
+  related: (videoId: string) => get<{ shelves: Shelf[] }>(`/api/related/${encodeURIComponent(videoId)}`),
+  lyrics: (t: Track) =>
+    get<Lyrics>(
+      `/api/lyrics/${encodeURIComponent(t.id)}${qs({
+        title: t.title,
+        artist: t.artists[0]?.name,
+        duration: t.duration ? String(Math.round(t.duration)) : undefined,
+      })}`,
+      20000,
+    ),
+  offline: {
+    list: () => get<OfflineList>('/api/offline', 8000),
+    add: (tracks: Track[]) => post<OfflineList>('/api/offline', { tracks }),
+    remove: (ids: string[]) => post<OfflineList>('/api/offline/remove', { ids }),
+  },
+  lastfm: {
+    status: () => get<LastfmStatus>('/api/lastfm', 8000),
+    login: (username: string, password: string, key?: string, secret?: string) =>
+      post<LastfmStatus>('/api/lastfm/login', { username, password, key, secret }, 20000),
+    logout: () => post<LastfmStatus>('/api/lastfm/logout', {}),
+    nowPlaying: (s: { artist: string; track: string; album?: string; duration?: number }) => post('/api/lastfm/nowplaying', s),
+    scrobble: (s: { artist: string; track: string; album?: string; duration?: number; timestamp: number }) =>
+      post<LastfmStatus>('/api/lastfm/scrobble', s),
+  },
+  translate: (text: string, target: string) =>
+    request<{ source: string; target: string; lines: string[]; aligned: boolean }>('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, target }),
+    }),
+  /** voci "Nome" o "Nome~Titolo brano" (il titolo evita gli omonimi) */
+  genres: (entries: string[]) => get<Record<string, string | null>>(`/api/genres${qs({ artists: entries.join('|') })}`, 30000),
+  palette: (src: string) => get<Palette>(`/api/palette${qs({ src })}`, 8000),
+  account: {
+    me: () => get<AccountInfo>('/api/account/me', 15000),
+    login: (cookie: string) => post<AccountInfo>('/api/account/login', { cookie }, 30000),
+    logout: () => post<AccountInfo>('/api/account/logout', {}),
+    history: () => get<{ sections: { title: string; tracks: Track[] }[] }>('/api/account/history', 40000),
+    library: () =>
+      get<{ playlists: CollectionCard[]; albums: CollectionCard[]; artists: CollectionCard[] }>('/api/account/library', 40000),
+    like: (id: string, like: boolean) => post<{ ok: boolean }>(`/api/account/like/${encodeURIComponent(id)}`, { like }),
+  },
+  /** riproduzioni ufficiali e dati di un brano (anche per aprirlo da un link condiviso) */
+  track: (id: string) => get<{ track: Track; views?: number; viewsLabel?: string; likes?: number }>(`/api/track/${encodeURIComponent(id)}`, 15000),
+  quality: {
+    get: () => get<{ quality: AudioQuality; available: { aac: number; opus: number; premium: boolean } | null }>('/api/quality', 15000),
+    set: (quality: AudioQuality) => request<{ quality: AudioQuality }>('/api/quality', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quality }) }, 8000),
+  },
+  getState: <T>(key: string) => get<{ key: string; value: T | null }>(`/api/state/${key}`, 8000),
+  putState: (key: string, value: unknown) =>
+    request<{ ok: boolean }>(`/api/state/${key}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(value),
+    }),
+}
+
+/** URL dello stream audio proxato dal bridge (supporta Range). */
+export const streamUrl = (videoId: string) => `${base}/api/stream/${encodeURIComponent(videoId)}`

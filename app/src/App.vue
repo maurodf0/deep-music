@@ -1,0 +1,277 @@
+<script setup lang="ts">
+import { computed, onMounted, watch } from 'vue-lynx'
+import { RouterView, useRouter } from 'vue-router'
+
+import ColorWave from './components/ColorWave.vue'
+import CoverFlight from './components/CoverFlight.vue'
+import DesktopBar from './components/DesktopBar.vue'
+import DesktopNowPlaying from './components/DesktopNowPlaying.vue'
+import Sidebar from './components/Sidebar.vue'
+import MiniPlayer from './components/MiniPlayer.vue'
+import NowPlaying from './components/NowPlaying.vue'
+import TabBar from './components/TabBar.vue'
+import ShareSheet from './components/ShareSheet.vue'
+import Onboarding from './components/Onboarding.vue'
+import Toast from './components/Toast.vue'
+import TrackSheet from './components/TrackSheet.vue'
+import UpdateSheet from './components/UpdateSheet.vue'
+import { api, bridgeUrl } from './api/client'
+import { contentWidth, initialLink, isDesktop, platform, safeAreaBottom, safeAreaTop, SIDEBAR_W, viewport } from './config'
+import { parseLink } from './services/deeplink'
+import { askNotifications, moveToBackground, onNativeEvent } from './services/native'
+import { useAccountStore } from './stores/account'
+import { useOfflineStore } from './stores/offline'
+import { useLibraryStore } from './stores/library'
+import { usePlayerStore } from './stores/player'
+import { usePrefsStore } from './stores/prefs'
+import { useStatsStore } from './stores/stats'
+import { useUiStore } from './stores/ui'
+import { useUpdateStore } from './stores/update'
+import { rgba } from './utils/color'
+
+const prefs = usePrefsStore()
+const library = useLibraryStore()
+const stats = useStatsStore()
+const player = usePlayerStore()
+const ui = useUiStore()
+const account = useAccountStore()
+const offline = useOfflineStore()
+const router = useRouter()
+const update = useUpdateStore()
+/** pagine a tutto schermo (riepilogo annuale): niente tab bar e mini player */
+const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
+
+library.setLikeSync((id, like) => account.pushLike(id, like))
+
+// chi ha già visto la guida riceve subito la richiesta delle notifiche; gli altri a guida finita
+watch(
+  () => prefs.loaded,
+  (ok) => ok && prefs.state.onboarded && askNotifications(),
+  { immediate: true },
+)
+
+/* ----------------------------------------------------------- link condivisi */
+let handledLink = ''
+async function openLink(raw: string) {
+  const target = parseLink(raw)
+  if (!target || raw === handledLink) return
+  handledLink = raw
+  // chi apre un link condiviso non vuole la guida iniziale: la si rivede da Impostazioni → Aiuto
+  prefs.state.onboarded = true
+  ui.onboardingOpen = false
+  ui.closeShare()
+  ui.closeSheet()
+  ui.closeNowPlaying()
+  if (target.type === 'track') {
+    ui.showToast('Apro il brano…')
+    try {
+      const info = await api.track(target.id)
+      player.playTrack(info.track, 'Link condiviso')
+      ui.openNowPlaying()
+    } catch {
+      ui.showToast('Non riesco ad aprire il brano')
+    }
+  } else if (target.type === 'route') {
+    router.push(`/${target.id}`)
+  } else {
+    router.push(`/${target.type}/${target.id}`)
+  }
+  // lo stesso link potrà essere riaperto più tardi
+  setTimeout(() => (handledLink = ''), 3000)
+}
+onNativeEvent('deepLink', (p) => typeof p === 'string' && openLink(p))
+
+/** Tasto indietro di Android: chiude fogli e player, poi naviga indietro. */
+onNativeEvent('deepBack', () => {
+  if (update.open) return update.close()
+  if (ui.shareTarget) return ui.closeShare()
+  if (ui.sheetTrack) return ui.closeSheet()
+  if (ui.nowPlayingOpen) return ui.closeNowPlaying()
+  const history = router.options.history as { state?: { back?: unknown } }
+  if (history.state?.back) return router.back()
+  const path = router.currentRoute.value.path
+  if (path !== '/home') return router.push('/home')
+  moveToBackground()
+})
+
+/* --------------------------------------------------- layout (telefono / desktop) */
+// la finestra cambia: il layout (misure in px) si ricostruisce, con un piccolo ritardo
+onNativeEvent('deepViewport', (p) => {
+  try {
+    const v = JSON.parse(String(p)) as { w: number; h: number }
+    viewport.w = v.w
+    viewport.h = v.h
+  } catch {
+    /* evento non valido */
+  }
+})
+const desktop = computed(() => isDesktop())
+/** cambia quando serve ricostruire le misure (modalità o larghezza/altezza di ~24px) */
+const layoutKey = computed(() => `${desktop.value ? 'd' : 'm'}-${Math.round(contentWidth() / 24)}-${Math.round(viewport.h / 24)}`)
+const stageStyle = computed(() => {
+  if (!desktop.value) return {}
+  const cw = contentWidth()
+  const left = SIDEBAR_W + Math.max(0, Math.floor((viewport.w - SIDEBAR_W - cw) / 2))
+  return { left: `${left}px`, width: `${cw}px`, right: 'auto' }
+})
+
+// mini player appoggiato sopra la tab bar (64px + safe area + margine); nel desktop sta nella barra laterale
+const TAB_H = 64
+const miniBottom = computed(() => ({ bottom: `${safeAreaBottom() + TAB_H}px` }))
+
+/**
+ * Velo in fondo allo schermo, dietro mini player e tab bar: il contenuto che
+ * scorre sotto sfuma nel fondo della pagina invece di spuntare a pezzi tra le
+ * capsule. Prende la tinta della pagina aperta (artista, album…) se c'è.
+ * Non riceve tocchi: liste e pulsanti sotto restano usabili.
+ */
+/** protezione della barra di stato (edge-to-edge): il contenuto che scorre non finisce sotto l'orologio.
+ *  Non sulle pagine con copertina a tutto schermo o con una barra propria. */
+const topScrim = computed(() => {
+  const p = router.currentRoute.value.path
+  if (/^\/(home$|album|playlist|local|liked|offline|smart|artist|mood|wrapped)/.test(p)) return null
+  const bg = ui.tint?.bg ?? prefs.appBg
+  const h = safeAreaTop() + 20
+  return { height: `${h}px`, backgroundImage: `linear-gradient(180deg, ${rgba(bg, 1)} 0%, ${rgba(bg, 0.94)} 60%, ${rgba(bg, 0)} 100%)` }
+})
+const scrimStyle = computed(() => {
+  const bg = ui.tint?.bg ?? prefs.appBg
+  // sfuma sopra il mini player; dietro e sotto le capsule il fondo è pieno
+  const lead = player.current ? 28 : 40
+  const capsule = player.current ? 68 : 0
+  const h = safeAreaBottom() + TAB_H + capsule + lead
+  const pct = (px: number) => `${Math.round((px / h) * 100)}%`
+  return {
+    height: `${h}px`,
+    backgroundImage: `linear-gradient(180deg, ${rgba(bg, 0)} 0%, ${rgba(bg, 0.6)} ${pct(lead * 0.6)}, ${rgba(bg, 0.92)} ${pct(lead + capsule * 0.45)}, ${rgba(bg, 1)} ${pct(lead + capsule)}, ${rgba(bg, 1)} 100%)`,
+  }
+})
+
+watch(
+  () => prefs.state.reduceMotion,
+  (v) => (ui.reduceMotion = !!v),
+  { immediate: true },
+)
+
+/** Carattere dei titoli: servito dal motore, registrato una volta all'avvio. */
+function loadFonts() {
+  // Android lo registra dal lato nativo (DeepApp.registerFonts)
+  if (platform !== 'web') return
+  try {
+    lynx.addFont({ 'font-family': 'Deep Display', src: `url(${bridgeUrl()}/fonts/deep-display-800.ttf)` })
+  } catch {
+    /* runtime senza addFont: restano i caratteri di sistema */
+  }
+}
+
+onMounted(async () => {
+  // prima le preferenze (contengono l'URL del bridge), poi il resto in parallelo
+  await prefs.load()
+  loadFonts()
+  await Promise.all([library.load(), stats.load()])
+  account.load()
+  offline.load()
+  const link = initialLink()
+  if (link) openLink(link)
+  // nuova versione pubblicata? (solo app Android: il motore risponde enabled=false altrove)
+  setTimeout(() => update.check(), link ? 8000 : 2500)
+})
+</script>
+
+<template>
+  <page class="app" :style="prefs.themeVars">
+    <Sidebar v-if="desktop && !fullscreen" />
+    <view :key="layoutKey" class="stage" :style="stageStyle">
+    <ColorWave :color="prefs.accent.colors[0]" :strength="0.22" />
+    <view class="route-shell">
+      <RouterView v-slot="{ Component, route }">
+        <Transition name="page" mode="out-in">
+          <KeepAlive :max="10">
+            <component :is="Component" :key="route.fullPath" />
+          </KeepAlive>
+        </Transition>
+      </RouterView>
+    </view>
+
+    <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
+    <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
+    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' }" :style="miniBottom" />
+    <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
+
+    <Transition :name="ui.playerMotion === 'fly' ? 'np-fade' : 'np-slide'">
+      <NowPlaying v-if="ui.nowPlayingOpen && !desktop" />
+    </Transition>
+
+    <TrackSheet />
+    <ShareSheet />
+    <UpdateSheet />
+    <Toast />
+
+    <Transition name="fade">
+      <Onboarding v-if="prefs.loaded && (!prefs.state.onboarded || ui.onboardingOpen)" />
+    </Transition>
+    </view>
+    <!-- Mac: schermata del brano a tutta finestra e barra del player fissa in basso -->
+    <Transition name="np-fade">
+      <DesktopNowPlaying v-if="desktop && ui.nowPlayingOpen && player.current" />
+    </Transition>
+    <DesktopBar v-if="desktop && !fullscreen && player.current" />
+    <!-- copertina in volo: sopra tutto, coordinate della finestra -->
+    <CoverFlight />
+  </page>
+</template>
+
+<style>
+.app {
+  width: 100%;
+  height: 100%;
+  font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', Roboto, sans-serif;
+}
+.stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.top-scrim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+}
+.bottom-scrim {
+  pointer-events: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.route-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.np-slide-enter-active,
+.np-slide-leave-active {
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+}
+.np-slide-enter-from,
+.np-slide-leave-to {
+  transform: translateY(100%);
+  opacity: 0.6;
+}
+/* con la copertina in volo il player entra ed esce in dissolvenza */
+.np-fade-enter-active {
+  transition: opacity 0.34s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+.np-fade-leave-active {
+  transition: opacity 0.3s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.np-fade-enter-from,
+.np-fade-leave-to {
+  opacity: 0;
+}
+</style>

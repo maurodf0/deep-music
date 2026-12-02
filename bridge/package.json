@@ -1,0 +1,29 @@
+{
+  "name": "deep-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Bridge server: YouTube Music (youtubei.js) -> JSON API + audio proxy per l'app Deep",
+  "scripts": {
+    "dev": "NODE_OPTIONS=--max-http-header-size=65536 tsx watch src/index.ts",
+    "start": "NODE_OPTIONS=--max-http-header-size=65536 tsx src/index.ts",
+    "typecheck": "tsc -p .",
+    "build:mobile": "node scripts/build-mobile.mjs",
+    "smoke": "NODE_OPTIONS=--max-http-header-size=65536 tsx scripts/smoke-stream.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.0",
+    "hono": "^4.9.0",
+    "jpeg-js": "^0.4.4",
+    "youtubei.js": "^18.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "esbuild": "0.25.10",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

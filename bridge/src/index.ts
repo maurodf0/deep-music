@@ -1,0 +1,802 @@
+import { serve } from '@hono/node-server'
+import { getConnInfo } from '@hono/node-server/conninfo'
+import { Hono } from 'hono'
+import { cors } from 'hono/cors'
+import { logger } from 'hono/logger'
+import { networkInterfaces } from 'node:os'
+import { existsSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+
+import type {
+  ArtistDetail,
+  CollectionCard,
+  CollectionDetail,
+  ExploreFeed,
+  HomeFeed,
+  MoodChip,
+  SearchResults,
+  Shelf,
+  ShelfItem,
+  Track,
+} from '../../shared/music.js'
+import { cached, clearCache, HOUR, MIN } from './cache.js'
+import { getCookie, setCookie } from './auth.js'
+import { allowedOrigin, guard, locked } from './guard.js'
+import { artworkOf, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
+import { fixArtworks, preferSongCounterpart } from './artwork.js'
+import { artistGenres } from './genre.js'
+import { getPalette, loadPalette } from './palette.js'
+import { isValidKey, readState, writeState } from './store.js'
+import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
+import { translate } from './translate.js'
+import { syncedLyrics } from './lyrics.js'
+import * as lastfm from './lastfm.js'
+import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
+import { getYT, resetYT } from './yt.js'
+import { applyUpdate, checkUpdate, markBootHealthy } from './update.js'
+
+type Node = any
+
+const port = Number(process.env.PORT ?? 8787)
+const app = new Hono()
+// Nelle app: solo 127.0.0.1, Host locale, origine propria e chiave di sessione (guard.ts).
+app.use('*', guard(port))
+// CORS: aperto in sviluppo (LynxExplorer, dev server); nelle app solo la pagina servita dal motore.
+app.use('*', locked ? cors({ origin: (o) => (allowedOrigin(o, port) ? o : null), allowHeaders: ['Content-Type', 'x-deep-key'] }) : cors())
+if (process.env.LOG !== '0') app.use('/api/*', logger())
+
+app.onError((err, c) => {
+  console.error(`[${c.req.method} ${c.req.path}]`, err)
+  return c.json({ error: err.message ?? 'errore' }, 502)
+})
+
+/**
+ * Su Android il motore ascolta anche sulla rete locale, ma solo per il
+ * Chromecast: da fuori del telefono si raggiunge unicamente /cast/<token>/…
+ * (il token cambia a ogni avvio; il filtro è in guard.ts).
+ */
+const CAST_TOKEN = process.env.CAST_TOKEN
+if (CAST_TOKEN) {
+  if (!locked) {
+    app.use('*', async (c, next) => {
+      const addr = getConnInfo(c).remote.address ?? ''
+      const local = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'
+      if (local || c.req.path.startsWith(`/cast/${CAST_TOKEN}/`)) return next()
+      return c.text('forbidden', 403)
+    })
+  }
+  app.get(`/cast/${CAST_TOKEN}/:videoId`, (c) => {
+    const id = c.req.param('videoId')
+    // il Chromecast riceve sempre AAC dalla rete (massima compatibilità)
+    return proxyStream(id, c.req.header('range'), true)
+  })
+}
+
+app.get('/health', (c) => c.json({ ok: true }))
+
+/**
+ * Caratteri dell'interfaccia (titoli): l'app li registra con lynx.addFont.
+ * Cercati accanto all'interfaccia web (Mac/iOS), accanto al motore (Android)
+ * o in shared/fonts durante lo sviluppo.
+ */
+const FONT_DIRS = [
+  process.env.WEB_DIR && path.join(process.env.WEB_DIR, 'fonts'),
+  process.argv[1] && path.dirname(process.argv[1]),
+  path.resolve('../shared/fonts'),
+].filter(Boolean) as string[]
+app.get('/fonts/:file', (c) => {
+  const file = c.req.param('file')
+  if (!/^[a-z0-9-]+\.ttf$/.test(file)) return c.text('non trovato', 404)
+  for (const dir of FONT_DIRS) {
+    const p = path.join(dir, file)
+    if (existsSync(p)) {
+      return c.body(readFileSync(p), 200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'public, max-age=31536000' })
+    }
+  }
+  return c.text('non trovato', 404)
+})
+
+/**
+ * Interfaccia web (Mac / iOS): il motore serve la shell di Lynx for Web da
+ * /app/, così pagina e API stanno sulla stessa origine (niente CORS né mixed
+ * content). WEB_DIR = cartella con index.html, static/ e main.web.bundle.
+ */
+const WEB_DIR = process.env.WEB_DIR
+if (WEB_DIR) {
+  const TYPES: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8', '.wasm': 'application/wasm', '.json': 'application/json', '.png': 'image/png',
+    '.svg': 'image/svg+xml', '.bundle': 'application/octet-stream',
+  }
+  const serve = (rel: string) => {
+    const file = path.normalize(path.join(WEB_DIR, rel || 'index.html'))
+    if (!file.startsWith(path.normalize(WEB_DIR)) || !existsSync(file) || !statSync(file).isFile()) return null
+    return new Response(readFileSync(file), {
+      headers: { 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache' },
+    })
+  }
+  app.get('/app', (c) => c.redirect('/app/' + new URL(c.req.url).search))
+  app.get('/app/*', (c) => serve(decodeURIComponent(c.req.path.replace(/^\/app\/?/, ''))) ?? c.text('non trovato', 404))
+}
+
+/* ------------------------------------------------------------------ helpers */
+
+/** Cerca ricorsivamente i nodi "shelf" in una risposta /browse generica. */
+function collectSections(root: Node, out: Node[] = [], depth = 0): Node[] {
+  if (!root || depth > 8 || typeof root !== 'object') return out
+  // youtubei.js avvolge i risultati in SuperParsedResult: va "scartato".
+  if (!root.type && typeof root.item === 'function') {
+    let inner: Node
+    try {
+      inner = root.item()
+    } catch {
+      try {
+        inner = root.array()
+      } catch {
+        return out
+      }
+    }
+    return collectSections(inner, out, depth + 1)
+  }
+  if (Array.isArray(root)) {
+    for (const n of root) collectSections(n, out, depth + 1)
+    return out
+  }
+  const t = root.type
+  if (t === 'MusicCarouselShelf' || t === 'MusicShelf' || t === 'MusicImmersiveCarouselShelf') {
+    out.push(root)
+    return out
+  }
+  if (t === 'Grid' && Array.isArray(root.items)) {
+    out.push({ header: root.header, title: root.header?.title, contents: root.items })
+    return out
+  }
+  for (const k of ['contents', 'content', 'tabs', 'sections', 'items', 'section_list']) {
+    if (root[k]) collectSections(root[k], out, depth + 1)
+  }
+  return out
+}
+
+const shelvesOf = (sections: Node[]): Shelf[] => {
+  const seen = new Set<string>()
+  return sections
+    .map(toShelf)
+    .filter((s): s is Shelf => !!s)
+    .map((s) => {
+      let id = s.id
+      for (let i = 2; seen.has(id); i++) id = `${s.id}-${i}`
+      seen.add(id)
+      return { ...s, id }
+    })
+}
+
+/** Brani delle sezioni (esclusi i caroselli di video, che restano 16:9). */
+const withCovers = async (tracks: Track[]) => {
+  await fixArtworks(tracks, 80)
+  return tracks
+}
+
+const shelfTracks = (shelves: Shelf[]): Track[] =>
+  shelves
+    .filter((s) => s.layout !== 'videos')
+    .flatMap((s) => s.items.flatMap((i) => (i.type === 'track' ? [i.track] : [])))
+
+function runsToArtists(t: Node) {
+  const runs: Node[] = t?.runs ?? []
+  const artists = runs
+    .filter((r) => r.text && !/^\s*(•|&|,|e|and|x)\s*$/i.test(r.text))
+    .map((r) => ({ name: r.text.trim(), id: r.endpoint?.payload?.browseId as string | undefined }))
+  return artists.length ? artists : text(t) ? [{ name: text(t) }] : []
+}
+
+/* --------------------------------------------------------------------- home */
+
+app.get('/api/home', async (c) => {
+  const data = await cached('home', 15 * MIN, async (): Promise<HomeFeed> => {
+    const yt = await getYT()
+    let feed: Node = await yt.music.getHomeFeed()
+    const chips: Node[] = feed.header?.chips ?? []
+    const sections: Node[] = [...(feed.sections ?? [])]
+    // Alcune continuazioni per avere più sezioni (Quick picks, mix, nuove uscite…)
+    for (let i = 0; i < 3 && feed.has_continuation; i++) {
+      try {
+        feed = await feed.getContinuation()
+        sections.push(...(feed.sections ?? []))
+      } catch {
+        break
+      }
+    }
+    // Da ospite la home di YT Music è scarna e variabile: la arricchiamo con
+    // le sezioni di Explore (Tendenze, Nuovi video…) che non siano già presenti.
+    try {
+      const ex: Node = await yt.music.getExplore()
+      const titles = new Set(sections.map((s) => text(s.header?.title).toLowerCase()))
+      for (const s of ex.sections ?? []) {
+        const title = text(s.header?.title).toLowerCase()
+        if (s.contents?.[0]?.type === 'MusicNavigationButton' || titles.has(title)) continue
+        titles.add(title)
+        sections.push(s)
+      }
+    } catch {
+      /* explore facoltativo */
+    }
+    const moods = chips.map((ch: Node, i: number) => toMood({ title: ch.text, endpoint: ch.endpoint }, i)).filter(Boolean) as MoodChip[]
+    const shelves = shelvesOf(sections)
+    await fixArtworks(shelfTracks(shelves), 90)
+    return { shelves, moods }
+  })
+  return c.json(data)
+})
+
+app.get('/api/explore', async (c) => {
+  const data = await cached('explore', 30 * MIN, async (): Promise<ExploreFeed> => {
+    const yt = await getYT()
+    const ex: Node = await yt.music.getExplore()
+    const out: ExploreFeed = { newReleases: [], moods: [], trending: [] }
+    for (const s of ex.sections ?? []) {
+      const contents: Node[] = s.contents ?? []
+      if (contents[0]?.type === 'MusicNavigationButton') {
+        out.moods = contents.map(toMood).filter(Boolean) as MoodChip[]
+      } else if (contents[0]?.type === 'MusicResponsiveListItem' && !out.trending.length) {
+        out.trending = contents.map((n) => toTrack(n)).filter(Boolean) as Track[]
+        await fixArtworks(out.trending)
+      } else if (!out.newReleases.length) {
+        out.newReleases = contents.map(toCollection).filter(Boolean) as CollectionCard[]
+      }
+    }
+    return out
+  })
+  return c.json(data)
+})
+
+app.get('/api/mood/:id', async (c) => {
+  const browseId = c.req.param('id')
+  const params = c.req.query('params')
+  const data = await cached(`mood:${browseId}:${params}`, HOUR, async () => {
+    const yt = await getYT()
+    const res: Node = await yt.actions.execute('/browse', { browseId, params, client: 'YTMUSIC', parse: true })
+    const title = text(res.header?.title ?? res.header?.item?.()?.title)
+    const shelves = shelvesOf(collectSections(res.contents))
+    await fixArtworks(shelfTracks(shelves))
+    return { title, shelves }
+  })
+  return c.json(data)
+})
+
+/* ------------------------------------------------------------------- search */
+
+app.get('/api/suggest', async (c) => {
+  const q = (c.req.query('q') ?? '').trim()
+  if (!q) return c.json({ queries: [], items: [] })
+  const data = await cached(`suggest:${q.toLowerCase()}`, 10 * MIN, async () => {
+    const yt = await getYT()
+    const sections: Node[] = await yt.music.getSearchSuggestions(q)
+    const queries: string[] = []
+    const items: ShelfItem[] = []
+    for (const s of sections) {
+      for (const n of s.contents ?? []) {
+        if (n.type === 'SearchSuggestion') queries.push(text(n.suggestion))
+        else {
+          const it = toShelfItem(n)
+          if (it) items.push(it)
+        }
+      }
+    }
+    return { queries: queries.filter(Boolean).slice(0, 8), items: items.slice(0, 5) }
+  })
+  return c.json(data)
+})
+
+app.get('/api/search', async (c) => {
+  const q = (c.req.query('q') ?? '').trim()
+  if (!q) return c.json({ error: 'q mancante' }, 400)
+  const data = await cached(`search:${q.toLowerCase()}`, 30 * MIN, async (): Promise<SearchResults> => {
+    const yt = await getYT()
+    // La ricerca generica omette spesso artista/album dei brani: quella filtrata
+    // per "song" li ha completi, quindi le facciamo in parallelo.
+    const [res, songsRes, artistsRes]: Node[] = await Promise.all([
+      yt.music.search(q),
+      yt.music.search(q, { type: 'song' }).catch(() => null),
+      yt.music.search(q, { type: 'artist' }).catch(() => null),
+    ])
+    const out: SearchResults = { query: q, songs: [], videos: [], albums: [], artists: [], playlists: [] }
+    const seen = new Set<string>()
+    for (const s of songsRes?.contents ?? []) {
+      for (const n of s.contents ?? []) {
+        const t = toTrack(n)
+        if (t && !seen.has(t.id)) {
+          seen.add(t.id)
+          out.songs.push(t)
+        }
+      }
+    }
+    const add = (n: Node) => {
+      const it = toShelfItem(n)
+      if (!it) return
+      const key = it.type === 'track' ? it.track.id : it.collection.id
+      if (seen.has(key)) return
+      seen.add(key)
+      if (it.type === 'track') (it.track.isVideo ? out.videos : out.songs).push(it.track)
+      else if (it.collection.kind === 'album') out.albums.push(it.collection)
+      else if (it.collection.kind === 'artist') out.artists.push(it.collection)
+      else out.playlists.push(it.collection)
+    }
+    for (const s of (res.contents ?? []) as Node[]) {
+      if (s.type === 'MusicCardShelf') {
+        const ep = s.on_tap?.payload ?? s.title?.endpoint?.payload ?? s.title?.runs?.[0]?.endpoint?.payload
+        if (ep?.videoId) {
+          const track = toTrack({ ...s, video_id: ep.videoId, item_type: 'song' })
+          if (track) out.top = { type: 'track', track }
+        } else if (ep?.browseId) {
+          const col = toCollection({ id: ep.browseId, title: s.title, subtitle: s.subtitle, thumbnail: s.thumbnail })
+          if (col) out.top = { type: 'collection', collection: col }
+        }
+      }
+      for (const n of s.contents ?? []) add(n)
+    }
+    // Artisti: quelli della ricerca filtrata (ordinati da YouTube per rilevanza)
+    // e, in cima, l'artista in evidenza. Gli omonimi poco seguiti e i profili
+    // dei canali (non sono artisti musicali) restano in fondo.
+    for (const sec of (artistsRes?.contents ?? []) as Node[]) for (const n of sec.contents ?? []) add(n)
+    const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')
+    const topArtist = out.top?.type === 'collection' && out.top.collection.kind === 'artist' ? out.top.collection : null
+    const isProfile = (a: CollectionCard) => /^(profilo|profile|canale|channel)\b/i.test(a.subtitle ?? '')
+    let artists = out.artists.filter((a) => !(topArtist && a.id !== topArtist.id && norm(a.title) === norm(topArtist.title)))
+    artists = [...artists.filter((a) => !isProfile(a)), ...artists.filter(isProfile)]
+    if (topArtist) artists = [topArtist, ...artists.filter((a) => a.id !== topArtist.id)]
+    out.artists = artists
+    if (out.top?.type === 'track') await fixArtworks([out.top.track])
+    return out
+  })
+  return c.json(data)
+})
+
+/* --------------------------------------------------------------- collections */
+
+app.get('/api/album/:id', async (c) => {
+  const id = c.req.param('id')
+  const data = await cached(`album:${id}`, 6 * HOUR, async (): Promise<CollectionDetail> => {
+    const yt = await getYT()
+    const album: Node = await yt.music.getAlbum(id)
+    const h = album.header ?? {}
+    const artwork = artworkOf(h, 1080)
+    const subtitle = text(h.subtitle)
+    const year = subtitle.match(/\b(19|20)\d{2}\b/)?.[0]
+    const albumRef = { id, name: text(h.title) }
+    const albumArtists = runsToArtists(h.strapline_text_one)
+    const tracks = (album.contents ?? [])
+      .map((n: Node) => toTrack(n, artworkOf(h)))
+      .filter(Boolean)
+      .map((t: Track) => ({
+        ...t,
+        artists: t.artists.length ? t.artists : albumArtists,
+        album: t.album ?? albumRef,
+        isVideo: undefined,
+      })) as Track[]
+    return {
+      kind: 'album',
+      id,
+      title: text(h.title),
+      subtitle,
+      description: text(h.description?.description ?? h.description) || undefined,
+      artwork,
+      artists: albumArtists,
+      year,
+      meta: text(h.second_subtitle) || undefined,
+      tracks,
+      palette: await getPalette(artwork),
+    }
+  })
+  return c.json(data)
+})
+
+app.get('/api/playlist/:id', async (c) => {
+  const id = c.req.param('id')
+  const data = await cached(`playlist:${id}`, HOUR, async (): Promise<CollectionDetail> => {
+    const yt = await getYT()
+    let pl: Node = await yt.music.getPlaylist(id)
+    const h = pl.header ?? {}
+    const items: Node[] = [...(pl.items ?? pl.contents ?? [])]
+    for (let i = 0; i < 4 && pl.has_continuation; i++) {
+      try {
+        pl = await pl.getContinuation()
+        items.push(...(pl.items ?? pl.contents ?? []))
+      } catch {
+        break
+      }
+    }
+    const artwork = artworkOf(h, 1080) ?? artworkOf(items[0])
+    return {
+      kind: 'playlist',
+      id,
+      title: text(h.title),
+      subtitle: text(h.subtitle) || undefined,
+      description: text(h.description?.description ?? h.description) || undefined,
+      artwork,
+      artists: runsToArtists(h.strapline_text_one),
+      meta: text(h.second_subtitle) || undefined,
+      tracks: await withCovers(items.map((n) => toTrack(n)).filter(Boolean) as Track[]),
+      palette: await getPalette(artwork),
+    }
+  })
+  return c.json(data)
+})
+
+/** Numero tra "•" e "ascoltatori" nel sottotitolo del risultato artista ("36,2 Mln"). */
+async function monthlyListeners(artistId: string, name: string): Promise<string | undefined> {
+  try {
+    const yt = await getYT()
+    const res: Node = await yt.music.search(name, { type: 'artist' })
+    for (const sec of (res?.contents ?? []) as Node[]) {
+      for (const n of (sec.contents ?? []) as Node[]) {
+        if ((n.id ?? n.endpoint?.payload?.browseId) !== artistId) continue
+        const sub = text(n.subtitle)
+        const m = sub.match(/([\d][\d.,\u00a0 ]*(?:\s?(?:K|M|Mln|Mld|B))?)\s+(?:ascoltatori|monthly listeners|listeners)/i)
+        return m ? m[1].trim().replace(/\u00a0/g, ' ') : undefined
+      }
+    }
+  } catch {
+    /* le statistiche sono un di più */
+  }
+  return undefined
+}
+
+/** 8788871 → "8,8 Mln" (italiano). */
+function compactCount(n: number): string {
+  const f = (v: number, unit: string) => `${v.toFixed(v >= 100 ? 0 : v >= 10 ? 1 : 2).replace(/\.?0+$/, '').replace('.', ',')} ${unit}`
+  if (n >= 1e9) return f(n / 1e9, 'Mld')
+  if (n >= 1e6) return f(n / 1e6, 'Mln')
+  if (n >= 1e3) return f(n / 1e3, 'K')
+  return String(n)
+}
+
+/** Info di un brano: riproduzioni su YouTube Music e dati per aprirlo da un link condiviso. */
+app.get('/api/track/:id', async (c) => {
+  const id = c.req.param('id')
+  const data = await cached(`track:${id}`, 6 * HOUR, async () => {
+    const yt = await getYT()
+    const info: Node = await yt.music.getInfo(id)
+    const b = info.basic_info ?? {}
+    const track: Track = {
+      id,
+      title: text(b.title),
+      artists: b.channel_id ? [{ id: b.channel_id, name: text(b.author).replace(/ - Topic$/, '') }] : b.author ? [{ name: text(b.author) }] : [],
+      duration: b.duration || undefined,
+      artwork: upscale(b.thumbnail?.[0]?.url),
+    }
+    await fixArtworks([track])
+    const views = typeof b.view_count === 'number' ? b.view_count : undefined
+    return { track, views, viewsLabel: views != null ? compactCount(views) : undefined, likes: b.like_count || undefined }
+  })
+  return c.json(data)
+})
+
+app.get('/api/artist/:id', async (c) => {
+  const id = c.req.param('id')
+  const data = await cached(`artist:${id}`, 6 * HOUR, async (): Promise<ArtistDetail> => {
+    const yt = await getYT()
+    const artist: Node = await yt.music.getArtist(id)
+    const h = artist.header ?? {}
+    const sections: Node[] = artist.sections ?? []
+    const songsShelf = sections.find((s) => s.type === 'MusicShelf')
+    const artwork = artworkOf(h, 1080)
+    const topTracks = (songsShelf?.contents ?? []).map((n: Node) => toTrack(n)).filter(Boolean) as Track[]
+    const shelves = shelvesOf(sections.filter((s) => s !== songsShelf))
+    await fixArtworks([...topTracks, ...shelfTracks(shelves)])
+    const name = text(h.title)
+    return {
+      id,
+      monthlyListeners: await monthlyListeners(id, name),
+      name,
+      artwork,
+      description: text(h.description) || undefined,
+      subscribers: text(h.subscription_button?.subscriber_count_text) || undefined,
+      topTracks,
+      shelves,
+      palette: await getPalette(artwork),
+    }
+  })
+  return c.json(data)
+})
+
+/* ---------------------------------------------------- recommendations/radio */
+
+app.get('/api/radio/:videoId', async (c) => {
+  const videoId = c.req.param('videoId')
+  const data = await cached(`radio:${videoId}`, 30 * MIN, async () => {
+    const yt = await getYT()
+    const up: Node = await yt.music.getUpNext(videoId, true)
+    const tracks = (up.contents ?? []).map((n: Node) => toTrack(preferSongCounterpart(n))).filter(Boolean) as Track[]
+    await fixArtworks(tracks)
+    return { title: text(up.title) || 'Radio', tracks }
+  })
+  return c.json(data)
+})
+
+app.get('/api/related/:videoId', async (c) => {
+  const videoId = c.req.param('videoId')
+  const data = await cached(`related:${videoId}`, HOUR, async () => {
+    const yt = await getYT()
+    const rel: Node = await yt.music.getRelated(videoId)
+    const sections = Array.isArray(rel) ? rel : (rel.contents ?? rel.sections ?? [])
+    const shelves = shelvesOf(collectSections(sections))
+    await fixArtworks(shelfTracks(shelves))
+    return { shelves }
+  })
+  return c.json(data)
+})
+
+/**
+ * Testo del brano: sincronizzato (LRCLIB) se disponibile, altrimenti quello
+ * di YouTube Music. ?title=&artist=&duration= servono alla ricerca su LRCLIB.
+ */
+app.get('/api/lyrics/:videoId', async (c) => {
+  const videoId = c.req.param('videoId')
+  const title = c.req.query('title') ?? ''
+  const artist = c.req.query('artist') ?? ''
+  const duration = Number(c.req.query('duration')) || undefined
+  const data = await cached(`lyrics:${videoId}`, 24 * HOUR, async () => {
+    const [synced, yt] = await Promise.all([
+      syncedLyrics(title, artist, duration).catch(() => null),
+      getYT()
+        .then((y) => y.music.getLyrics(videoId))
+        .then((l: Node) => ({ text: text(l?.description), source: text(l?.footer) || undefined }))
+        .catch(() => ({ text: '', source: undefined })),
+    ])
+    if (synced?.lines.length) {
+      return {
+        text: synced.lines.map((l) => l.text).join('\n'),
+        synced: synced.lines,
+        source: 'Testo sincronizzato: LRCLIB',
+      }
+    }
+    return yt
+  })
+  return c.json(data)
+})
+
+/** Traduzione di un testo (righe allineate). Body: { text, target } */
+app.post('/api/translate', async (c) => {
+  const { text, target } = await c.req.json<{ text?: string; target?: string }>()
+  if (!text?.trim()) return c.json({ error: 'testo mancante' }, 400)
+  const lang = /^[a-z]{2}(-[A-Z]{2})?$/.test(target ?? '') ? target! : 'it'
+  return c.json(await translate(text.slice(0, 20000), lang))
+})
+
+/** Generi per artista. ?artists=Nome1~Titolo|Nome2 (titolo facoltativo, evita gli omonimi) */
+app.get('/api/genres', async (c) => {
+  const names = (c.req.query('artists') ?? '').split('|').map((s) => s.trim()).filter(Boolean)
+  return c.json(await artistGenres(names))
+})
+
+/**
+ * Copertina per la card di condivisione (Mac/iPhone): servita dalla stessa
+ * origine della pagina, così il canvas può esportare l'immagine.
+ */
+const ART_HOSTS = /(^|\.)(googleusercontent\.com|ytimg\.com|ggpht\.com)$/
+app.get('/api/art', async (c) => {
+  let u: URL
+  try {
+    u = new URL(c.req.query('src') ?? '')
+  } catch {
+    return c.json({ error: 'indirizzo non valido' }, 400)
+  }
+  if (u.protocol !== 'https:' || !ART_HOSTS.test(u.hostname)) return c.json({ error: 'host non ammesso' }, 400)
+  const r = await fetch(u)
+  if (!r.ok) return c.json({ error: `copertina non disponibile (${r.status})` }, 502)
+  return c.body(Buffer.from(await r.arrayBuffer()), 200, {
+    'Content-Type': r.headers.get('content-type') ?? 'image/jpeg',
+    'Cache-Control': 'private, max-age=86400',
+  })
+})
+
+app.get('/api/palette', async (c) => {
+  const src = c.req.query('src')
+  if (!src) return c.json(await getPalette(undefined))
+  // errore invece della palette neutra: l'app tiene il colore attuale e riprova
+  try {
+    return c.json(await loadPalette(src))
+  } catch (err) {
+    return c.json({ error: String((err as Error)?.message ?? err) }, 502)
+  }
+})
+
+/* ------------------------------------------------------------------- stream */
+
+app.get('/api/stream/:videoId', (c) => {
+  const id = c.req.param('videoId')
+  return serveOffline(id, c.req.header('range')) ?? proxyStream(id, c.req.header('range'))
+})
+
+/* ------------------------------------------------------------------ offline */
+
+app.get('/api/offline', (c) => c.json(listOffline()))
+/** Body: { tracks: Track[] } — scarica in coda (2 alla volta). */
+app.post('/api/offline', async (c) => {
+  const { tracks } = await c.req.json<{ tracks: Track[] }>()
+  enqueue((tracks ?? []).filter((t) => t?.id))
+  return c.json(listOffline())
+})
+app.post('/api/offline/remove', async (c) => {
+  const { ids } = await c.req.json<{ ids: string[] }>()
+  removeOffline(ids ?? [])
+  return c.json(listOffline())
+})
+
+app.get('/api/stream/:videoId/info', async (c) => {
+  const s = await resolveStream(c.req.param('videoId'))
+  return c.json({ mime: s.mime, bitrate: s.bitrate, contentLength: s.contentLength, client: s.client, quality: getQuality() })
+})
+
+/** Qualità audio del motore: standard | high | max (vale anche per Android Auto). */
+app.get('/api/quality', async (c) => {
+  const available = await cached('quality:probe', 30 * MIN, probeQuality).catch(() => null)
+  return c.json({ quality: getQuality(), available })
+})
+app.put('/api/quality', async (c) => {
+  const { quality } = await c.req.json<{ quality: Quality }>()
+  if (!['standard', 'high', 'max'].includes(quality)) return c.json({ error: 'qualità non valida' }, 400)
+  setQuality(quality)
+  return c.json({ quality: getQuality() })
+})
+
+/* -------------------------------------------------------------------- state */
+
+app.get('/api/state/:key', async (c) => {
+  const key = c.req.param('key')
+  if (!isValidKey(key)) return c.json({ error: 'chiave non valida' }, 400)
+  return c.json({ key, value: await readState(key) })
+})
+
+app.put('/api/state/:key', async (c) => {
+  const key = c.req.param('key')
+  if (!isValidKey(key)) return c.json({ error: 'chiave non valida' }, 400)
+  await writeState(key, await c.req.json())
+  return c.json({ ok: true })
+})
+
+/* ------------------------------------------------------------------ account */
+
+/** Login: cookie di music.youtube.com dalla pagina ufficiale Google. */
+app.post('/api/account/login', async (c) => {
+  const { cookie } = await c.req.json<{ cookie?: string }>()
+  if (!cookie || !cookie.includes('SAPISID')) return c.json({ error: 'cookie non valido' }, 400)
+  setCookie(cookie)
+  resetYT()
+  clearCache()
+  return c.json(await accountInfo())
+})
+
+app.post('/api/account/logout', (c) => {
+  setCookie(null)
+  resetYT()
+  clearCache()
+  return c.json({ loggedIn: false })
+})
+
+async function accountInfo() {
+  if (!getCookie()) return { loggedIn: false }
+  return cached('account:me', 30 * MIN, async () => {
+    const yt = await getYT()
+    try {
+      const info: Node = await yt.account.getInfo()
+      const items: Node[] = info?.contents?.contents ?? []
+      const a: Node = items.find((n) => n?.account_name) ?? items[0] ?? {}
+      const photo = a.account_photo?.[0]?.url ?? a.account_photo?.url
+      return {
+        loggedIn: true,
+        name: text(a.account_name) || 'Account Google',
+        handle: text(a.channel_handle) || undefined,
+        email: text(a.email) || undefined,
+        photo: photo ? String(photo).replace(/=s\d+[^/]*$/, '=s240-c') : undefined,
+      }
+    } catch (err) {
+      console.error('[account] info', err)
+      // il cookie c'è ma non è (più) valido
+      return { loggedIn: true, name: 'Account Google', stale: true }
+    }
+  })
+}
+
+app.get('/api/account/me', async (c) => c.json(await accountInfo()))
+
+/**
+ * Cronologia di YouTube Music, divisa nelle sezioni del sito
+ * ("Oggi", "Ieri", "Questa settimana"…): alimenta le statistiche.
+ */
+app.get('/api/account/history', async (c) => {
+  if (!getCookie()) return c.json({ sections: [] })
+  const data = await cached('account:history', 10 * MIN, async () => {
+    const yt = await getYT()
+    const res: Node = await yt.actions.execute('/browse', { browseId: 'FEmusic_history', client: 'YTMUSIC', parse: true })
+    const sections = collectSections(res.contents).map((sec: Node) => ({
+      title: text(sec.title ?? sec.header?.title),
+      tracks: ((sec.contents ?? []) as Node[]).map((n) => toTrack(n)).filter(Boolean) as Track[],
+    }))
+    await fixArtworks(sections.flatMap((s) => s.tracks), 120)
+    return { sections: sections.filter((s) => s.tracks.length) }
+  })
+  return c.json(data)
+})
+
+/** Libreria dell'account: playlist salvate/create, album e artisti seguiti. */
+app.get('/api/account/library', async (c) => {
+  if (!getCookie()) return c.json({ playlists: [], albums: [], artists: [] })
+  const data = await cached('account:library', 10 * MIN, async () => {
+    const yt = await getYT()
+    const grab = async (browseId: string) => {
+      try {
+        const res: Node = await yt.actions.execute('/browse', { browseId, client: 'YTMUSIC', parse: true })
+        return shelvesOf(collectSections(res.contents))
+          .flatMap((s) => s.items)
+          .flatMap((i) => (i.type === 'collection' ? [i.collection] : []))
+      } catch (err) {
+        console.error('[account] library', browseId, err)
+        return [] as CollectionCard[]
+      }
+    }
+    const [playlists, albums, artists] = await Promise.all([
+      grab('FEmusic_liked_playlists'),
+      grab('FEmusic_liked_albums'),
+      grab('FEmusic_library_corpus_track_artists'),
+    ])
+    return { playlists: playlists.filter((p) => p.id !== 'LM' && !/^Nuova playlist$/i.test(p.title)), albums, artists }
+  })
+  return c.json(data)
+})
+
+/** Mi piace / non mi piace sincronizzato con l'account. */
+app.post('/api/account/like/:id', async (c) => {
+  if (!getCookie()) return c.json({ ok: false, reason: 'guest' })
+  const { like } = await c.req.json<{ like: boolean }>()
+  const yt = await getYT()
+  if (like) await yt.interact.like(c.req.param('id'))
+  else await yt.interact.removeRating(c.req.param('id'))
+  return c.json({ ok: true })
+})
+
+/* ------------------------------------------------------------------- lastfm */
+
+app.get('/api/lastfm', (c) => c.json(lastfm.status()))
+app.post('/api/lastfm/login', async (c) => {
+  const b = await c.req.json<{ username: string; password: string; key?: string; secret?: string }>()
+  try {
+    return c.json(await lastfm.login(b.username, b.password, b.key, b.secret))
+  } catch (err) {
+    return c.json({ error: (err as Error).message }, 400)
+  }
+})
+app.post('/api/lastfm/logout', (c) => c.json(lastfm.logout()))
+app.post('/api/lastfm/nowplaying', async (c) => {
+  await lastfm.nowPlaying(await c.req.json())
+  return c.json({ ok: true })
+})
+app.post('/api/lastfm/scrobble', async (c) => {
+  await lastfm.scrobble(await c.req.json())
+  return c.json(lastfm.status())
+})
+
+/* ------------------------------------------------------------ aggiornamenti */
+
+/** Nuova versione su GitHub? (Android: interfaccia e motore senza APK, vedi update.ts) */
+app.get('/api/update', async (c) => c.json(await checkUpdate(c.req.query('force') === '1')))
+app.post('/api/update/apply', async (c) => {
+  try {
+    return c.json(await applyUpdate())
+  } catch (err) {
+    return c.json({ ok: false, error: String((err as Error)?.message ?? err) }, 500)
+  }
+})
+
+/* -------------------------------------------------------------------- start */
+
+// Nelle app sempre 127.0.0.1, tranne Android con Chromecast (0.0.0.0, filtrato da guard.ts).
+serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? (locked ? '127.0.0.1' : '0.0.0.0') }, () => {
+  const lan = Object.values(networkInterfaces())
+    .flat()
+    .find((i) => i && i.family === 'IPv4' && !i.internal)?.address
+  markBootHealthy()
+  console.log(`\n  ♪ Deep bridge in ascolto`)
+  console.log(`    locale:  http://localhost:${port}`)
+  if (lan) console.log(`    rete:    http://${lan}:${port}   ← usa questo nell'app sul telefono\n`)
+})

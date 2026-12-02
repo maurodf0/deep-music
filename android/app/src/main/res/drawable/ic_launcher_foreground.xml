@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Proporzioni di LastWave (barre molto spesse, la seconda più alta); la prima
+         è un puntino col colore del tema di Android (Material You). Dentro i 66dp sicuri. -->
+    <path android:fillColor="@color/icon_dot" android:pathData="M25.50,54a5.4,5.4 0,1 0,10.8,0a5.4,5.4 0,1 0,-10.8,0" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M40.90,28.20a5.4,5.4 0,0 1,10.8,0v51.60a5.4,5.4 0,0 1,-10.8,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M56.30,34.15a5.4,5.4 0,0 1,10.8,0v39.70a5.4,5.4 0,0 1,-10.8,0z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M71.70,44.10a5.4,5.4 0,0 1,10.8,0v19.80a5.4,5.4 0,0 1,-10.8,0z" />
+</vector>

@@ -1,0 +1,102 @@
+# Pubblica una nuova versione quando cambia version.json su main.
+# Compila interfaccia, motore e APK, firma il manifesto (update.json) e crea la
+# release GitHub: le app installate la vedono all'apertura e si aggiornano.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [version.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versione
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./version.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then
+            echo "La release v$V esiste già: niente da fare."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.v.outputs.skip != 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - if: steps.v.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            bridge/pnpm-lock.yaml
+
+      - name: Motore e interfaccia
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          (cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build:mobile)
+          (cd app && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build)
+
+      - if: steps.v.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: SDK Android (NDK, CMake) e Node per Android
+        if: steps.v.outputs.skip != 'true'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" >/dev/null
+          mkdir -p android/vendor/nodejs-mobile
+          curl -sSL -o /tmp/nm.zip https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip
+          unzip -q /tmp/nm.zip -d android/vendor/nodejs-mobile
+
+      - name: APK
+        if: steps.v.outputs.skip != 'true'
+        env:
+          DEEP_KEYSTORE_FILE: ${{ runner.temp }}/deep.keystore
+          DEEP_KEYSTORE_PASSWORD: ${{ secrets.DEEP_KEYSTORE_PASSWORD }}
+          DEEP_KEY_ALIAS: ${{ secrets.DEEP_KEY_ALIAS }}
+          DEEP_KEY_PASSWORD: ${{ secrets.DEEP_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.DEEP_KEYSTORE_BASE64 }}" | base64 -d > "$DEEP_KEYSTORE_FILE"
+          cd android && ./gradlew --no-daemon assembleRelease
+
+      - name: File della release e manifesto firmato
+        if: steps.v.outputs.skip != 'true'
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          cp app/dist/main.lynx.bundle bridge/dist/bridge.mjs out/
+          cp android/app/build/outputs/apk/release/app-release.apk "out/Deep-Music-$V.apk"
+          node scripts/make-manifest.mjs out "$GITHUB_REPOSITORY"
+          # note della release = sezione di questa versione nel CHANGELOG
+          awk -v v="$V" '/^## /{p = index($0, "## " v) == 1; next} p' CHANGELOG.md > out/notes.md
+
+      - name: Pubblica
+        if: steps.v.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.v.outputs.version }}
+          gh release create "v$V" --title "Deep Music $V" --notes-file out/notes.md \
+            out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk"

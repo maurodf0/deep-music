@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
+  <title>Deep Music</title>
+  <link rel="stylesheet" href="static/css/client.css" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #08080b; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    body { display: flex; justify-content: center; }
+    /* la lynx-view riempie la finestra: il layout (telefono o desktop) lo sceglie l'app */
+    lynx-view { display: block; width: 100vw; height: 100vh; height: 100dvh; }
+  </style>
+</head>
+<body>
+  <lynx-view id="app"></lynx-view>
+  <script type="module" src="static/js/client.js"></script>
+  <script type="module" src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+/// <reference types="@lynx-js/rspeedy/client" />
+
+declare global {
+  /** Iniettato da lynx.config.ts (source.define). */
+  const __BRIDGE_URL__: string
+
+  /** Informazioni di sistema esposte da Lynx (piattaforma, densità, dimensioni). */
+  const SystemInfo:
+    | {
+        platform?: 'iOS' | 'Android' | 'web' | string
+        pixelRatio?: number
+        pixelWidth?: number
+        pixelHeight?: number
+        osVersion?: string
+      }
+    | undefined
+
+  /**
+   * Moduli nativi opzionali forniti dall'app host (vedi docs/native-audio.md).
+   * In LynxExplorer non esistono: l'app ricade su motore simulato + bridge.
+   */
+  // eslint-disable-next-line no-var
+  var NativeModules:
+    | {
+        DeepAudio?: {
+          /** Carica e (opzionalmente) avvia uno stream. `meta` è JSON (titolo, artista, copertina, durata). */
+          load(url: string, meta: string, autoplay: boolean): void
+          play(): void
+          pause(): void
+          seek(seconds: number): void
+          stop(): void
+          setVolume?(v: number): void
+          setCrossfade?(sec: number): void
+          setEq?(preset: string): void
+          fadeOutAndPause?(sec: number): void
+          /** brani che seguono quello in corso (JSON), per proseguire se l'interfaccia viene chiusa */
+          setUpcoming?(tracks: string, radio: boolean): void
+        }
+        /** Chromecast: stato con l'evento globale "deepCast" */
+        DeepCast?: {
+          startScan(): void
+          stopScan(): void
+          select(routeId: string): void
+          disconnect(): void
+        }
+        /** Foglio di condivisione di sistema e appunti. `share` riceve JSON { title, text, url, image } */
+        DeepShare?: {
+          share(payload: string): void
+          copy(text: string): void
+          openUrl?(url: string): void
+          /** manda l'app in background */
+          background?(): void
+          /** condivide lo schermo come immagine (ritaglio in px logici) */
+          shareScreen?(title: string, cropTop: number, cropBottom: number): void
+          /** card di condivisione disegnata dall'app (immagine + testo); payload JSON */
+          shareCard?(payload: string): void
+          /** Android: impostazione "Apri link supportati" dell'app */
+          openLinkSettings?(): void
+          /** riapre l'app da capo (dopo un aggiornamento) */
+          restartApp?(): void
+        }
+        /** Login Google (pagina ufficiale) → cookie di music.youtube.com */
+        DeepAuth?: {
+          login(callback: (cookie: string) => void): void
+          logout(): void
+        }
+        NativeLocalStorageModule?: {
+          setStorageItem(key: string, value: string): void
+          getStorageItem(key: string, callback: (value: string) => void): void
+          clearStorage(): void
+        }
+      }
+    | undefined
+}
+
+declare module '@lynx-js/types' {
+  interface GlobalProps {
+    /** Altezza della safe area superiore, se l'host la fornisce. */
+    safeAreaTop?: number
+    safeAreaBottom?: number
+    bridgeUrl?: string
+    /** chiave di sessione del motore (cambia a ogni avvio dell'app) */
+    engineKey?: string
+    /** app installata con motore interno */
+    standalone?: boolean
+  }
+}
+
+export {}

@@ -1,0 +1,31 @@
+{
+  "name": "deep-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Deep — player musicale in stile Apple Music, costruito con Vue Lynx",
+  "scripts": {
+    "dev": "rspeedy dev",
+    "build": "rspeedy build",
+    "preview": "rspeedy preview",
+    "typecheck": "vue-tsc --noEmit -p src"
+  },
+  "dependencies": {
+    "@material/material-color-utilities": "^0.4.0",
+    "pinia": "^3.0.2",
+    "vue": "^3.5.45",
+    "vue-lynx": "0.5.1",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@lynx-js/qrcode-rsbuild-plugin": "^0.4.6",
+    "@lynx-js/rspeedy": "^0.13.5",
+    "@lynx-js/types": "^3.9.0",
+    "@rsbuild/plugin-vue": "^1.2.6",
+    "typescript": "~5.9.3",
+    "vue-tsc": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

@@ -1,0 +1,763 @@
+<script setup lang="ts">
+import { ink } from '../utils/tokens'
+import { nPlays } from '../utils/format'
+import { computed, ref, watch } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import type { ArtistDetail } from '../../../shared/music'
+import { api } from '../api/client'
+import Artwork from '../components/Artwork.vue'
+import BarChart from '../components/BarChart.vue'
+import Icon from '../components/Icon.vue'
+import LargeHeader from '../components/LargeHeader.vue'
+import Segmented from '../components/Segmented.vue'
+import SectionHeader from '../components/SectionHeader.vue'
+import StateView from '../components/StateView.vue'
+import TrackRow from '../components/TrackRow.vue'
+import { useNav } from '../composables/useNav'
+import { useResource } from '../composables/useResource'
+import { useCountUp } from '../composables/useCountUp'
+import { screenWidth } from '../config'
+import { usePlayerStore, playContext } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { useStatsStore, type StatsRange } from '../stores/stats'
+import { mix, rgba } from '../utils/color'
+import { surfaceFrom } from '../utils/surface'
+
+defineOptions({ name: 'StatsPage' })
+
+const stats = useStatsStore()
+const prefs = usePrefsStore()
+const player = usePlayerStore()
+const nav = useNav()
+const router = useRouter()
+
+const range = ref<StatsRange>('30d')
+const RANGES: Array<{ key: StatsRange; label: string }> = [
+  { key: '7d', label: '7 giorni' },
+  { key: '30d', label: '30 giorni' },
+  { key: 'year', label: "Quest'anno" },
+  { key: 'all', label: 'Sempre' },
+]
+const PERIOD = { '7d': 'ai 7 giorni precedenti', '30d': 'ai 30 giorni precedenti', year: "all'anno scorso", all: '' }
+
+/* ------------------------------------------------------------ formattazione */
+const dec = (n: number, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',').replace(/,0+$/, '')
+const big = (n: number) => (n >= 10000 ? `${dec(n / 1000, 1)}K` : String(Math.round(n)))
+function duration(min: number): { value: string; unit: string } {
+  if (min < 60) return { value: String(Math.round(min)), unit: Math.round(min) === 1 ? 'minuto' : 'minuti' }
+  const h = min / 60
+  return { value: h >= 100 ? String(Math.round(h)) : dec(h), unit: 'ore' }
+}
+const durText = (min: number) => {
+  const d = duration(min)
+  return `${d.value} ${d.unit === 'minuti' || d.unit === 'minuto' ? 'min' : 'h'}`
+}
+
+/* ------------------------------------------------------------------- dati */
+// I metodi dello store leggono `plays`/`genres`: questi computed si aggiornano da soli.
+const summary = computed(() => stats.summary(range.value))
+/** il totale conta fino al valore a ogni apertura e cambio di periodo */
+const countedMinutes = useCountUp(() => summary.value.minutes)
+const time = computed(() => duration(Math.round(countedMinutes.value)))
+const artists = computed(() => stats.topArtists(range.value, 25))
+const tracks = computed(() => stats.topTracks(range.value, 10))
+const albums = computed(() => stats.topAlbums(range.value, 10))
+const genres = computed(() => stats.genreBreakdown(range.value))
+const hours = computed(() => stats.hourly(range.value))
+const week = computed(() => stats.weekdays(range.value))
+const discoveries = computed(() => stats.discoveries(range.value))
+const loop = computed(() => stats.loopTrack(range.value))
+const allTime = computed(() => stats.summary('all'))
+
+watch(artists, (list) => stats.ensureGenres(list), { immediate: true })
+
+const trend = computed(() => {
+  if (range.value === '7d') return { data: stats.daily(7).map((d) => ({ label: d.label, value: d.minutes })), every: 1, title: 'Ultimi 7 giorni' }
+  if (range.value === '30d') return { data: stats.daily(30).map((d) => ({ label: d.label, value: d.minutes })), every: 5, title: 'Ultimi 30 giorni' }
+  return { data: stats.monthly().map((d) => ({ label: d.label, value: d.minutes })), every: 1, title: 'Ultimi 12 mesi' }
+})
+
+const peakHour = computed(() => {
+  const h = [...hours.value].sort((a, b) => b.minutes - a.minutes)[0]
+  return h?.minutes ? `${String(h.hour).padStart(2, '0')}:00–${String((h.hour + 1) % 24).padStart(2, '0')}:00` : null
+})
+const favDay = computed(() => {
+  const d = [...week.value].sort((a, b) => b.minutes - a.minutes)[0]
+  return d?.minutes ? d.label : null
+})
+
+/* --------------------------------------------------------- artista del periodo */
+const topArtist = computed(() => artists.value[0])
+const artistDetail = useResource<ArtistDetail>(
+  () => (topArtist.value?.artist.id ? `artist:${topArtist.value.artist.id}` : null),
+  (k) => api.artist(k.slice('artist:'.length)),
+  { staleMs: 60 * 60_000 },
+)
+const spotW = screenWidth() - 40
+const spotSurface = computed(() => {
+  const p = artistDetail.data.value?.palette
+  return p ? surfaceFrom(p, 'adaptive', prefs.state.gradientIntensity, undefined, prefs.state.colorStyle) : null
+})
+const spotFade = computed(() => {
+  const bg = spotSurface.value?.bg ?? '#141418'
+  return { backgroundImage: `linear-gradient(180deg, ${rgba(bg, 0)} 0%, ${rgba(bg, 0)} 35%, ${rgba(bg, 0.85)} 75%, ${bg} 100%)` }
+})
+const share = (min: number) => (summary.value.minutes ? Math.round((min / summary.value.minutes) * 100) : 0)
+
+/* ---------------------------------------------------------------- generi */
+// palette categoriale validata per il fondo scuro (ordine fisso); "Altro" è neutro
+const GENRE_COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181']
+/** il colore segue il genere (ordine "di sempre"), non la posizione nel periodo */
+const genreColor = computed(() => {
+  const order = stats.genreBreakdown('all').items.map((g) => g.genre).filter((g) => g !== 'Altro')
+  return (g: string) => (g === 'Altro' ? '#5f5e5a' : GENRE_COLORS[order.indexOf(g)] ?? '#8a8984')
+})
+const genresPending = computed(() => artists.value.some((a) => !(a.artist.name in stats.genres)))
+
+/* ------------------------------------------------------------------ stile */
+const accent = computed(() => prefs.accent.colors[0])
+/** card opaca nei neri dello sfondo (nessun colore primario) */
+const hero = computed(() => ({ backgroundColor: prefs.scheme.surfaceContainerHigh }))
+const firstDate = computed(() => {
+  const t = stats.plays[0]?.at
+  if (!t) return ''
+  const d = new Date(t)
+  const M = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+  return `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`
+})
+
+function playTop() {
+  const list = tracks.value.map((r) => r.track)
+  if (list.length) player.playQueue(list, 0, { context: playContext('stats', 'I tuoi più ascoltati') })
+}
+</script>
+
+<template>
+  <scroll-view class="page-scroll" scroll-orientation="vertical">
+    <view>
+      <LargeHeader title="Statistiche" />
+
+      <view class="st-range">
+        <Segmented v-model="range" :options="RANGES" />
+      </view>
+
+      <StateView
+        v-if="!stats.plays.length"
+        kind="empty"
+        icon="stats"
+        title="Ancora nessun ascolto"
+        message="Le statistiche si riempiono mentre ascolti: un brano conta dopo 30 secondi."
+        action="Inizia ad ascoltare"
+        @action="router.push('/home')"
+      />
+
+      <template v-else>
+        <!-- riepilogo annuale -->
+        <view v-if="prefs.recapAvailable" class="st-wrapped" @tap="router.push('/wrapped')">
+          
+          <view class="fill">
+            <text class="st-wrapped-k">RIEPILOGO {{ new Date().getFullYear() }}</text>
+            <text class="st-wrapped-t">Il tuo anno in musica</text>
+            <text class="st-wrapped-s">Artista, canzoni, generi e che ascoltatore sei</text>
+          </view>
+          <view class="st-wrapped-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="18" :color="prefs.onAccent" /></view>
+        </view>
+
+        <!-- tempo di ascolto -->
+        <view class="st-hero" :style="hero">
+          <text class="st-cap">TEMPO DI ASCOLTO</text>
+          <view class="row st-hero-num-row">
+            <text class="st-hero-num">{{ time.value }}</text>
+            <text class="st-hero-unit">{{ time.unit }}</text>
+          </view>
+          <view v-if="summary.delta != null" class="st-delta">
+            <Icon :name="summary.delta >= 0 ? 'arrowUp' : 'arrowDown'" :size="13" :color="ink.primary" />
+            <text class="st-delta-text">{{ Math.abs(Math.round(summary.delta)) }}% rispetto {{ PERIOD[range] }}</text>
+          </view>
+          <view class="st-kpis">
+            <view class="st-kpi">
+              <text class="st-kpi-num">{{ big(summary.plays) }}</text>
+              <text class="st-kpi-label">ascolti</text>
+            </view>
+            <view class="st-kpi">
+              <text class="st-kpi-num">{{ big(summary.tracks) }}</text>
+              <text class="st-kpi-label">brani</text>
+            </view>
+            <view class="st-kpi">
+              <text class="st-kpi-num">{{ big(summary.artists) }}</text>
+              <text class="st-kpi-label">artisti</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- tessere -->
+        <view class="st-tiles">
+          <view class="st-tile">
+            <text class="st-tile-cap">GIORNI ATTIVI</text>
+            <text class="st-tile-num">{{ summary.activeDays }}<text class="st-tile-of"> / {{ summary.spanDays }}</text></text>
+          </view>
+          <view class="st-tile">
+            <text class="st-tile-cap">MEDIA AL GIORNO</text>
+            <text class="st-tile-num">{{ durText(summary.avgPerActiveDay) }}</text>
+          </view>
+          <view class="st-tile">
+            <text class="st-tile-cap">SERIE ATTUALE</text>
+            <view class="row">
+              <Icon name="flame" :size="18" :color="accent" />
+              <text class="st-tile-num st-tile-num--icon">{{ stats.streak() }} g</text>
+            </view>
+          </view>
+          <view class="st-tile">
+            <text class="st-tile-cap">RECORD</text>
+            <text class="st-tile-num">{{ stats.bestStreak() === 1 ? '1 giorno' : stats.bestStreak() + ' giorni' }}</text>
+          </view>
+        </view>
+
+        <!-- artista del periodo -->
+        <view v-if="topArtist" class="section">
+          <SectionHeader title="Il tuo artista" />
+          <view class="st-spot" :style="{ backgroundColor: spotSurface?.bg ?? '#141418' }" @tap="nav.openArtist(topArtist.artist)">
+            <view class="st-spot-art" :style="{ height: `${Math.round(spotW * 0.62)}px` }">
+              <image
+                v-if="artistDetail.data.value?.artwork ?? topArtist.artwork"
+                :src="artistDetail.data.value?.artwork ?? topArtist.artwork"
+                mode="aspectFill"
+                class="st-spot-img"
+                :style="{ width: `${spotW}px`, height: `${Math.round(spotW * 0.62)}px` }"
+              />
+              <view class="st-spot-fade" :style="spotFade" />
+              <view class="st-spot-meta">
+                <text class="st-spot-rank">N° 1 DEL PERIODO</text>
+                <text class="st-spot-name" text-maxline="1">{{ topArtist.artist.name }}</text>
+              </view>
+            </view>
+            <view class="st-spot-stats">
+              <view class="st-spot-stat">
+                <text class="st-spot-num">{{ durText(topArtist.minutes) }}</text>
+                <text class="st-spot-label">di ascolto</text>
+              </view>
+              <view class="st-spot-stat">
+                <text class="st-spot-num">{{ topArtist.plays }}</text>
+                <text class="st-spot-label">ascolti</text>
+              </view>
+              <view class="st-spot-stat">
+                <text class="st-spot-num">{{ share(topArtist.minutes) }}%</text>
+                <text class="st-spot-label">del totale</text>
+              </view>
+            </view>
+          </view>
+
+          <view v-for="(a, i) in artists.slice(1, 5)" :key="a.artist.id ?? a.artist.name" class="st-rank" @tap="nav.openArtist(a.artist)">
+            <text class="st-rank-n">{{ i + 2 }}</text>
+            <Artwork :src="a.artwork" :size="44" round :seed="a.artist.name" />
+            <view class="st-rank-text">
+              <text class="st-rank-name" text-maxline="1">{{ a.artist.name }}</text>
+              <view class="st-rank-track">
+                <view class="st-rank-fill" :style="{ width: `${Math.max(3, (a.minutes / topArtist.minutes) * 100)}%`, backgroundColor: accent }" />
+              </view>
+            </view>
+            <text class="st-rank-val">{{ durText(a.minutes) }}</text>
+          </view>
+        </view>
+
+        <!-- brano del periodo -->
+        <view v-if="tracks[0]" class="section">
+          <SectionHeader title="Il tuo brano" />
+          <view class="st-song" @tap="player.playQueue(tracks.map((t) => t.track), 0, { context: playContext('stats', 'I tuoi più ascoltati') })">
+            <Artwork :src="tracks[0].track.artwork" :size="96" :seed="tracks[0].track.id" :radius="10" shadow />
+            <view class="st-song-text">
+              <text class="st-song-title" text-maxline="2">{{ tracks[0].track.title }}</text>
+              <text class="st-song-artist" text-maxline="1">{{ tracks[0].track.artists.map((a) => a.name).join(', ') }}</text>
+              <text class="st-song-meta">{{ nPlays(tracks[0].plays) }} · {{ durText(tracks[0].minutes) }}</text>
+            </view>
+            <view class="st-song-play" :style="{ backgroundColor: accent }">
+              <Icon name="play" :size="18" :color="prefs.onAccent" />
+            </view>
+          </view>
+        </view>
+
+        <!-- generi -->
+        <view class="section">
+          <SectionHeader title="Generi" :subtitle="genres.items[0] && genres.items[0].genre !== 'Altro' ? 'Il più ascoltato' : undefined" />
+          <view class="st-card">
+            <template v-if="genres.items.length">
+              <text class="st-genre-top">{{ genres.items[0].genre }}</text>
+              <text class="st-genre-sub">{{ Math.round(genres.items[0].pct) }}% del tempo di ascolto classificato</text>
+              <view class="st-stack">
+                <view
+                  v-for="(g, i) in genres.items"
+                  :key="g.genre"
+                  class="st-stack-seg"
+                  :style="{
+                    flex: Math.max(g.pct, 1.5),
+                    backgroundColor: genreColor(g.genre),
+                    marginLeft: i === 0 ? '0px' : '2px',
+                  }"
+                />
+              </view>
+              <view v-for="g in genres.items" :key="g.genre + '-l'" class="st-legend">
+                <view class="st-legend-dot" :style="{ backgroundColor: genreColor(g.genre) }" />
+                <text class="st-legend-name">{{ g.genre }}</text>
+                <text class="st-legend-val">{{ Math.round(g.pct) }}%</text>
+                <text class="st-legend-min">{{ durText(g.minutes) }}</text>
+              </view>
+            </template>
+            <text v-else-if="genresPending" class="st-muted">Riconosco i generi dei tuoi artisti…</text>
+            <text v-else class="st-muted">Nessun genere riconosciuto per questi artisti.</text>
+          </view>
+        </view>
+
+        <!-- andamento -->
+        <view class="section">
+          <SectionHeader :title="trend.title" subtitle="Minuti di ascolto" />
+          <view class="st-card">
+            <BarChart :data="trend.data" :color="accent" :label-every="trend.every" />
+          </view>
+        </view>
+
+        <!-- quando -->
+        <view class="section">
+          <SectionHeader title="Quando ascolti" :subtitle="peakHour ? `Ora di punta ${peakHour}` : undefined" />
+          <view class="st-card">
+            <BarChart
+              :data="hours.map((h) => ({ label: String(h.hour), value: h.minutes }))"
+              :color="accent"
+              :height="100"
+              :label-every="6"
+            />
+            <view class="st-sep" />
+            <text class="st-card-cap">{{ favDay ? `Giorno preferito: ${favDay}` : 'Per giorno della settimana' }}</text>
+            <BarChart :data="week.map((d) => ({ label: d.short, value: d.minutes }))" :color="accent" :height="90" />
+          </view>
+        </view>
+
+        <!-- top brani -->
+        <view v-if="tracks.length" class="section">
+          <SectionHeader title="Brani più ascoltati" action="Riproduci" @action="playTop" />
+          <TrackRow
+            v-for="(r, i) in tracks"
+            :key="r.track.id"
+            :track="r.track"
+            :meta="`${r.track.artists[0]?.name ?? ''} · ${r.plays} ${r.plays === 1 ? 'ascolto' : 'ascolti'}`"
+            @play="player.playQueue(tracks.map((x) => x.track), i, { context: playContext('stats', 'I tuoi più ascoltati') })"
+          />
+        </view>
+
+        <!-- top album -->
+        <view v-if="albums.length" class="section">
+          <SectionHeader title="Album più ascoltati" />
+          <scroll-view class="h-scroll" scroll-orientation="horizontal">
+            <view class="h-scroll-inner">
+              <view v-for="al in albums" :key="al.name + al.artist" class="st-album" @tap="al.id && router.push(`/album/${al.id}`)">
+                <Artwork :src="al.artwork" :size="132" :seed="al.name" :radius="10" />
+                <text class="st-album-name" text-maxline="1">{{ al.name }}</text>
+                <text class="st-album-sub" text-maxline="1">{{ al.artist }} · {{ durText(al.minutes) }}</text>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <!-- curiosità -->
+        <view class="section">
+          <SectionHeader title="Curiosità" />
+          <view class="st-tiles st-tiles--flush">
+            <view class="st-tile">
+              <text class="st-tile-cap">SCOPERTE</text>
+              <text class="st-tile-num">{{ range === 'all' ? summary.artists : discoveries.length }}</text>
+              <text class="st-tile-sub" text-maxline="2">
+                {{ range === 'all' ? 'artisti ascoltati in tutto' : discoveries.length ? discoveries.slice(0, 3).map((a) => a.name).join(', ') : 'nessun artista nuovo' }}
+              </text>
+            </view>
+            <view class="st-tile">
+              <text class="st-tile-cap">IN LOOP</text>
+              <text class="st-tile-num">{{ loop ? `${loop.plays}×` : '—' }}</text>
+              <text class="st-tile-sub" text-maxline="2">{{ loop ? `${loop.track.title} in un giorno` : 'nessun brano ripetuto' }}</text>
+            </view>
+            <view class="st-tile">
+              <text class="st-tile-cap">DA SEMPRE</text>
+              <text class="st-tile-num">{{ durText(allTime.minutes) }}</text>
+              <text class="st-tile-sub">{{ big(allTime.plays) }} {{ allTime.plays === 1 ? 'ascolto' : 'ascolti' }}</text>
+            </view>
+            <view class="st-tile">
+              <text class="st-tile-cap">PRIMO ASCOLTO</text>
+              <text class="st-tile-num st-tile-num--sm">{{ firstDate }}</text>
+              <text class="st-tile-sub">da quando usi Deep</text>
+            </view>
+          </view>
+        </view>
+      </template>
+
+      <view class="bottom-spacer" />
+    </view>
+  </scroll-view>
+</template>
+
+<style>
+.st-range {
+  padding: 16px 20px 0 20px;
+}
+.st-hero {
+  margin: 20px 20px 0 20px;
+  padding: 20px;
+  border-radius: 28px;
+}
+.st-cap {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--label-2);
+}
+.st-hero-num-row {
+  align-items: flex-end;
+  margin-top: 2px;
+}
+.st-hero-num {
+  font-size: 60px;
+  font-weight: normal;
+  letter-spacing: -1px;
+  color: var(--label);
+  font-family: 'Deep Display';
+}
+.st-hero-unit {
+  margin: 0 0 12px 8px;
+  font-size: 20px;
+  font-weight: normal;
+  color: var(--label);
+  font-family: 'Deep Display';
+}
+.st-delta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  height: 26px;
+  padding: 0 12px 0 8px;
+  border-radius: 13px;
+  background-color: rgba(0, 0, 0, 0.22);
+}
+.st-delta-text {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label);
+}
+.st-kpis {
+  display: flex;
+  flex-direction: row;
+  margin-top: 16px;
+}
+.st-kpi {
+  flex: 1;
+}
+.st-kpi-num {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--label);
+}
+.st-kpi-label {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-tiles {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 12px 16px 0 16px;
+}
+.st-tiles--flush {
+  padding-top: 0;
+}
+.st-tile {
+  width: 46%;
+  margin: 0 2% 12px 2%;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--md-surface-container);
+  border-width: 0.5px;
+  border-style: solid;
+  border-color: var(--hairline);
+}
+.st-tile-cap {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: var(--label-3);
+  margin-bottom: 8px;
+}
+.st-tile-num {
+  font-size: 24px;
+  font-weight: normal;
+  font-family: 'Deep Display';
+}
+.st-tile-num--icon {
+  margin-left: 4px;
+}
+.st-tile-num--sm {
+  font-size: 17px;
+}
+.st-tile-of {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label-3);
+}
+.st-tile-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-spot {
+  margin: 0 20px;
+  border-radius: 22px;
+  overflow: hidden;
+}
+.st-spot-art {
+  position: relative;
+  justify-content: flex-end;
+}
+.st-spot-img {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.st-spot-fade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.st-spot-meta {
+  padding: 0 20px 8px 20px;
+}
+.st-spot-rank {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: var(--label-2);
+}
+.st-spot-name {
+  font-size: 34px;
+  font-weight: normal;
+  letter-spacing: 0px;
+  color: var(--label);
+  font-family: 'Deep Display';
+}
+.st-spot-stats {
+  display: flex;
+  flex-direction: row;
+  padding: 12px 20px 16px 20px;
+}
+.st-spot-stat {
+  flex: 1;
+}
+.st-spot-num {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--label);
+}
+.st-spot-label {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-rank {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 8px 20px;
+}
+.st-rank-n {
+  width: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--label-3);
+}
+.st-rank-text {
+  flex: 1;
+  margin: 0 12px;
+}
+.st-rank-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.st-rank-track {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background-color: var(--surface-2);
+}
+.st-rank-fill {
+  height: 4px;
+  border-radius: 2px;
+}
+.st-rank-val {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-song {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0 20px;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--md-surface-container);
+}
+.st-song-text {
+  flex: 1;
+  margin: 0 12px 0 16px;
+}
+.st-song-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+.st-song-artist {
+  margin-top: 2px;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.st-song-meta {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label-3);
+}
+.st-song-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+}
+.st-card {
+  margin: 0 20px;
+  padding: 16px;
+  border-radius: 20px;
+  background-color: var(--md-surface-container);
+}
+.st-card-cap {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.st-sep {
+  height: 0.5px;
+  margin: 16px 0;
+  background-color: var(--surface-2);
+}
+.st-genre-top {
+  font-size: 24px;
+  font-weight: normal;
+  font-family: 'Deep Display';
+}
+.st-genre-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-stack {
+  display: flex;
+  flex-direction: row;
+  height: 14px;
+  margin: 16px 0 12px 0;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.st-stack-seg {
+  height: 14px;
+}
+.st-legend {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 30px;
+}
+.st-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 12px;
+}
+.st-legend-name {
+  flex: 1;
+  font-size: 15px;
+}
+.st-legend-val {
+  width: 48px;
+  text-align: right;
+  font-size: 15px;
+  font-weight: 700;
+}
+.st-legend-min {
+  width: 64px;
+  text-align: right;
+  font-size: 13px;
+  color: var(--label-3);
+}
+.st-muted {
+  font-size: 15px;
+  color: var(--label-2);
+}
+.st-album {
+  width: 132px;
+  margin-right: 16px;
+}
+.st-album-name {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.st-album-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.st-wrapped {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 16px 20px 16px 20px;
+  padding: 20px 20px 20px 20px;
+  border-radius: 28px;
+  overflow: hidden;
+  background-color: var(--card);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--card-line);
+}
+.st-wrapped-glow {
+  position: absolute;
+  right: -60px;
+  top: -80px;
+  width: 220px;
+  height: 220px;
+  background-image: radial-gradient(circle, var(--surface-3) 0%, var(--surface-1) 65%);
+  animation: wr-float 12s ease-in-out infinite;
+}
+.st-wrapped-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: var(--label);
+}
+.st-wrapped-t {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--label);
+}
+.st-wrapped-s {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--label);
+}
+.st-wrapped-go {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background-color: var(--label);
+  align-items: center;
+  justify-content: center;
+}
+</style>

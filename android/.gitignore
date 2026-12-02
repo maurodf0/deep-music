@@ -1,0 +1,7 @@
+.gradle/
+build/
+local.properties
+vendor/
+app/src/main/assets/
+app/.cxx/
+*.keystore

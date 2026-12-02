@@ -1,0 +1,161 @@
+<script setup lang="ts">
+import { ink } from '../utils/tokens'
+import { computed, onMounted } from 'vue-lynx'
+
+import type { Track } from '../../../shared/music'
+import { useTone } from '../composables/useSurface'
+import { prefetchPalette } from '../services/palettes'
+import { usePlayerStore } from '../stores/player'
+import { useUiStore } from '../stores/ui'
+import { formatTime, trackSubtitle } from '../utils/format'
+import Artwork from './Artwork.vue'
+import EqBars from './EqBars.vue'
+import Icon from './Icon.vue'
+
+const props = withDefaults(
+  defineProps<{
+    track: Track
+    /** numero di traccia (album) al posto della copertina */
+    number?: number
+    showArtwork?: boolean
+    showDuration?: boolean
+    /** se la riga sta in una playlist locale, il menu offre "Rimuovi" */
+    playlistId?: string | null
+    /** testo secondario alternativo (es. "12 ascolti") */
+    meta?: string
+  }>(),
+  { showArtwork: true, showDuration: false, playlistId: null },
+)
+const emit = defineEmits<{ (e: 'play'): void }>()
+
+const player = usePlayerStore()
+const ui = useUiStore()
+
+const tone = useTone()
+// il colore della copertina si prepara appena la riga compare
+onMounted(() => prefetchPalette(props.track.artwork))
+const isCurrent = computed(() => player.current?.id === props.track.id)
+const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
+</script>
+
+<template>
+  <!-- al primo tocco si scarica già il colore della copertina: al tap è pronto -->
+  <view
+    class="track-row"
+    :class="{ 'track-row--on': isCurrent }"
+    :style="isCurrent ? { backgroundColor: tone.scheme.secondaryContainer } : undefined"
+    @touchstart="prefetchPalette(track.artwork, true)" @tap="emit('play')">
+    <view v-if="number != null && !showArtwork" class="track-num">
+      <EqBars v-if="isCurrent" :color="tone.accent" :playing="player.isPlaying" />
+      <text v-else class="track-num-text" :style="{ color: tone.text3 }">{{ number }}</text>
+    </view>
+    <view v-else-if="showArtwork" class="track-art">
+      <Artwork :src="track.artwork" :size="48" :seed="track.album?.id ?? track.id" :radius="8" />
+      <view v-if="isCurrent" class="track-art-overlay">
+        <EqBars :color="ink.primary" :playing="player.isPlaying" />
+      </view>
+    </view>
+
+    <view class="track-text">
+      <text class="track-title" text-maxline="1" :style="{ color: isCurrent ? tone.scheme.onSecondaryContainer : tone.text1 }">{{ track.title }}</text>
+      <view class="row track-sub-row">
+        <view v-if="track.explicit" class="explicit" :style="{ backgroundColor: tone.text3 }"><text class="explicit-text" :style="{ color: tone.bg }">E</text></view>
+        <text class="track-sub" text-maxline="1" :style="{ color: tone.text2 }">{{ subtitle }}</text>
+      </view>
+    </view>
+
+    <text v-if="showDuration && track.duration" class="track-dur" :style="{ color: tone.text3 }">{{ formatTime(track.duration) }}</text>
+    <view class="track-more" @tap.stop="ui.openTrackSheet(track, playlistId)">
+      <Icon name="more" :size="20" :color="tone.text2" />
+    </view>
+  </view>
+</template>
+
+<style>
+.track-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0 8px;
+  padding: 8px 0 8px 12px;
+  border-radius: 16px;
+}
+/* brano in riproduzione: contenitore tonale arrotondato (lista M3 Expressive) */
+.track-row--on {
+  margin: 2px 8px;
+}
+.track-row:active {
+  background-color: var(--md-surface-container-high);
+}
+.track-art {
+  position: relative;
+  margin-right: 12px;
+}
+.track-art-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background-color: rgba(0, 0, 0, 0.45);
+  align-items: center;
+  justify-content: center;
+}
+.track-num {
+  width: 28px;
+  margin-right: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.track-num-text {
+  font-size: 14px;
+  color: var(--label-3);
+}
+.track-text {
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+.track-title {
+  font-size: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.track-sub-row {
+  margin-top: 4px;
+}
+.track-sub {
+  flex: 1;
+  font-size: 14px;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.explicit {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background-color: var(--label-3);
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+}
+.explicit-text {
+  font-size: 11px;
+  font-weight: 800;
+  color: #08080c;
+}
+.track-dur {
+  font-size: 14px;
+  color: var(--label-3);
+  margin-left: 8px;
+}
+.track-more {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+</style>

@@ -1,0 +1,486 @@
+<script setup lang="ts">
+import { ink, surface } from '../utils/tokens'
+import { safeAreaTop, screenWidth } from '../config'
+import { computed, ref, watch } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import type { MoodChip, Track } from '../../../shared/music'
+import Artwork from '../components/Artwork.vue'
+import Icon from '../components/Icon.vue'
+import IconButton from '../components/m3/IconButton.vue'
+import LargeHeader from '../components/LargeHeader.vue'
+import ShelfSection from '../components/ShelfSection.vue'
+import Skeleton from '../components/Skeleton.vue'
+import StateView from '../components/StateView.vue'
+import { useHomeShelves } from '../composables/useHomeShelves'
+import { usePlayerStore, playContext } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { mix, rgba, moodColor } from '../utils/color'
+import { artistNames, fitFont, formatTime, greeting, hiRes } from '../utils/format'
+import type { IconName } from '../components/icons'
+import { useStatsStore } from '../stores/stats'
+import { useUiStore } from '../stores/ui'
+import { useAccountStore } from '../stores/account'
+import M3Shape from '../components/M3Shape.vue'
+import { useScheme } from '../composables/useSurface'
+import { shapeFor } from '../utils/shapes'
+
+defineOptions({ name: 'HomePage' })
+
+const router = useRouter()
+const prefs = usePrefsStore()
+const moodsEdge = computed(() => ({ backgroundImage: `linear-gradient(90deg, ${rgba(prefs.appBg, 0)} 0%, ${rgba(prefs.appBg, 1)} 100%)` }))
+const player = usePlayerStore()
+const { home, seed, visibleShelves, moods } = useHomeShelves()
+
+const account = useAccountStore()
+const stats = useStatsStore()
+const ui = useUiStore()
+const title = computed(() => greeting())
+const scheme = useScheme()
+
+/* ------------------------------------------- movimento */
+const homeUi = useUiStore()
+const calm = computed(() => homeUi.reduceMotion)
+/** i blocchi entrano uno dopo l'altro (solo alla prima apertura: la pagina resta viva) */
+const cascade = (i: number) => (calm.value ? undefined : { animationDelay: `${i * 60}ms` })
+/** scorrendo, il titolo grande sale e sfuma; in alto compare la barra compatta */
+const scrollY = ref(0)
+function onScroll(e: { detail?: { scrollTop?: number } }) {
+  scrollY.value = Math.max(0, e.detail?.scrollTop ?? 0)
+}
+const headStyle = computed(() => {
+  if (calm.value) return undefined
+  const y = scrollY.value
+  const k = Math.min(1, y / 110)
+  return { transform: `translateY(${(y * 0.35).toFixed(1)}px) scale(${(1 - k * 0.1).toFixed(3)})`, opacity: (1 - k).toFixed(2) }
+})
+const compactStyle = computed(() => ({
+  paddingTop: `${safeAreaTop()}px`,
+  height: `${safeAreaTop() + 64}px`,
+  opacity: Math.max(0, Math.min(1, (scrollY.value - 70) / 40)).toFixed(2),
+  // barra M3 "on scroll": superficie tonale piena, il contenuto non traspare
+  backgroundColor: scheme.value.surfaceContainer,
+}))
+// con l'account la Home diventa personalizzata: si ricarica
+watch(
+  () => account.loggedIn,
+  (v, old) => v !== old && home.reload(),
+)
+
+/** Alone colorato in cima alla Home, tinto con l'accento scelto. */
+const topGlow = computed(() => {
+  const [a, b] = prefs.accent.colors
+  return {
+    backgroundImage: `radial-gradient(circle at 15% 0%, ${rgba(a, 0.16)} 0%, ${rgba(a, 0.05)} 35%, ${rgba(a, 0)} 62%), radial-gradient(circle at 95% 10%, ${rgba(b, 0.08)} 0%, ${rgba(b, 0)} 50%)`,
+  }
+})
+
+/** Card "hero": il tuo mix (se hai una cronologia) oppure le tendenze. */
+const trending = computed<Track[]>(() => {
+  const qp = home.data.value?.shelves.find((s) => s.layout === 'quickpicks')
+  return (qp?.items ?? []).flatMap((i) => (i.type === 'track' ? [i.track] : []))
+})
+/** Accesso rapido: fino a 6 brani ascoltati di recente, in righe da 2. */
+const quick = computed(() => stats.recentTracks(6))
+const quickRows = computed(() => {
+  const out: Track[][] = []
+  for (let i = 0; i < quick.value.length; i += 2) out.push(quick.value.slice(i, i + 2))
+  return out
+})
+const qaW = Math.floor((screenWidth() - 40 - 8) / 2)
+const heroW = screenWidth() - 40
+function playQuick(t: Track) {
+  const list = stats.recentTracks(30)
+  player.playQueue(list, Math.max(0, list.findIndex((x) => x.id === t.id)), { context: playContext('recent', 'Ascoltati di recente'), shuffle: false })
+}
+
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+
+/**
+ * Card in evidenza, personale prima di tutto:
+ * 1. brano in pausa da riprendere (o in riproduzione)
+ * 2. ultimo ascolto se recente
+ * 3. il più ascoltato del mese
+ * 4. il tuo mix
+ * 5. tendenze
+ */
+const hero = computed(() => {
+  const cur = player.current
+  if (cur) {
+    const paused = !player.isPlaying && !player.isLoading
+    const at = player.position > 5 ? ` · fermo a ${formatTime(player.position)}` : ''
+    return {
+      caption: paused ? 'Riprendi l\'ascolto' : 'In riproduzione',
+      title: cur.title,
+      subtitle: `${artistNames(cur.artists, '')}${paused ? at : ''}`,
+      artwork: cur.artwork,
+      seedId: cur.id,
+      button: paused ? 'Riprendi' : 'Apri il player',
+      icon: (paused ? 'play' : 'chevronUp') as IconName,
+      play: () => (paused ? player.play() : ui.openNowPlaying()),
+    }
+  }
+  const last = stats.plays[stats.plays.length - 1]
+  if (last && Date.now() - last.at < 12 * 3600_000) {
+    const t = stats.recentTracks(1)[0]
+    return {
+      caption: 'Riprendi da dove eri',
+      title: t.title,
+      subtitle: `${artistNames(t.artists, '')} · e gli altri ascoltati di recente`,
+      artwork: t.artwork,
+      seedId: t.id,
+      button: 'Riproduci',
+      icon: 'play' as IconName,
+      play: () => player.playQueue(stats.recentTracks(30), 0, { context: playContext('recent', 'Ascoltati di recente'), shuffle: false }),
+    }
+  }
+  const top = stats.topTracks('30d', 25)
+  if (top[0] && top[0].plays >= 3) {
+    return {
+      caption: `La tua più ascoltata di ${MONTHS[new Date().getMonth()].toLowerCase()}`,
+      title: top[0].track.title,
+      subtitle: `${artistNames(top[0].track.artists, '')} · ${top[0].plays} ascolti questo mese`,
+      artwork: top[0].track.artwork,
+      seedId: top[0].track.id,
+      button: 'Le tue top del mese',
+      icon: 'play' as IconName,
+      play: () => player.playQueue(top.map((r) => r.track), 0, { context: playContext('stats', 'Le tue top del mese'), shuffle: false }),
+    }
+  }
+  if (seed.value) {
+    return {
+      caption: 'Il tuo mix',
+      title: `Mix di ${artistNames(seed.value.artists, seed.value.title)}`,
+      subtitle: 'Una radio infinita costruita sui tuoi ascolti',
+      artwork: seed.value.artwork,
+      seedId: seed.value.id,
+      button: 'Riproduci',
+      icon: 'play' as IconName,
+      play: () => player.startRadio(seed.value!),
+    }
+  }
+  const first = trending.value[0]
+  if (!first) return null
+  return {
+    caption: 'In tendenza',
+    title: 'Le più ascoltate del momento',
+    subtitle: trending.value.slice(0, 3).map((t) => artistNames(t.artists, '')).filter(Boolean).join(', '),
+    artwork: first.artwork,
+    seedId: first.id,
+    button: 'Riproduci',
+    icon: 'play' as IconName,
+    play: () => player.playQueue(trending.value, 0, { context: playContext('shelf', 'Tendenze') }),
+  }
+})
+/**
+ * Card opaca, nei neri dello sfondo come barra e mini player: nessun colore
+ * primario, solo il pulsante prende l'accento.
+ */
+/** Tocco sulla card: parte la musica e la copertina vola nel player. */
+function openHero() {
+  const h = hero.value
+  if (!h) return
+  if (!(player.current && player.isPlaying)) h.play()
+  ui.openNowPlayingFrom('home-hero', 24, h.artwork)
+}
+
+/* ------------------------------------------- 4-5 blocchi */
+/**
+ * Home in blocchi chiari: saluto e mood, la card in evidenza, "Ascolta subito",
+ * le prime tre sezioni e, a richiesta, tutte le altre.
+ */
+const MAIN_SHELVES = 3
+const showAll = ref(false)
+const mainShelves = computed(() => visibleShelves.value.slice(0, MAIN_SHELVES))
+const moreShelves = computed(() => visibleShelves.value.slice(MAIN_SHELVES))
+
+function openMood(m: MoodChip) {
+  router.push({ path: `/mood/${m.id}`, query: { params: m.params, title: m.title } })
+}
+</script>
+
+<template>
+  <view class="home-root">
+  <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
+    <view class="home">
+      <view class="home-glow" :style="topGlow" />
+
+      <LargeHeader :class="{ cascade: !calm }" :style="{ ...cascade(0), ...headStyle }" :title="title">
+        <IconButton icon="sliders" variant="tonal" @tap="router.push('/home/edit')" />
+        <view class="home-avatar" :style="account.loggedIn && !account.info.photo ? prefs.accentGradient : undefined" @tap="router.push('/settings')">
+          <Artwork v-if="account.info.photo" :src="account.info.photo" :size="40" round />
+          <text v-else-if="account.loggedIn" class="home-avatar-text">{{ account.initial }}</text>
+          <Icon v-else name="user" :size="20" :color="ink.primary" />
+        </view>
+      </LargeHeader>
+
+      <!-- mood & generi -->
+      <view v-if="moods.length" class="moods-wrap" :class="{ cascade: !calm }" :style="cascade(1)">
+      <scroll-view class="h-scroll moods" scroll-orientation="horizontal">
+        <view class="h-scroll-inner">
+          <view
+            v-for="m in moods"
+            :key="m.title"
+            class="mood-chip"
+            :class="{ 'mood-chip--pinned': prefs.state.pinnedMoods.includes(m.title) }"
+            @tap="openMood(m)"
+          >
+            <M3Shape class="mood-shape" :name="shapeFor(m.title)" :size="22" :color="moodColor(m.title)" />
+            <text class="mood-text">{{ m.title }}</text>
+          </view>
+        </view>
+      </scroll-view>
+        <!-- sfumatura sul bordo destro: fa capire che la riga continua -->
+        <view class="moods-edge" :style="moodsEdge" :user-interaction-enabled="false" />
+      </view>
+
+      <!-- in evidenza: copertina grande, tocco = riproduci e apri il player -->
+      <view v-if="hero" id="home-hero" class="hero2" :class="{ cascade: !calm }" :style="cascade(1)" @tap="openHero">
+        <Artwork :src="hiRes(hero.artwork)" :size="heroW" :seed="hero.seedId" :radius="0" />
+        <view class="hero2-shade" />
+        <view class="hero2-text">
+          <view class="hero2-badge" :style="{ backgroundColor: scheme.primaryContainer }">
+            <text class="hero2-cap" :style="{ color: scheme.onPrimaryContainer }">{{ hero.caption }}</text>
+          </view>
+          <text class="hero2-title" text-maxline="2">{{ hero.title }}</text>
+          <text class="hero2-sub" text-maxline="1">{{ hero.subtitle }}</text>
+        </view>
+        <IconButton class="hero2-play" :icon="hero.icon" variant="filled" size="md" width="wide" shape="square" @tap="hero.play()" />
+      </view>
+
+      <!-- accesso rapido: gli ultimi ascolti, riquadri opachi -->
+      <view v-if="quick.length" class="qa-head" :class="{ cascade: !calm }" :style="cascade(2)">
+        <text class="t-title">Ascolta subito</text>
+      </view>
+      <view v-if="quick.length" class="qa" :class="{ cascade: !calm }" :style="cascade(2)">
+        <view v-for="(row, r) in quickRows" :key="r" class="row qa-row">
+          <view v-for="t in row" :key="t.id" class="row qa-tile pressable" :style="{ width: `${qaW}px` }" @tap="playQuick(t)">
+            <Artwork :src="t.artwork" :size="48" :seed="t.id" :radius="8" />
+            <text class="qa-title" text-maxline="2">{{ t.title }}</text>
+          </view>
+        </view>
+      </view>
+
+      <Skeleton v-if="home.loading.value && !home.data.value" variant="home" :hero="false" />
+      <StateView
+        v-else-if="home.error.value && !home.data.value"
+        kind="error"
+        title="Home non disponibile"
+        :message="home.error.value"
+        @retry="home.reload()"
+      />
+
+      <ShelfSection v-for="(s, i) in mainShelves" :key="s.id" :shelf="s" :class="{ cascade: !calm }" :style="cascade(3 + i)" />
+
+      <!-- il resto della Home, a richiesta -->
+      <template v-if="moreShelves.length">
+        <ShelfSection v-for="s in showAll ? moreShelves : []" :key="s.id" :shelf="s" class="cascade" />
+        <view v-if="!showAll" class="home-more" @tap="showAll = true">
+          <text class="home-more-text">Altro da esplorare · {{ moreShelves.length }} sezioni</text>
+          <Icon name="chevronDown" :size="16" :color="ink.secondary" />
+        </view>
+      </template>
+
+      <view v-if="home.data.value" class="home-edit-hint" @tap="router.push('/home/edit')">
+        <Icon name="sliders" :size="16" :color="ink.secondary" />
+        <text class="home-edit-text">Personalizza la Home</text>
+      </view>
+
+      <view class="bottom-spacer" />
+    </view>
+  </scroll-view>
+  <!-- barra compatta: compare quando il titolo grande è uscito -->
+  <view v-if="scrollY > 60" class="home-compact" :style="compactStyle">
+    <text class="home-compact-title">{{ title }}</text>
+  </view>
+  </view>
+</template>
+
+<style>
+.home-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.home-compact {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  justify-content: center;
+  padding-left: 20px;
+}
+.home-compact-title {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+.home {
+  position: relative;
+}
+.home-glow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 420px;
+}
+.home-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: var(--surface-3);
+  margin-left: 12px;
+  align-items: center;
+  justify-content: center;
+}
+.home-avatar-text {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--label);
+}
+.moods-wrap {
+  position: relative;
+  margin-top: 16px;
+}
+.moods-edge {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 36px;
+}
+.mood-chip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px 0 9px;
+  margin-right: 8px;
+  border-radius: 20px;
+  background-color: var(--surface-2);
+}
+.mood-chip--pinned {
+  background-color: var(--surface-3);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--label-4);
+}
+.mood-shape {
+  margin-right: 8px;
+}
+.mood-text {
+  font-size: 15px;
+  font-weight: 600;
+}
+.hero2 {
+  position: relative;
+  margin: 16px 20px 0 20px;
+  height: 300px;
+  border-radius: 24px;
+  overflow: hidden;
+}
+.hero2-shade {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  /* curva morbida: la copertina resta nitida in alto, il testo in basso si legge sempre */
+  background-image: linear-gradient(180deg, rgba(4, 5, 8, 0) 34%, rgba(4, 5, 8, 0.22) 50%, rgba(4, 5, 8, 0.55) 66%, rgba(4, 5, 8, 0.82) 82%, rgba(4, 5, 8, 0.94) 100%);
+}
+.hero2-text {
+  position: absolute;
+  left: 20px;
+  right: 88px;
+  bottom: 20px;
+}
+.hero2-badge {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.hero2-cap {
+  font-size: 13px;
+  font-weight: 600;
+}
+.hero2-title {
+  margin-top: 4px;
+  font-family: 'Deep Display';
+  font-size: 34px;
+  line-height: 34px;
+  color: var(--label);
+}
+.hero2-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.hero2-play {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+}
+.qa-head {
+  padding: 32px 20px 12px 20px;
+}
+.home-more {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin: 24px 20px 0 20px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: var(--surface-2);
+}
+.home-more-text {
+  margin-right: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--label);
+}
+.home-edit-hint {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  margin-top: 40px;
+  padding: 12px;
+}
+.home-edit-text {
+  margin-left: 8px;
+  font-size: 15px;
+  color: var(--label-2);
+}
+.qa {
+  padding: 20px 20px 0 20px;
+}
+.qa-row {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.qa-tile {
+  height: 56px;
+  padding-left: 4px;
+  padding-right: 12px;
+  border-radius: 12px;
+  background-color: var(--card);
+  border-width: 0.5px;
+  border-style: solid;
+  border-color: var(--card-line);
+}
+.qa-title {
+  flex: 1;
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+}
+</style>

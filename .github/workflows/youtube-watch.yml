@@ -1,0 +1,104 @@
+# Controllo quotidiano: lo streaming da YouTube funziona ancora?
+# Se esce una nuova youtubei.js la prova; se funziona apre una PR pronta
+# (versione e changelog già aggiornati: unendola parte l'aggiornamento per tutti).
+# Se lo streaming è rotto e non c'è una correzione, apre una segnalazione.
+name: YouTube watch
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: youtube-watch
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: bridge/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+
+      - name: Streaming con le dipendenze attuali
+        id: now
+        continue-on-error: true
+        run: pnpm smoke
+
+      - name: Nuova youtubei.js?
+        id: lib
+        run: |
+          CUR=$(node -p "require('youtubei.js/package.json').version")
+          NEW=$(npm view youtubei.js version)
+          echo "cur=$CUR" >> "$GITHUB_OUTPUT"
+          echo "new=$NEW" >> "$GITHUB_OUTPUT"
+          [ "$CUR" != "$NEW" ] && echo "bump=true" >> "$GITHUB_OUTPUT" || true
+
+      - name: Prova la nuova versione
+        id: next
+        if: steps.lib.outputs.bump == 'true'
+        continue-on-error: true
+        run: |
+          pnpm add "youtubei.js@${{ steps.lib.outputs.new }}"
+          pnpm typecheck
+          pnpm smoke
+
+      - name: PR con l'aggiornamento
+        if: steps.lib.outputs.bump == 'true' && steps.next.outcome == 'success'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LIB: ${{ steps.lib.outputs.new }}
+        run: |
+          BRANCH="auto/youtubei-$LIB"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            echo "PR già aperta per youtubei.js $LIB"; exit 0
+          fi
+          # versione patch successiva + voce di changelog
+          V=$(node -e "
+            const fs = require('fs'); const j = require('./version.json');
+            const [a, b, c] = j.version.split('.').map(Number); j.version = [a, b, c + 1].join('.');
+            fs.writeFileSync('version.json', JSON.stringify(j, null, 2) + '\n'); console.log(j.version)")
+          node -e "
+            const fs = require('fs'); const t = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const entry = '## $V — ' + new Date().toISOString().slice(0, 10) + '\n\n- Riproduzione aggiornata agli ultimi cambiamenti di YouTube\n\n';
+            const i = t.indexOf('## '); fs.writeFileSync('CHANGELOG.md', i < 0 ? t + '\n' + entry : t.slice(0, i) + entry + t.slice(i))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git commit -am "youtubei.js $LIB · versione $V"
+          git push origin "$BRANCH"
+          gh pr create --base main --head "$BRANCH" \
+            --title "Aggiorna youtubei.js a $LIB (v$V)" \
+            --body "Il controllo automatico dello streaming passa con youtubei.js $LIB (ora ${{ steps.lib.outputs.cur }}). Unendo questa PR parte la release v$V e le app si aggiornano da sole."
+
+      - name: Segnala lo streaming rotto
+        if: steps.now.outcome == 'failure' && steps.next.outcome != 'success'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TITLE="Lo streaming da YouTube non funziona"
+          if [ -n "$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[].number')" ]; then
+            echo "Segnalazione già aperta"; exit 0
+          fi
+          gh issue create --title "$TITLE" --body "Il controllo automatico del $(date -u +%F) non ha trovato nessun metodo funzionante per riprodurre i brani di prova (youtubei.js ${{ steps.lib.outputs.cur }}, ultima ${{ steps.lib.outputs.new }}).
+
+          Dettagli: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Nota: i server di GitHub a volte vengono bloccati da YouTube anche quando l'app funziona. Prova in locale con \`cd bridge && pnpm smoke\`."

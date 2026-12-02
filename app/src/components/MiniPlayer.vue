@@ -1,0 +1,200 @@
+<script setup lang="ts">
+import { computed, onMounted } from 'vue-lynx'
+
+import { usePlayerStore } from '../stores/player'
+import { useUiStore } from '../stores/ui'
+import { usePrefsStore } from '../stores/prefs'
+import { artistNames, hiRes } from '../utils/format'
+import { measure, nextFrame } from '../utils/measure'
+import Artwork from './Artwork.vue'
+import Icon from './Icon.vue'
+
+const props = withDefaults(defineProps<{ /** dentro la barra laterale del Mac */ docked?: boolean }>(), { docked: false })
+
+const player = usePlayerStore()
+const ui = useUiStore()
+const prefs = usePrefsStore()
+
+/**
+ * Capsula opaca in stile Apple Music, senza vetro né gradienti: un colore
+ * pieno, scuro, nella tinta della copertina in riproduzione.
+ */
+const bg = computed(() => ({ backgroundColor: prefs.scheme.surfaceContainerHigh }))
+/** play/pausa pieno nel colore di accento della copertina in riproduzione */
+const accent = computed(() => prefs.accent.colors[0])
+const playBtn = computed(() => ({ backgroundColor: accent.value }))
+const fill = computed(() => ({ width: `${player.progress * 100}%` }))
+/** riga di stato: artista · da dove arriva la riproduzione */
+const artist = computed(() => (player.current ? artistNames(player.current.artists, '') : ''))
+const from = computed(() => (player.source && player.source !== player.current?.title ? `Da: ${player.source}` : ''))
+const playing = computed(() => player.isPlaying || player.isLoading)
+const subline = computed(() => [artist.value, from.value].filter(Boolean).join(' · '))
+
+/* copertina che vola: da qui parte (apertura) e qui atterra (chiusura) */
+const ART_ID = 'mini-art'
+const artRadius = computed(() => (props.docked ? prefs.artRadius(8) : 10))
+function open() {
+  ui.openNowPlayingFrom(ART_ID, artRadius.value, hiRes(player.current?.artwork))
+}
+/** durante il volo di ritorno la copertina vera resta nascosta */
+const artHidden = computed(() => ui.flight?.dir === 'close')
+onMounted(async () => {
+  if (ui.flight?.dir !== 'close' || ui.flight.to) return
+  await nextFrame()
+  const r = await measure(ART_ID)
+  if (r) ui.landFlight('close', r, artRadius.value)
+})
+</script>
+
+<template>
+  <!-- Mac: scheda nella barra laterale -->
+  <view v-if="player.current && props.docked" class="mini-dock" :style="bg" @tap="open">
+    <view class="mini-dock-row">
+      <Artwork :id="ART_ID" :src="hiRes(player.current.artwork)" :size="44" :seed="player.current.id" :radius="8" :style="{ visibility: artHidden ? 'hidden' : 'visible' }" />
+      <view class="mini-text">
+        <text class="mini-title" text-maxline="1">{{ player.current.title }}</text>
+        <text class="mini-sub" text-maxline="1">{{ artist }}</text>
+      </view>
+    </view>
+    <text v-if="from" class="mini-from" text-maxline="1">{{ from }}</text>
+    <view class="mini-dock-progress">
+      <view class="mini-progress-fill" :style="fill" />
+    </view>
+    <view class="mini-dock-ctrl">
+      <view class="mini-btn" @tap.stop="player.previous()">
+        <Icon name="prev" :size="22" />
+      </view>
+      <view class="mini-play" :style="playBtn" @tap.stop="player.toggle()">
+        <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="20" :color="prefs.onAccent" />
+      </view>
+      <view class="mini-btn" @tap.stop="player.next()">
+        <Icon name="next" :size="22" />
+      </view>
+      <view class="mini-btn" @tap.stop="ui.openNowPlaying('queue')">
+        <Icon name="queue" :size="20" />
+      </view>
+    </view>
+  </view>
+
+  <!-- mobile: foglio attaccato alla barra di navigazione (M3), avanzamento sul bordo alto -->
+  <view v-else-if="player.current" class="mini" :style="bg" @tap="open">
+    <view class="mini-progress">
+      <view class="mini-progress-fill" :style="fill" />
+    </view>
+    <view class="mini-row">
+      <Artwork :id="ART_ID" :src="hiRes(player.current.artwork)" :size="44" :seed="player.current.id" :radius="10" :style="{ visibility: artHidden ? 'hidden' : 'visible' }" />
+      <view class="mini-text">
+        <text class="mini-title" text-maxline="1">{{ player.current.title }}</text>
+        <text class="mini-sub" text-maxline="1">{{ subline }}</text>
+      </view>
+      <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="player.toggle()">
+        <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />
+      </view>
+      <view class="mini-btn" @tap.stop="player.next()">
+        <Icon name="next" :size="24" :color="prefs.scheme.onSurfaceVariant" />
+      </view>
+    </view>
+  </view>
+</template>
+
+<style>
+.mini {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 68px;
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  overflow: hidden;
+}
+.mini-row {
+  flex: 1;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: 0 8px 0 16px;
+}
+.mini-text {
+  flex: 1;
+  min-width: 0;
+  margin-left: 12px;
+}
+.mini-title {
+  font-size: 16px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-sub {
+  margin-top: 1px;
+  font-size: 14px;
+  color: var(--label-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-play {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  margin-left: 8px;
+  align-items: center;
+  justify-content: center;
+  transition: border-radius 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+/* in riproduzione il pulsante si fa quadrato (shape morph M3 Expressive, con molla) */
+.mini-play--on {
+  border-radius: 14px;
+}
+.mini-play:active {
+  border-radius: 8px;
+}
+.mini-btn {
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+}
+.mini-progress {
+  height: 3px;
+  margin: 0 20px;
+  background-color: var(--md-surface-container-highest);
+  border-bottom-left-radius: 2px;
+  border-bottom-right-radius: 2px;
+}
+.mini-progress-fill {
+  height: 3px;
+  border-top-right-radius: 2px;
+  border-bottom-right-radius: 2px;
+  background-color: var(--accent);
+}
+.mini-dock {
+  margin: 0 0 12px 0;
+  padding: 12px;
+  border-radius: 16px;
+  border-width: 0.5px;
+  border-style: solid;
+}
+.mini-dock-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+.mini-from {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--label-2);
+}
+.mini-dock-progress {
+  height: 2px;
+  margin-top: 12px;
+  background-color: var(--surface-3);
+  border-radius: 1px;
+}
+.mini-dock-ctrl {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+</style>

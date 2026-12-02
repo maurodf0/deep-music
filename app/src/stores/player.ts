@@ -1,0 +1,571 @@
+import { defineStore } from 'pinia'
+import { computed, ref, shallowRef, watch } from 'vue-lynx'
+
+import type { Palette, Track } from '../../../shared/music'
+import { api, streamUrl } from '../api/client'
+import { getAudioEngine, type AudioState } from '../services/audio'
+import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
+import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
+import { neutralPalette } from '../utils/color'
+import { artistNames } from '../utils/format'
+import { usePrefsStore } from './prefs'
+import { useStatsStore } from './stats'
+
+export type RepeatMode = 'off' | 'all' | 'one'
+
+/**
+ * Da dove è partita la riproduzione. La regola: la riproduzione non esce mai
+ * dalla raccolta scelta. Casuale mescola solo questa lista, a fine lista ci si
+ * ferma (o si ricomincia con "ripeti tutti"), e brani esterni si aggiungono
+ * solo se il contesto è una radio esplicita.
+ */
+export type PlayContextKind =
+  | 'album'
+  | 'playlist'
+  | 'artist'
+  | 'mood'
+  | 'library'
+  | 'search'
+  | 'stats'
+  | 'recent'
+  | 'shelf'
+  | 'radio'
+  | 'single'
+
+export interface PlayContext {
+  kind: PlayContextKind
+  /** titolo mostrato ("Da: …") */
+  label: string
+  /** id della raccolta (album, playlist, artista, mood) o del brano seme della radio */
+  id?: string
+}
+
+export const playContext = (kind: PlayContextKind, label: string, id?: string): PlayContext => ({ kind, label, id })
+
+function shuffled<T>(list: T[]): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export const usePlayerStore = defineStore('player', () => {
+  const engine = getAudioEngine()
+  const stats = useStatsStore()
+  const prefs = usePrefsStore()
+
+  const queue = shallowRef<Track[]>([])
+  const index = ref(-1)
+  /** ordine originale, per ripristinarlo quando si disattiva lo shuffle */
+  const originalQueue = shallowRef<Track[] | null>(null)
+  const shuffle = ref(false)
+  const repeat = ref<RepeatMode>('off')
+  const state = ref<AudioState>('idle')
+  const position = ref(0)
+  const duration = ref(0)
+  const context = shallowRef<PlayContext | null>(null)
+  /** etichetta del contesto (compatibilità con l'interfaccia esistente) */
+  const source = computed(() => context.value?.label ?? '')
+  /** sempre la palette di una copertina vera (o quella neutra): mai un colore provvisorio */
+  const palette = ref<Palette>(neutralPalette)
+  const lastError = ref('')
+
+  const current = computed<Track | undefined>(() => queue.value[index.value])
+  // senza brano l'app torna all'accento predefinito; con un brano l'accento lo
+  // imposta applyPalette, solo quando il colore della copertina è noto
+  watch(
+    () => !!current.value,
+    (playing) => {
+      if (!playing) nowPlayingTint.value = null
+    },
+  )
+  const isPlaying = computed(() => state.value === 'playing')
+  const isLoading = computed(() => state.value === 'loading')
+  const upNext = computed(() => queue.value.slice(index.value + 1))
+  const progress = computed(() => (duration.value > 0 ? Math.min(1, position.value / duration.value) : 0))
+  const engineKind = engine.kind
+
+  /* ---------------------------------------------- sessione di ascolto (stats) */
+  let session: { track: Track; startedAt: number; listenedMs: number } | null = null
+
+  function closeSession() {
+    if (session) {
+      stats.record(session.track, session.listenedMs, session.startedAt)
+      scrobble(session.track, session.listenedMs, session.startedAt)
+    }
+    session = null
+  }
+
+  /* ----------------------------------------------------------- last.fm */
+  const lastfmUser = ref<string | undefined>()
+  const artistOf = (t: Track) => t.artists[0]?.name ?? ''
+  /** regola Last.fm: brano > 30 s, ascoltato per metà o 4 minuti */
+  function scrobble(t: Track, ms: number, startedAt: number) {
+    if (!lastfmUser.value || !artistOf(t)) return
+    const dur = (t.duration ?? 0) * 1000
+    if (dur && dur < 30000) return
+    if (ms < Math.min(240000, dur ? dur / 2 : 120000)) return
+    api.lastfm
+      .scrobble({ artist: artistOf(t), track: t.title, album: t.album?.name, duration: t.duration, timestamp: Math.floor(startedAt / 1000) })
+      .catch(() => {})
+  }
+
+  /* ---------------------------------------------------- timer di spegnimento */
+  /** timestamp di fine, oppure 'track' = a fine brano */
+  const sleepAt = ref<number | 'track' | null>(null)
+  function setSleep(minutes: number | 'track' | null) {
+    sleepAt.value = minutes === null || minutes === 'track' ? minutes : Date.now() + minutes * 60000
+  }
+  /** true se il timer è scattato a fine brano (niente brano successivo) */
+  function sleepOnTrackEnd(): boolean {
+    if (sleepAt.value !== 'track') return false
+    sleepAt.value = null
+    closeSession()
+    engine.pause()
+    return true
+  }
+
+  /* --------------------------------------------------- impostazioni audio */
+  watch(
+    () => [prefs.loaded, prefs.state.crossfade, prefs.state.eq] as const,
+    ([loaded, cf, eq]) => {
+      if (!loaded) return
+      engine.setCrossfade(cf)
+      engine.setEq(eq)
+    },
+    { immediate: true },
+  )
+
+  /* -------------------------------------------------------- eventi del motore */
+  engine.subscribe((e) => {
+    if (e.type === 'progress' || e.type === 'state') ensurePalette()
+    if (e.type === 'progress') {
+      const delta = e.position - position.value
+      // conta solo l'avanzamento "naturale" (non i salti di seek)
+      if (session && state.value === 'playing' && delta > 0 && delta < 3) session.listenedMs += delta * 1000
+      position.value = e.position
+      if (e.duration && e.duration > 0) duration.value = e.duration
+      // timer: negli ultimi 12 secondi il volume scende dolcemente
+      if (typeof sleepAt.value === 'number' && Date.now() >= sleepAt.value - 12000) {
+        sleepAt.value = null
+        engine.fadeOutAndPause(12)
+      }
+    } else if (e.type === 'state') {
+      // il motore nativo può segnalare "ended" due volte per la stessa fine
+      // (cambio di stato + stop della riproduzione): si avanza una volta sola
+      const wasEnded = state.value === 'ended'
+      state.value = e.state
+      if (e.state === 'error') lastError.value = e.error ?? 'Riproduzione non riuscita'
+      if (e.state === 'ended' && !wasEnded) onEnded()
+    } else if (e.type === 'external') {
+      // la coda la gestisce il player nativo (es. Android Auto): mostriamo il brano
+      closeSession()
+      const t: Track = {
+        id: e.track.id,
+        title: e.track.title,
+        artists: e.track.artist ? e.track.artist.split(', ').map((name) => ({ name })) : [],
+        artwork: e.track.artwork || undefined,
+      }
+      queue.value = [t]
+      index.value = 0
+      originalQueue.value = null
+      position.value = 0
+      session = { track: t, startedAt: Date.now(), listenedMs: 0 }
+    } else if (e.type === 'remote') {
+      if (e.command === 'play') play()
+      else if (e.command === 'pause') pause()
+      else if (e.command === 'toggle') toggle()
+      else if (e.command === 'next') {
+        // dissolvenza richiesta dal player: si rispetta "ripeti brano" e il timer
+        if (e.crossfade && (repeat.value === 'one' || sleepAt.value === 'track')) return
+        next()
+      }
+      else if (e.command === 'previous') previous()
+      else if (e.command === 'seek' && e.position != null) seek(e.position)
+    }
+  })
+
+  /* ------------------------------------------------------------- caricamento */
+  /**
+   * Palette del brano corrente. In background (app sospesa, schermo spento,
+   * Android Auto) la richiesta al motore può fallire o restare congelata: in
+   * quel caso il tema resterebbe quello del brano precedente. Per questo si
+   * ricorda per quale copertina è stata applicata e, finché non coincide con
+   * il brano in riproduzione, si riprova a ogni evento del player.
+   */
+  let paletteKey = ''
+  let paletteLoading = ''
+  let paletteTriedAt = 0
+
+  /** Applica la palette al player e l'accento a tutta l'app, insieme. */
+  function applyPalette(key: string, p: Palette) {
+    paletteKey = key
+    palette.value = p
+    nowPlayingTint.value = p.accent ?? NEUTRAL_TINT
+  }
+
+  /** Scarica in anticipo i colori dei prossimi brani: l'avanti automatico è già colorato. */
+  function prefetchUpcoming() {
+    for (const t of queue.value.slice(index.value + 1, index.value + 4)) prefetchPalette(t.artwork)
+  }
+
+  /**
+   * Finché il colore vero non è noto resta quello di prima (nessun colore
+   * provvisorio): di solito però è già in cache e il cambio è immediato.
+   */
+  async function updatePalette(track: Track) {
+    const key = track.artwork ?? track.id
+    if (!track.artwork) {
+      applyPalette(key, neutralPalette)
+      prefetchUpcoming()
+      return
+    }
+    const cached = cachedPalette(track.artwork)
+    if (cached) {
+      applyPalette(key, cached)
+      prefetchUpcoming()
+      return
+    }
+    paletteLoading = key
+    paletteTriedAt = Date.now()
+    try {
+      const p = await fetchPalette(track.artwork)
+      if (current.value && (current.value.artwork ?? current.value.id) === key) applyPalette(key, p)
+    } catch {
+      /* resta il colore attuale; ensurePalette riproverà */
+    } finally {
+      if (paletteLoading === key) paletteLoading = ''
+    }
+    prefetchUpcoming()
+  }
+
+  /** Riallinea il tema al brano corrente se in background non si è aggiornato. */
+  function ensurePalette() {
+    const t = current.value
+    if (!t) return
+    const key = t.artwork ?? t.id
+    if (key === paletteKey || key === paletteLoading || Date.now() - paletteTriedAt < 4000) return
+    updatePalette(t)
+  }
+
+  // qualunque cosa cambi il brano (avanti automatico, comandi remoti, coda) aggiorna il tema
+  watch(
+    () => current.value && `${current.value.id}|${current.value.artwork ?? ''}`,
+    () => {
+      const t = current.value
+      if (t) updatePalette(t)
+    },
+    { immediate: true },
+  )
+  // la cache salvata arriva in modo asincrono: se c'è il colore del brano ripristinato, si usa subito
+  restorePalettes().then(() => {
+    const t = current.value
+    if (t && (t.artwork ?? t.id) !== paletteKey && cachedPalette(t.artwork)) updatePalette(t)
+  })
+
+  function startCurrent(autoplay = true) {
+    closeSession()
+    const t = current.value
+    if (!t) return
+    position.value = 0
+    duration.value = t.duration ?? 0
+    lastError.value = ''
+    session = { track: t, startedAt: Date.now(), listenedMs: 0 }
+    engine.load(
+      streamUrl(t.id),
+      {
+        id: t.id,
+        title: t.title,
+        artist: artistNames(t.artists, ''),
+        album: t.album?.name,
+        artwork: t.artwork,
+        duration: t.duration,
+      },
+      autoplay,
+    )
+    extendRadio()
+    if (lastfmUser.value && artistOf(t)) {
+      api.lastfm.nowPlaying({ artist: artistOf(t), track: t.title, album: t.album?.name, duration: t.duration }).catch(() => {})
+    }
+  }
+
+  /* ------------------------------------------------------------------ radio */
+  let radioSeed = ''
+  /**
+   * Solo nelle radio esplicite: quando restano pochi brani se ne aggiungono
+   * altri simili all'attuale. In ogni altro contesto la coda non cresce da sola.
+   */
+  async function extendRadio(force = false): Promise<boolean> {
+    const t = current.value
+    if (!t || context.value?.kind !== 'radio') return false
+    if (!force && upNext.value.length > 2) return false
+    if (radioSeed === t.id) return false
+    radioSeed = t.id
+    const ctx = context.value
+    try {
+      const { tracks } = await api.radio(t.id)
+      if (context.value !== ctx) return false // nel frattempo è partito altro
+      const have = new Set(queue.value.map((x) => x.id))
+      const extra = tracks.filter((x) => !have.has(x.id))
+      if (!extra.length) return false
+      queue.value = [...queue.value, ...extra]
+      if (originalQueue.value) originalQueue.value = [...originalQueue.value, ...extra]
+      return true
+    } catch {
+      radioSeed = ''
+      return false
+    }
+  }
+
+  /* ------------------------------------------- coda per il player nativo */
+  /**
+   * Il player nativo (Android) riceve i brani che seguono, già risolti con la
+   * ripetizione: se il sistema chiude l'interfaccia, prosegue con questi.
+   */
+  let upcomingTimer: ReturnType<typeof setTimeout> | null = null
+  watch([queue, index, repeat, context], () => {
+    if (!engine.setUpcoming) return
+    if (upcomingTimer) clearTimeout(upcomingTimer)
+    upcomingTimer = setTimeout(() => {
+      const q = queue.value
+      const i = index.value
+      let next: Track[]
+      if (repeat.value === 'one' && q[i]) next = [q[i]]
+      else if (repeat.value === 'all') next = [...q.slice(i + 1), ...q.slice(0, i + 1)]
+      else next = q.slice(i + 1)
+      engine.setUpcoming!(next.slice(0, 100), context.value?.kind === 'radio')
+    }, 300)
+  })
+
+  /* ----------------------------------------------------------------- azioni */
+  /**
+   * Unico punto di avvio: ogni tocco su un brano, "Riproduci", "Casuale" e
+   * "Radio" passa da qui con il suo contesto.
+   */
+  function playQueue(tracks: Track[], start = 0, opts: { context: PlayContext; shuffle?: boolean }) {
+    if (!tracks.length) return
+    const startTrack = tracks[Math.max(0, Math.min(start, tracks.length - 1))]
+    context.value = opts.context
+    radioSeed = ''
+    const doShuffle = opts.shuffle ?? shuffle.value
+    shuffle.value = doShuffle
+    if (doShuffle) {
+      originalQueue.value = tracks
+      const rest = shuffled(tracks.filter((t) => t !== startTrack))
+      // "Casuale" dall'inizio: anche il primo brano è a caso
+      queue.value = opts.shuffle && start === 0 ? shuffled(tracks) : [startTrack, ...rest]
+      index.value = 0
+    } else {
+      originalQueue.value = null
+      queue.value = tracks
+      index.value = tracks.indexOf(startTrack)
+    }
+    startCurrent(true)
+  }
+
+  /** Radio esplicita di un brano: l'unico contesto che aggiunge brani da fuori. */
+  function startRadio(track: Track) {
+    playQueue([track], 0, { context: playContext('radio', `Radio · ${track.title}`, track.id), shuffle: false })
+    extendRadio(true)
+  }
+
+  /** Un brano da solo (link condiviso, "Riproduci dopo" a coda vuota): a fine brano si ferma. */
+  function playTrack(track: Track, label = track.title) {
+    playQueue([track], 0, { context: playContext('single', label, track.id), shuffle: false })
+  }
+
+  function play() {
+    if (!current.value) return
+    if (state.value === 'idle' || state.value === 'ended' || state.value === 'error') startCurrent(true)
+    else engine.play()
+  }
+  function pause() {
+    engine.pause()
+  }
+  function toggle() {
+    if (isPlaying.value || isLoading.value) pause()
+    else play()
+  }
+
+  function next() {
+    if (index.value < queue.value.length - 1) {
+      index.value++
+      startCurrent(true)
+    } else if (repeat.value === 'all' && queue.value.length) {
+      index.value = 0
+      startCurrent(true)
+    } else if (context.value?.kind === 'radio') {
+      // radio: si prova ad aggiungere altri brani e si prosegue
+      extendRadio(true).then((added) => {
+        if (added && index.value < queue.value.length - 1) {
+          index.value++
+          startCurrent(true)
+        } else stopAtEnd()
+      })
+    } else stopAtEnd()
+  }
+
+  /** Fine della raccolta con ripetizione spenta: ci si ferma sul primo brano. */
+  function stopAtEnd() {
+    closeSession()
+    engine.pause()
+    if (queue.value.length) {
+      index.value = 0
+      startCurrent(false)
+    }
+  }
+
+  function previous() {
+    if (position.value > 3 || index.value <= 0) {
+      seek(0)
+      return
+    }
+    index.value--
+    startCurrent(true)
+  }
+
+  function onEnded() {
+    if (sleepOnTrackEnd()) return
+    if (repeat.value === 'one') {
+      closeSession()
+      session = current.value ? { track: current.value, startedAt: Date.now(), listenedMs: 0 } : null
+      engine.seek(0)
+      engine.play()
+      return
+    }
+    next()
+  }
+
+  function seek(seconds: number) {
+    position.value = seconds
+    engine.seek(seconds)
+  }
+
+  function jumpTo(i: number) {
+    if (i < 0 || i >= queue.value.length) return
+    index.value = i
+    startCurrent(true)
+  }
+
+  function playNext(track: Track) {
+    if (!current.value) return playTrack(track)
+    const q = [...queue.value]
+    q.splice(index.value + 1, 0, track)
+    queue.value = q
+    // anche nell'ordine originale, così togliendo "Casuale" il brano resta subito dopo
+    if (originalQueue.value) {
+      const o = [...originalQueue.value]
+      const at = o.findIndex((t) => t.id === current.value?.id)
+      o.splice(at + 1, 0, track)
+      originalQueue.value = o
+    }
+  }
+
+  function addToQueue(track: Track) {
+    if (!current.value) return playTrack(track)
+    queue.value = [...queue.value, track]
+    if (originalQueue.value) originalQueue.value = [...originalQueue.value, track]
+  }
+
+  function removeFromQueue(i: number) {
+    if (i <= index.value || i >= queue.value.length) return
+    const removed = queue.value[i]
+    const q = [...queue.value]
+    q.splice(i, 1)
+    queue.value = q
+    if (originalQueue.value) {
+      const o = [...originalQueue.value]
+      const at = o.indexOf(removed)
+      if (at >= 0) o.splice(at, 1)
+      originalQueue.value = o
+    }
+  }
+
+  /**
+   * Sposta un brano tra i prossimi (indici assoluti nella coda, entrambi dopo
+   * il brano in corso): la riproduzione non si interrompe.
+   */
+  function moveInQueue(from: number, to: number) {
+    const q = queue.value
+    if (from <= index.value || to <= index.value || from >= q.length || to >= q.length || from === to) return
+    const next = [...q]
+    const [t] = next.splice(from, 1)
+    next.splice(to, 0, t)
+    queue.value = next
+    // l'ordine scelto a mano vale anche togliendo "Casuale"
+    originalQueue.value = null
+  }
+
+  /** Svuota i prossimi brani: resta solo quello in corso. */
+  function clearUpNext() {
+    if (index.value < 0) return
+    queue.value = queue.value.slice(0, index.value + 1)
+    originalQueue.value = null
+  }
+
+  function toggleShuffle() {
+    const cur = current.value
+    if (!shuffle.value) {
+      shuffle.value = true
+      originalQueue.value = queue.value
+      const rest = shuffled(queue.value.filter((_, i) => i !== index.value))
+      queue.value = cur ? [cur, ...rest] : rest
+      index.value = cur ? 0 : -1
+    } else {
+      shuffle.value = false
+      const orig = originalQueue.value ?? queue.value
+      originalQueue.value = null
+      queue.value = orig
+      index.value = cur ? Math.max(0, orig.findIndex((t) => t.id === cur.id)) : -1
+    }
+  }
+
+  function cycleRepeat() {
+    repeat.value = repeat.value === 'off' ? 'all' : repeat.value === 'all' ? 'one' : 'off'
+  }
+
+  return {
+    sleepAt,
+    setSleep,
+    lastfmUser,
+    // stato
+    queue,
+    index,
+    shuffle,
+    repeat,
+    state,
+    position,
+    duration,
+    source,
+    context,
+    palette,
+    lastError,
+    engineKind,
+    // derivati
+    current,
+    isPlaying,
+    isLoading,
+    upNext,
+    progress,
+    // azioni
+    playQueue,
+    playTrack,
+    startRadio,
+    play,
+    pause,
+    toggle,
+    next,
+    previous,
+    seek,
+    jumpTo,
+    playNext,
+    addToQueue,
+    removeFromQueue,
+    moveInQueue,
+    clearUpNext,
+    toggleShuffle,
+    cycleRepeat,
+  }
+})

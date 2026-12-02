@@ -1,0 +1,36 @@
+# dipendenze e sistema
+node_modules/
+.DS_Store
+*.log
+/package-lock.json
+
+# cache di youtubei.js e dati locali del motore
+.cache/
+.cache-anon/
+bridge/.cache*/
+bridge/data/
+
+# build generate
+app/dist/
+bridge/dist/
+desktop/build/
+desktop/web-dist/
+desktop/vendor/
+ios/build/
+ios/vendor/
+ios/Resources/
+android/build/
+android/app/build/
+android/.gradle/
+android/app/.cxx/
+android/app/src/main/assets/
+android/vendor/
+android/local.properties
+
+# segreti: mai nel repo
+*.keystore
+*.jks
+android/keystore.properties
+*.pem
+.env
+.env.*

@@ -1,0 +1,377 @@
+package com.deep.music.auto
+
+import android.content.Context
+import android.media.AudioManager
+import android.media.audiofx.Equalizer
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.MediaSession
+import com.deep.music.JsEvents
+import com.deep.music.widget.DeepWidget
+import org.json.JSONObject
+import java.util.concurrent.Executors
+
+/**
+ * Unico player del processo.
+ *
+ * - Modo APP: la coda la gestisce l'interfaccia (Vue). Il player contiene un solo
+ *   brano; avanti/indietro da notifica, cuffie o auto diventano eventi "remote".
+ * - Modo NATIVE: coda nativa (Android Auto o interfaccia chiusa).
+ *
+ * Dissolvenza: due ExoPlayer che si alternano (A sfuma in uscita mentre B entra).
+ * Chromecast: il player attivo diventa il CastPlayer (vedi CastHub).
+ */
+@OptIn(UnstableApi::class)
+object PlayerHub {
+    enum class Mode { APP, NATIVE }
+
+    @Volatile var mode = Mode.APP
+        private set
+
+    private lateinit var appContext: Context
+    /** player locale attivo e quello di riserva per la dissolvenza */
+    lateinit var exo: ExoPlayer
+        private set
+    private lateinit var standby: ExoPlayer
+    /** player esposto alla sessione (locale o Cast) */
+    lateinit var player: Player
+        private set
+    /** player che suona davvero ora (exo o cast) */
+    var active: Player? = null
+        private set
+
+    var session: MediaSession? = null
+    private val main = Handler(Looper.getMainLooper())
+    val io = Executors.newFixedThreadPool(4)
+    private var ready = false
+    private var audioSession = 0
+    private var eq: Equalizer? = null
+
+    /** secondi di dissolvenza (0 = disattivata) */
+    var crossfade = 0
+    private var fadeRequested = false
+    private var fading = false
+
+    private val listener = object : Player.Listener {
+        override fun onIsPlayingChanged(isPlaying: Boolean) { emitState(); DeepWidget.refresh(appContext) }
+        override fun onPlaybackStateChanged(state: Int) {
+            emitState()
+            if (state == Player.STATE_ENDED && mode == Mode.APP && !JsEvents.isAlive) continueNatively()
+        }
+        override fun onPlayerError(error: PlaybackException) {
+            emit(JSONObject().put("type", "state").put("state", "error").put("error", error.errorCodeName))
+        }
+        override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+            if (mode == Mode.NATIVE && item != null) emitExternal(item)
+            DeepWidget.refresh(appContext)
+        }
+    }
+
+    private fun newExo(): ExoPlayer {
+        val ds = OkHttpDataSource.Factory(Bridge.http)
+        return ExoPlayer.Builder(appContext)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setDataSourceFactory(ds))
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                false,
+            )
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
+            .build()
+            .also { it.audioSessionId = audioSession }
+    }
+
+    fun init(context: Context) {
+        if (ready) return
+        ready = true
+        appContext = context.applicationContext
+        audioSession = (appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager).generateAudioSessionId()
+        exo = newExo()
+        standby = newExo()
+        // solo il player attivo gestisce il focus audio (telefonate, navigatore…)
+        exo.setAudioAttributes(exo.audioAttributes, true)
+        exo.addListener(listener)
+        active = exo
+        player = HubPlayer(exo)
+        tick()
+    }
+
+    /** Cambia il player esposto alla sessione (dissolvenza o Cast). */
+    fun swapTo(next: Player) {
+        active?.removeListener(listener)
+        next.addListener(listener)
+        active = next
+        player = HubPlayer(next)
+        session?.player = player
+        emitState()
+    }
+
+    private fun tick() {
+        main.postDelayed({
+            val p = active
+            if (p != null && p.isPlaying) {
+                val dur = p.duration
+                emit(
+                    JSONObject().put("type", "progress")
+                        .put("position", p.currentPosition / 1000.0)
+                        .put("duration", if (dur > 0) dur / 1000.0 else JSONObject.NULL)
+                        .put("buffered", p.bufferedPosition / 1000.0),
+                )
+                // dissolvenza: a pochi secondi dalla fine chiede il brano successivo
+                if (crossfade > 0 && p === exo && mode == Mode.APP && JsEvents.isAlive && !fadeRequested && !fading &&
+                    dur > crossfade * 3000L && dur - p.currentPosition <= crossfade * 1000L
+                ) {
+                    fadeRequested = true
+                    emit(JSONObject().put("type", "remote").put("command", "next").put("crossfade", true))
+                }
+            }
+            tick()
+        }, 500)
+    }
+
+    private fun emitState() {
+        val p = active ?: return
+        val s = when {
+            p.playbackState == Player.STATE_BUFFERING && p.playWhenReady -> "loading"
+            p.isPlaying -> "playing"
+            p.playbackState == Player.STATE_ENDED -> "ended"
+            p.playbackState == Player.STATE_IDLE -> "idle"
+            else -> "paused"
+        }
+        // onPlaybackStateChanged e onIsPlayingChanged arrivano insieme a fine brano:
+        // "ended" ripetuto farebbe avanzare la coda di due brani
+        if (s == "ended" && lastState == "ended") return
+        lastState = s
+        emit(JSONObject().put("type", "state").put("state", s))
+    }
+    private var lastState = ""
+
+    private fun emit(o: JSONObject) = JsEvents.send("deepAudio", o.toString())
+
+    /** In modo nativo l'interfaccia viene informata del brano in corso. */
+    private fun emitExternal(item: MediaItem) {
+        val m = item.mediaMetadata
+        emit(
+            JSONObject().put("type", "external").put(
+                "track",
+                JSONObject().put("id", AutoTree.videoId(item.mediaId))
+                    .put("title", m.title?.toString() ?: "")
+                    .put("artist", m.artist?.toString() ?: "")
+                    .put("artwork", m.extras?.getString("art") ?: ""),
+            ),
+        )
+    }
+
+    /** La coda arriva da un client esterno (Android Auto): avanti/indietro nativi. */
+    fun markNative() { mode = Mode.NATIVE }
+
+    fun remote(command: String) =
+        emit(JSONObject().put("type", "remote").put("command", command))
+
+    /* ------------------------------------------------------- comandi da JS */
+
+    fun itemFor(url: String, meta: JSONObject): MediaItem {
+        val art = meta.optString("artwork")
+        return MediaItem.Builder()
+            .setMediaId("track:" + meta.optString("id"))
+            .setUri(url)
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(meta.optString("title"))
+                    .setArtist(meta.optString("artist"))
+                    .setAlbumTitle(meta.optString("album").ifEmpty { null })
+                    .setArtworkUri(if (art.isNotEmpty()) Uri.parse(art) else null)
+                    .setDurationMs(meta.optDouble("duration", 0.0).takeIf { it > 0 }?.let { (it * 1000).toLong() })
+                    .setIsPlayable(true)
+                    .setIsBrowsable(false)
+                    .build(),
+            )
+            .build()
+    }
+
+    fun loadFromApp(url: String, meta: JSONObject, autoplay: Boolean) = main.post {
+        mode = Mode.APP
+        val item = itemFor(url, meta)
+        if (CastHub.isCasting) {
+            fadeRequested = false
+            CastHub.load(item, meta, autoplay)
+            return@post
+        }
+        if (fadeRequested && autoplay && exo.isPlaying) {
+            fadeRequested = false
+            crossfadeTo(item)
+            return@post
+        }
+        fadeRequested = false
+        exo.setMediaItem(item)
+        exo.prepare()
+        exo.volume = 1f
+        exo.playWhenReady = autoplay
+    }
+
+    /** A (exo) sfuma in uscita mentre B (standby) parte ed entra. */
+    private fun crossfadeTo(item: MediaItem) {
+        val out = exo
+        val inn = standby
+        fading = true
+        inn.setMediaItem(item)
+        inn.volume = 0f
+        inn.prepare()
+        inn.play()
+        out.setAudioAttributes(out.audioAttributes, false)
+        inn.setAudioAttributes(inn.audioAttributes, true)
+        exo = inn
+        standby = out
+        swapTo(inn)
+        val steps = maxOf(10, crossfade * 20)
+        val stepMs = crossfade * 1000L / steps
+        for (i in 1..steps) {
+            main.postDelayed({
+                val f = i.toFloat() / steps
+                inn.volume = f
+                out.volume = 1f - f
+                if (i == steps) {
+                    out.stop()
+                    out.clearMediaItems()
+                    out.volume = 1f
+                    fading = false
+                }
+            }, i * stepMs)
+        }
+    }
+
+    fun play() = main.post { val p = active ?: return@post; if (p.playbackState == Player.STATE_IDLE) p.prepare(); p.play() }
+    fun pause() = main.post { active?.pause() }
+    fun seek(sec: Double) = main.post { active?.seekTo((sec * 1000).toLong()) }
+    fun stop() = main.post { active?.stop() }
+    fun setVolume(v: Float) = main.post { if (active === exo) exo.volume = v.coerceIn(0f, 1f) else active?.volume = v }
+
+    /** Timer di spegnimento: abbassa il volume in `sec` secondi, poi mette in pausa. */
+    fun fadeOutAndPause(sec: Double) = main.post {
+        val p = active ?: return@post
+        val steps = 30
+        val start = p.volume
+        for (i in 1..steps) {
+            main.postDelayed({
+                p.volume = start * (1f - i.toFloat() / steps)
+                if (i == steps) {
+                    p.pause()
+                    p.volume = start
+                }
+            }, (sec * 1000 / steps * i).toLong())
+        }
+    }
+
+    /* ----------------------------------------------------- equalizzatore */
+
+    /** preset: flat | bass | vocal | treble | loud */
+    fun setEq(preset: String) = main.post {
+        try {
+            if (preset == "flat") {
+                eq?.enabled = false
+                return@post
+            }
+            val e = eq ?: Equalizer(0, audioSession).also { eq = it }
+            val (min, max) = e.bandLevelRange.let { it[0].toInt() to it[1].toInt() }
+            for (b in 0 until e.numberOfBands) {
+                val hz = e.getCenterFreq(b.toShort()) / 1000
+                val db = when (preset) {
+                    "bass" -> when { hz < 150 -> 6.0; hz < 400 -> 4.0; hz < 1000 -> 1.0; else -> 0.0 }
+                    "vocal" -> when { hz < 250 -> -2.0; hz < 1000 -> 1.0; hz < 4000 -> 4.0; else -> 2.0 }
+                    "treble" -> when { hz < 1000 -> 0.0; hz < 4000 -> 2.0; else -> 5.0 }
+                    "loud" -> when { hz < 250 -> 5.0; hz < 2000 -> 0.0; hz < 6000 -> 2.0; else -> 4.0 }
+                    else -> 0.0
+                }
+                e.setBandLevel(b.toShort(), (db * 100).toInt().coerceIn(min, max).toShort())
+            }
+            e.enabled = true
+        } catch (_: Exception) {
+            // alcuni dispositivi non espongono l'equalizzatore
+        }
+    }
+
+    /* --------------------------------------------------- coda nativa (Auto) */
+
+    fun playNative(items: List<MediaItem>, start: Int) = main.post {
+        mode = Mode.NATIVE
+        val p = active ?: exo
+        p.setMediaItems(items, start, 0)
+        p.prepare()
+        p.play()
+        items.getOrNull(start)?.let { emitExternal(it) }
+    }
+
+    /* Brani che l'interfaccia ha in coda dopo quello in corso (con la ripetizione già applicata). */
+    @Volatile private var upcoming: String = "[]"
+    @Volatile private var upcomingRadio = false
+
+    fun setUpcoming(tracks: String, radio: Boolean) {
+        upcoming = tracks
+        upcomingRadio = radio
+    }
+
+    /**
+     * L'interfaccia non c'è più: si prosegue con la coda che aveva. Si aggiunge
+     * la radio solo se la riproduzione era una radio; altrimenti a fine coda ci si ferma.
+     */
+    fun continueNatively() {
+        val id = AutoTree.videoId(active?.currentMediaItem?.mediaId ?: return)
+        val queued = runCatching { AutoTree.tracksToItems(org.json.JSONArray(upcoming), null) }.getOrDefault(emptyList())
+        if (queued.isNotEmpty()) {
+            upcoming = "[]"
+            playNative(queued, 0)
+            return
+        }
+        if (!upcomingRadio) return
+        io.execute {
+            try {
+                val radio = AutoTree.tracksToItems(Bridge.radio(id), null).filter { AutoTree.videoId(it.mediaId) != id }
+                if (radio.isNotEmpty()) playNative(radio, 0)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Player esposto alla sessione: in modo APP avanti/indietro vanno all'interfaccia. */
+    private class HubPlayer(p: Player) : ForwardingPlayer(p) {
+        private val extra = listOf(
+            Player.COMMAND_SEEK_TO_NEXT, Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS, Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+        )
+
+        override fun getAvailableCommands(): Player.Commands =
+            super.getAvailableCommands().buildUpon().addAll(*extra.toIntArray()).build()
+
+        override fun isCommandAvailable(command: Int) = command in extra || super.isCommandAvailable(command)
+
+        private fun appNext(): Boolean {
+            if (mode != Mode.APP) return false
+            if (JsEvents.isAlive) remote("next") else continueNatively()
+            return true
+        }
+
+        private fun appPrev(): Boolean {
+            if (mode != Mode.APP) return false
+            if (JsEvents.isAlive && currentPosition < 4000) remote("previous") else seekTo(0)
+            return true
+        }
+
+        override fun seekToNext() { if (!appNext()) super.seekToNext() }
+        override fun seekToNextMediaItem() { if (!appNext()) super.seekToNextMediaItem() }
+        override fun seekToPrevious() { if (!appPrev()) super.seekToPrevious() }
+        override fun seekToPreviousMediaItem() { if (!appPrev()) super.seekToPreviousMediaItem() }
+    }
+}

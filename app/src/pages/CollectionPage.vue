@@ -1,0 +1,452 @@
+<script setup lang="ts">
+import { ink, status } from '../utils/tokens'
+import { computed, ref, watch } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import type { CollectionCard, CollectionDetail, Palette, Track } from '../../../shared/music'
+import { api } from '../api/client'
+import FloatingBar from '../components/FloatingBar.vue'
+import IconButton from '../components/m3/IconButton.vue'
+import M3Button from '../components/m3/M3Button.vue'
+import HeroArtwork from '../components/HeroArtwork.vue'
+import SurfaceBody from '../components/SurfaceBody.vue'
+import Icon from '../components/Icon.vue'
+import Skeleton from '../components/Skeleton.vue'
+import StateView from '../components/StateView.vue'
+import TrackRow from '../components/TrackRow.vue'
+import { useNav } from '../composables/useNav'
+import { useResource } from '../composables/useResource'
+import { useSurface } from '../composables/useSurface'
+import { safeAreaTop } from '../config'
+import { useLibraryStore } from '../stores/library'
+import { useOfflineStore } from '../stores/offline'
+import { useStatsStore } from '../stores/stats'
+import { usePlayerStore, playContext } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { useUiStore } from '../stores/ui'
+import { mix, neutralPalette, seedPalette } from '../utils/color'
+import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
+import { artistNames, formatDuration, fitFont } from '../utils/format'
+
+defineOptions({ name: 'CollectionPage' })
+
+const props = defineProps<{ kind: 'album' | 'playlist' | 'local' | 'liked' | 'offline' | 'smart'; id: string }>()
+
+const router = useRouter()
+const nav = useNav()
+const player = usePlayerStore()
+const library = useLibraryStore()
+const prefs = usePrefsStore()
+const ui = useUiStore()
+const offline = useOfflineStore()
+const stats = useStatsStore()
+const top = safeAreaTop()
+
+const remote = useResource<CollectionDetail>(
+  () => (props.kind === 'album' || props.kind === 'playlist' ? `${props.kind}:${props.id}` : null),
+  () => (props.kind === 'album' ? api.album(props.id) : api.playlist(props.id)),
+  { staleMs: 30 * 60_000 },
+)
+
+const localPlaylist = computed(() => (props.kind === 'local' ? library.getPlaylist(props.id) : undefined))
+
+/** Copertine dei brani di una playlist locale (per il mosaico 2×2). */
+const localArtworks = computed(() => {
+  const seen = new Set<string>()
+  for (const t of localPlaylist.value?.tracks ?? []) if (t.artwork) seen.add(t.artwork)
+  return [...seen].slice(0, 4)
+})
+const localPalette = useResource<Palette>(
+  () => (localArtworks.value[0] ? `palette:${localArtworks.value[0]}` : null),
+  () => fetchPalette(localArtworks.value[0]),
+  { staleMs: 24 * 3600_000 },
+)
+
+const smart = computed(() => (props.kind === 'smart' ? stats.smartPlaylists().find((p) => p.id === props.id) : undefined))
+const smartArtworks = computed(() => {
+  const seen = new Set<string>()
+  for (const t of (props.kind === 'offline' ? offline.list.tracks : smart.value?.tracks) ?? []) if (t.artwork) seen.add(t.artwork)
+  return [...seen].slice(0, 4)
+})
+
+/** Vista unificata per raccolte remote e locali. */
+const view = computed(() => {
+  if (props.kind === 'smart' || props.kind === 'offline') {
+    const isOff = props.kind === 'offline'
+    const sp = smart.value
+    if (!isOff && !sp) return null
+    const tracks = isOff ? offline.list.tracks : sp!.tracks
+    const color = isOff ? status.success : sp!.color
+    const secs = tracks.reduce((s, t) => s + (t.duration ?? 0), 0)
+    const imgs = smartArtworks.value
+    return {
+      title: isOff ? 'Scaricati' : sp!.title,
+      kicker: isOff ? `Sul telefono · ${offline.sizeLabel}` : 'Creata per te da Deep',
+      footer: `${tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      images: imgs.length >= 4 ? imgs : imgs.slice(0, 1),
+      fallbackColor: color,
+      tracks,
+      palette: { primary: color, secondary: mix(color, ink.primary, 0.3), deep: mix(color, '#000000', 0.82), isLight: false, edge: mix(color, '#000000', 0.45), edgeIsLight: false } as Palette,
+      artists: [],
+      description: isOff ? 'Ascoltabili senza connessione, anche in Android Auto.' : sp!.description,
+    }
+  }
+  if (props.kind === 'liked') {
+    const tracks = library.state.liked
+    const [a, b] = prefs.accent.colors
+    const secs = tracks.reduce((s, t) => s + (t.duration ?? 0), 0)
+    return {
+      title: 'Brani che ti piacciono',
+      kicker: 'Playlist · Tua',
+      footer: `${tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      images: [] as string[],
+      fallbackColor: a,
+      tracks,
+      palette: { primary: a, secondary: b, deep: mix(a, '#000000', 0.8), isLight: false, edge: mix(a, '#000000', 0.45), edgeIsLight: false } as Palette,
+      artists: [],
+      description: undefined as string | undefined,
+    }
+  }
+  if (props.kind === 'local') {
+    const pl = localPlaylist.value
+    if (!pl) return null
+    const secs = pl.tracks.reduce((s, t) => s + (t.duration ?? 0), 0)
+    const imgs = localArtworks.value
+    return {
+      title: pl.name,
+      kicker: 'Playlist · Tua',
+      footer: `${pl.tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      images: imgs.length >= 4 ? imgs : imgs.slice(0, 1),
+      fallbackColor: pl.color,
+      tracks: pl.tracks,
+      palette: localPalette.data.value ?? { ...seedPalette(pl.id), edge: mix(pl.color, '#000000', 0.4) },
+      artists: [],
+      description: pl.description,
+    }
+  }
+  const d = remote.data.value
+  if (!d) return null
+  return {
+    title: d.title,
+    kicker: d.subtitle?.replace(/ • /g, ' · '),
+    footer: d.meta?.replace(/ • /g, ' · '),
+    images: d.artwork ? [d.artwork] : [],
+    fallbackColor: d.palette?.primary ?? neutralPalette.primary,
+    tracks: d.tracks,
+    palette: d.palette ?? neutralPalette,
+    artists: d.artists,
+    description: d.description,
+  }
+})
+
+const surface = useSurface(() => view.value?.palette)
+/** scorrendo oltre la copertina la barra in alto diventa piena, col titolo */
+const scrollY = ref(0)
+function onScroll(e: { detail?: { scrollTop?: number } }) {
+  scrollY.value = Math.max(0, e.detail?.scrollTop ?? 0)
+}
+const barK = computed(() => Math.max(0, Math.min(1, (scrollY.value - 240) / 90)))
+
+// la palette della raccolta vale anche per i suoi brani con la stessa copertina
+// (album): toccando un brano il colore è già pronto. Per le playlist, dove ogni
+// brano ha la sua copertina, si scaricano in anticipo i primi.
+watch(
+  () => remote.data.value,
+  (d) => {
+    if (!d) return
+    rememberPalette(d.artwork, d.palette)
+    for (const t of d.tracks.slice(0, 10)) prefetchPalette(t.artwork)
+  },
+  { immediate: true },
+)
+
+const isAlbum = computed(() => props.kind === 'album')
+const source = computed(() => view.value?.title ?? '')
+const ctx = computed(() =>
+  playContext(props.kind === 'album' ? 'album' : props.kind === 'playlist' || props.kind === 'local' ? 'playlist' : 'library', source.value, props.id),
+)
+const descOpen = ref(false)
+
+const savedCard = computed<CollectionCard | null>(() => {
+  if (props.kind !== 'album' && props.kind !== 'playlist') return null
+  const d = remote.data.value
+  if (!d) return null
+  return { kind: props.kind, id: props.id, title: d.title, subtitle: d.subtitle ?? artistNames(d.artists, ''), artwork: d.artwork }
+})
+const isSaved = computed(() => library.isSaved(props.id))
+
+function play(shuffle = false) {
+  const tracks = view.value?.tracks ?? []
+  if (!tracks.length) return
+  player.playQueue(tracks, 0, { context: ctx.value, shuffle })
+}
+
+function playAt(i: number) {
+  player.playQueue(view.value?.tracks ?? [], i, { context: ctx.value })
+}
+
+/* ------------------------------------------------------------- download */
+const dlState = computed(() => offline.stateOf(view.value?.tracks ?? []))
+async function toggleDownload() {
+  const tracks = view.value?.tracks ?? []
+  if (!tracks.length) return
+  if (dlState.value === 'done') {
+    await offline.remove(tracks.map((t) => t.id))
+    ui.showToast('Download rimossi')
+  } else {
+    const n = await offline.download(tracks)
+    ui.showToast(n ? `Scarico ${n} brani…` : 'Già in download')
+  }
+}
+
+function toggleSave() {
+  if (!savedCard.value) return
+  ui.showToast(library.toggleSave(savedCard.value) ? 'Aggiunto alla libreria' : 'Rimosso dalla libreria')
+}
+
+/* ------------------------------------------------ playlist locale: modifica */
+const editing = ref(false)
+const draftName = ref('')
+function startEdit() {
+  draftName.value = localPlaylist.value?.name ?? ''
+  editing.value = true
+}
+function onDraftInput(e: { detail?: { value?: string } }) {
+  draftName.value = e.detail?.value ?? ''
+}
+function saveEdit() {
+  if (localPlaylist.value) library.renamePlaylist(localPlaylist.value.id, draftName.value)
+  editing.value = false
+}
+function remove() {
+  if (!localPlaylist.value) return
+  const name = localPlaylist.value.name
+  library.deletePlaylist(localPlaylist.value.id)
+  ui.showToast(`Eliminata «${name}»`)
+  router.back()
+}
+
+const firstTrack = computed<Track | undefined>(() => view.value?.tracks[0])
+
+function openShare() {
+  const v = view.value
+  if (!v) return
+  ui.openShare({
+    kind: props.kind === 'local' ? 'local' : props.kind === 'album' ? 'album' : 'playlist',
+    id: props.id,
+    title: v.title,
+    subtitle: v.artists.length ? artistNames(v.artists, '') : undefined,
+    artwork: v.images[0],
+    tracks: props.kind === 'local' ? v.tracks : undefined,
+  })
+}
+</script>
+
+<template>
+  <view class="fill" :style="surface.pageStyle">
+    <FloatingBar :title="view?.title ?? ''" :progress="barK">
+      <IconButton v-if="kind !== 'liked' && kind !== 'smart' && kind !== 'offline' && view" icon="share" variant="tonal" @tap="openShare" />
+      <IconButton v-if="kind === 'local'" icon="trash" variant="tonal" @tap="remove" />
+      <IconButton v-else-if="firstTrack" icon="radio" variant="tonal" @tap="player.startRadio(firstTrack)" />
+    </FloatingBar>
+
+    <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
+      <view>
+        <Skeleton v-if="remote.loading.value && !view" variant="collection" />
+        <StateView
+          v-else-if="remote.error.value && !view"
+          kind="error"
+          :message="remote.error.value"
+          :style="{ paddingTop: `${top + 80}px` }"
+          @retry="remote.reload()"
+        />
+        <StateView v-else-if="!view" kind="empty" title="Playlist non trovata" :style="{ paddingTop: `${top + 80}px` }" />
+
+        <template v-else>
+          <HeroArtwork
+            :images="view.images"
+            :surface="surface"
+            :fallback-color="view.fallbackColor"
+            :fallback-icon="kind === 'liked' ? 'heartFill' : kind === 'offline' ? 'download' : kind === 'smart' ? 'sparkle' : 'note'"
+          >
+            <view class="cp-hero-text">
+              <view v-if="editing" class="cp-edit">
+                <input
+                  class="cp-input"
+                  :value="draftName"
+                  placeholder="Nome della playlist"
+                  :style="{ color: surface.text1, backgroundColor: surface.chipBg }"
+                  @input="onDraftInput"
+                  @confirm="saveEdit"
+                />
+                <view class="cp-edit-ok" :style="{ backgroundColor: surface.primaryBg }" @tap="saveEdit">
+                  <Icon name="check" :size="18" :color="surface.primaryText" />
+                </view>
+              </view>
+              <text v-else class="cp-title" text-maxline="1" :style="{ color: surface.text1, fontSize: fitFont(view.title, 30, 19, 16) }">{{ view.title }}</text>
+              <text
+                v-if="view.artists.length"
+                class="cp-artist"
+                text-maxline="1"
+                :style="{ color: surface.text1 }"
+                @tap="view.artists[0] && nav.openArtist(view.artists[0])"
+              >{{ artistNames(view.artists) }}</text>
+              <text v-if="view.kicker" class="cp-kicker" :style="{ color: surface.text2 }">{{ view.kicker }}</text>
+            </view>
+          </HeroArtwork>
+
+          <SurfaceBody :surface="surface">
+          <!-- comandi: casuale · Riproduci · salva/modifica -->
+          <view class="cp-actions">
+            <IconButton icon="shuffle" variant="tonal" size="md" label="Casuale" @tap="play(true)" />
+            <M3Button class="cp-play" icon="play" label="Riproduci" size="md" @tap="play(false)" />
+            <IconButton
+              v-if="kind !== 'offline'"
+              :icon="dlState === 'done' ? 'downloaded' : 'download'"
+              variant="tonal"
+              size="md"
+              :selected="dlState === 'done' ? true : undefined"
+              label="Scarica"
+              @tap="toggleDownload"
+            >
+              <view v-if="dlState === 'pending'" class="cp-dl-dot" :style="{ backgroundColor: surface.chipText }" />
+            </IconButton>
+            <IconButton
+              v-if="kind !== 'smart' && kind !== 'offline'"
+              class="cp-gap"
+              :icon="kind === 'local' ? 'edit' : kind === 'liked' ? 'heartFill' : isSaved ? 'check' : 'plus'"
+              variant="tonal"
+              size="md"
+              :selected="kind === 'local' || kind === 'liked' ? undefined : isSaved"
+              :label="kind === 'local' ? 'Modifica' : 'Salva'"
+              @tap="kind === 'local' ? startEdit() : toggleSave()"
+            />
+          </view>
+
+          <view v-if="view.description" class="cp-desc" @tap="descOpen = !descOpen">
+            <text class="cp-desc-text" :text-maxline="descOpen ? undefined : '2'" :style="{ color: surface.text2 }">{{ view.description }}</text>
+            <text v-if="!descOpen" class="cp-desc-more" :style="{ color: surface.text1 }">ALTRO</text>
+          </view>
+
+          <!-- brani -->
+          <view class="cp-tracks" :style="{ borderTopColor: surface.hairline }">
+            <StateView
+              v-if="!view.tracks.length"
+              kind="empty"
+              :title="kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
+              :message="kind === 'offline' ? 'Tocca ↓ su un album o una playlist per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
+            />
+            <TrackRow
+              v-for="(t, i) in view.tracks"
+              :key="`${t.id}-${i}`"
+              :track="t"
+              :number="isAlbum ? i + 1 : undefined"
+              :show-artwork="!isAlbum"
+              :show-duration="isAlbum"
+              :meta="isAlbum ? artistNames(t.artists, '') : undefined"
+              :playlist-id="kind === 'local' ? id : null"
+              @play="playAt(i)"
+            />
+          </view>
+
+          <text v-if="view.footer && view.tracks.length" class="cp-footer" :style="{ color: surface.text3 }">{{ view.footer }}</text>
+          </SurfaceBody>
+        </template>
+
+        <view class="bottom-spacer" />
+      </view>
+    </scroll-view>
+  </view>
+</template>
+
+<style>
+.cp-dl-dot {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 4px;
+  animation: sk-pulse 1s ease-in-out infinite;
+}
+.cp-hero-text {
+  align-items: center;
+  padding: 0 24px 16px 24px;
+}
+.cp-title {
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+}
+.cp-artist {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 500;
+  text-align: center;
+}
+.cp-kicker {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+.cp-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 24px 0 24px;
+}
+.cp-gap {
+  margin-left: 8px;
+}
+/* M3 Expressive: pulsante principale largo al centro, tonali ai lati */
+.cp-play {
+  margin: 0 12px;
+  min-width: 148px;
+}
+.cp-desc {
+  padding: 20px 24px 0 24px;
+}
+.cp-desc-text {
+  font-size: 13px;
+  line-height: 19px;
+}
+.cp-desc-more {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.cp-tracks {
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top-width: 0.5px;
+  border-top-style: solid;
+}
+.cp-footer {
+  padding: 16px 24px 0 24px;
+  font-size: 13px;
+}
+.cp-edit {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: stretch;
+}
+.cp-input {
+  flex: 1;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.cp-edit-ok {
+  width: 44px;
+  height: 44px;
+  margin-left: 12px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+}
+</style>
