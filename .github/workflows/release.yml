@@ -19,6 +19,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.v.outputs.skip }}
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +56,16 @@ jobs:
         run: |
           (cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build:mobile)
           (cd app && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build)
+          bash desktop/build-web.sh
+
+      # motore e interfaccia web per l'app Windows (job sotto)
+      - if: steps.v.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-files
+          path: |
+            bridge/dist/bridge.mjs
+            desktop/web-dist
 
       - if: steps.v.outputs.skip != 'true'
         uses: actions/setup-java@v4
@@ -111,3 +124,44 @@ jobs:
           V=${{ steps.v.outputs.version }}
           gh release create "v$V" --title "Deep Music $V" --notes-file out/notes.md \
             out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk"
+
+  # App Windows (Electron): installer NSIS + latest.yml per gli aggiornamenti automatici
+  windows:
+    needs: release
+    if: needs.release.outputs.skip != 'true'
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-files
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/windows/package-lock.json
+
+      - name: Installer
+        working-directory: desktop/windows
+        run: |
+          npm ci --no-audit --no-fund
+          node prep.cjs
+          npx electron-builder --win --publish never -c.extraMetadata.version=${{ needs.release.outputs.version }}
+
+      - name: Prova di avvio
+        working-directory: desktop/windows
+        run: |
+          DEEP_SMOKE="$PWD/smoke.txt" timeout 90 "dist/win-unpacked/Deep Music.exe" || true
+          test "$(cat smoke.txt 2>/dev/null)" = ok
+
+      - name: Carica nella release
+        working-directory: desktop/windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v${{ needs.release.outputs.version }}" dist/*.exe dist/*.blockmap dist/latest.yml --clobber

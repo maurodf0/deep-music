@@ -14,7 +14,8 @@ if (params.has('k')) {
   params.delete('k')
   history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '') + location.hash)
 }
-const native = window.webkit?.messageHandlers?.deep // ponte verso l'app nativa (se c'è)
+// ponte verso l'app nativa (se c'è): WKWebView su Mac/iPhone, preload di Electron su Windows
+const native = window.webkit?.messageHandlers?.deep ?? window.deepNative
 
 /* ------------------------------------------------------------------ audio */
 const audio = new Audio()

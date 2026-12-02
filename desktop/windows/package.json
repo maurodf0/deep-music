@@ -1,0 +1,45 @@
+{
+  "name": "deep-music",
+  "productName": "Deep Music",
+  "version": "0.0.0",
+  "description": "Deep Music per Windows",
+  "main": "main.cjs",
+  "private": true,
+  "author": "Deep Music",
+  "scripts": {
+    "prep": "node prep.cjs",
+    "start": "node prep.cjs && electron .",
+    "dist": "node prep.cjs && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.deep.music.windows",
+    "productName": "Deep Music",
+    "artifactName": "Deep-Music-Setup-${version}.${ext}",
+    "directories": { "output": "dist", "buildResources": "res" },
+    "files": ["main.cjs", "preload.cjs", "package.json"],
+    "extraResources": [
+      { "from": "res/engine", "to": "engine" },
+      { "from": "res/web", "to": "web" },
+      { "from": "res/icon.png", "to": "icon.png" }
+    ],
+    "protocols": [{ "name": "Deep Music", "schemes": ["deepmusic"] }],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "res/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Deep Music",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "maurodf0", "repo": "deep-music", "releaseType": "release" }]
+  }
+}

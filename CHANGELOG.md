@@ -13,6 +13,10 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Card animata: condividi un brano come video per le storie, con la copertina che respira, il disco che gira, l'onda sonora e il pezzo migliore della canzone come audio (anche per album, playlist e artisti, senza audio)
 - Player più pulito: i comandi e la barra in basso non hanno più la capsula di sfondo, restano solo i pulsanti (la capsula si riattiva da Aspetto → Comandi in capsula)
 - Aprendo il player a tutto schermo la copertina non dà più quel piccolo scatto all'arrivo: barra in alto e titolo compaiono morbidi
+- Dispositivi (Impostazioni → Dispositivi): la stessa libreria, playlist, Mi piace, statistiche e preferenze su telefono, PC e Mac; si attiva con un token GitHub e gli altri dispositivi si collegano con un codice
+- Riprendi da dove eri: in Home compare «Continua da …» con il brano che stavi ascoltando su un altro dispositivo, dallo stesso punto; dal player (icona dei dispositivi) passi la musica a un altro dispositivo o la prendi da lì
+- I dati sincronizzati sono cifrati prima di partire: su GitHub resta solo un Gist segreto illeggibile
+- Nuova app per Windows: stessa Deep del Mac, con la barra laterale, i tasti multimediali della tastiera e gli aggiornamenti automatici
 
 ## 0.17.0 — 2026-12-02
 

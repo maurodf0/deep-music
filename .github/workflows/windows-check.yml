@@ -1,0 +1,76 @@
+# Compila l'app Windows (Electron) sui branch di lavoro e la prova all'avvio,
+# senza pubblicare nulla. L'installer resta scaricabile tra gli artifact del run.
+name: Windows check
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [desktop/**, bridge/**, app/src/**, .github/workflows/windows-check.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: windows-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            bridge/pnpm-lock.yaml
+      - name: Motore e interfaccia
+        run: |
+          (cd bridge && pnpm install --frozen-lockfile && pnpm build:mobile)
+          (cd app && pnpm install --frozen-lockfile && pnpm build)
+          bash desktop/build-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-files
+          retention-days: 1
+          path: |
+            bridge/dist/bridge.mjs
+            desktop/web-dist
+
+  windows:
+    needs: web
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-files
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: desktop/windows/package-lock.json
+      - name: Installer
+        working-directory: desktop/windows
+        run: |
+          V=$(node -p "require('../../version.json').version")
+          npm ci --no-audit --no-fund
+          node prep.cjs
+          npx electron-builder --win --publish never -c.extraMetadata.version=$V
+          ls dist
+      - name: Prova di avvio
+        working-directory: desktop/windows
+        run: |
+          DEEP_SMOKE="$PWD/smoke.txt" timeout 90 "dist/win-unpacked/Deep Music.exe" || true
+          test "$(cat smoke.txt 2>/dev/null)" = ok
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deep-Music-Windows
+          retention-days: 14
+          path: desktop/windows/dist/*.exe
