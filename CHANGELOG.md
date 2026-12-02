@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.16.1 — 2026-12-02
+
+- Il drawer dei comandi nel player ora si apre dall'alto verso il basso mentre la musica suona
+
 ## 0.16.0 — 2026-12-02
 
 - Aggiornamenti direttamente dall'app: niente più APK da reinstallare a mano

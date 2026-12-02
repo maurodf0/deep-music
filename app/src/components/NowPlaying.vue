@@ -900,7 +900,7 @@ const blobs = computed(() => {
 .np-skip:active {
   border-radius: 12px;
 }
-/* comandi senza sfondo; mentre suona li avvolge un'unica capsula che si chiude dal centro */
+/* comandi senza sfondo; mentre suona li avvolge un'unica capsula che si apre dall'alto */
 .np-drawer {
   position: absolute;
   left: 8px;
@@ -911,12 +911,14 @@ const blobs = computed(() => {
   border-width: 1px;
   border-style: solid;
   opacity: 0;
-  transform: scaleX(0.5);
-  transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.35s ease;
+  /* si apre dall'alto verso il basso, come un cassetto */
+  transform-origin: 50% 0%;
+  transform: scaleY(0.15);
+  transition: transform 0.5s cubic-bezier(0.22, 0.9, 0.3, 1), opacity 0.25s ease;
 }
 .np-drawer--on {
   opacity: 1;
-  transform: scaleX(1);
+  transform: scaleY(1);
 }
 .np-play {
   width: 104px;
