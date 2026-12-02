@@ -19,6 +19,22 @@ export interface ShareTarget {
   tracks?: Track[]
   /** riepilogo: righe da scrivere sulla card (top artista, minuti…) */
   lines?: string[]
+  /** riepilogo: dati per la card in formato storia (9:16) disegnata dall'app nativa */
+  story?: RecapStory
+}
+
+export interface RecapStory {
+  year: number
+  minutes: string
+  plays: string
+  genre?: string
+  persona: string
+  artist?: string
+  artists: string[]
+  songs: { title: string; artist: string; artwork?: string }[]
+  /** colore in evidenza (numeri, classifiche) */
+  highlight: string
+  primary: string
 }
 
 export function shareUrl(t: ShareTarget): string | null {
@@ -112,6 +128,7 @@ export function shareCard(t: ShareTarget, colors: CardColors): boolean {
       artwork: t.artwork,
       round: t.kind === 'artist',
       lines: t.lines,
+      story: t.story,
       text: shareText(t),
       ...colors,
     }),

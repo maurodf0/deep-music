@@ -1,43 +1,81 @@
 <script setup lang="ts">
-import { ink, status } from '../utils/tokens'
-import { computed, onMounted, ref } from 'vue-lynx'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
-import type { ArtistDetail } from '../../../shared/music'
-import { useUiStore } from '../stores/ui'
-import { shareCard } from '../services/share'
-import { api } from '../api/client'
+import type { ArtistDetail, Palette, Track } from '../../../shared/music'
 import Artwork from '../components/Artwork.vue'
+import EqBars from '../components/EqBars.vue'
 import Icon from '../components/Icon.vue'
+import M3Shape from '../components/M3Shape.vue'
+import { api } from '../api/client'
+import { useCountUp } from '../composables/useCountUp'
 import { useResource } from '../composables/useResource'
 import { safeAreaBottom, safeAreaTop, screenWidth } from '../config'
-import { usePlayerStore, playContext } from '../stores/player'
-import { usePrefsStore } from '../stores/prefs'
-import { useStatsStore } from '../stores/stats'
-import { mix, rgba } from '../utils/color'
-import { artistNames, nPlays } from '../utils/format'
+import { cachedPalette, fetchPalette } from '../services/palettes'
+import { copyText, shareCard } from '../services/share'
+import { useLibraryStore } from '../stores/library'
+import { playContext, usePlayerStore } from '../stores/player'
+import { useStatsStore, type PlayEvent } from '../stores/stats'
+import { useUiStore } from '../stores/ui'
+import { mix, neutralPalette, rgba } from '../utils/color'
+import { artistNames, hiRes, nPlays } from '../utils/format'
+import { SHAPE_CYCLE } from '../utils/shapes'
 
 defineOptions({ name: 'WrappedPage' })
 
 /**
- * Riepilogo annuale a "storie": si avanza toccando a destra, si torna
- * toccando a sinistra. L'ultima scheda si condivide come immagine.
+ * Riepilogo annuale a "storie", con colonna sonora: ogni scheda suona il
+ * brano che racconta (dal suo punto più intenso) e si colora della sua
+ * copertina. Si avanza da soli o toccando a destra, si torna toccando a
+ * sinistra, tenendo premuto si mette in pausa. L'ultima scheda è la card da
+ * condividere.
  */
 const router = useRouter()
 const stats = useStatsStore()
 const player = usePlayerStore()
-const prefs = usePrefsStore()
+const library = useLibraryStore()
+const ui = useUiStore()
 const top = safeAreaTop()
 const bottom = safeAreaBottom()
 const W = screenWidth()
 
 const year = new Date().getFullYear()
-const ui = useUiStore()
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+
+/* ------------------------------------------------------------------ dati */
 const sum = computed(() => stats.summary('year'))
-const tracks = computed(() => stats.topTracks('year', 5))
+const minutes = computed(() => Math.round(sum.value.minutes))
+const ranked = computed(() => stats.topTracks('year', 50))
+const tracks = computed(() => ranked.value.slice(0, 5))
 const artists = computed(() => stats.topArtists('year', 5))
 const genres = computed(() => stats.genreBreakdown('year'))
 onMounted(() => stats.ensureGenres(stats.topArtists('year', 25)))
+
+const yearPlays = computed<PlayEvent[]>(() => {
+  const from = new Date(year, 0, 1).getTime()
+  return stats.plays.filter((p) => p.at >= from)
+})
+const toTrack = (p: PlayEvent): Track => ({
+  id: p.id,
+  title: p.title,
+  artists: p.artists,
+  album: p.album ? { id: p.albumId, name: p.album } : undefined,
+  artwork: p.artwork,
+  duration: p.duration,
+})
+/** il brano più ascoltato fra quelli che passano il filtro */
+function topWhere(keep: (p: PlayEvent) => boolean): Track | undefined {
+  const n = new Map<string, { p: PlayEvent; n: number }>()
+  for (const p of yearPlays.value) {
+    if (!keep(p)) continue
+    const e = n.get(p.id) ?? { p, n: 0 }
+    e.n++
+    n.set(p.id, e)
+  }
+  const best = [...n.values()].sort((a, b) => b.n - a.n)[0]
+  return best ? toTrack(best.p) : undefined
+}
+const sameArtist = (p: PlayEvent, name?: string) => !!name && p.artists[0]?.name === name
 
 const topArtistId = computed(() => artists.value[0]?.artist.id)
 const artistInfo = useResource<ArtistDetail>(
@@ -45,72 +83,234 @@ const artistInfo = useResource<ArtistDetail>(
   () => api.artist(topArtistId.value!),
   { staleMs: 24 * 3600_000 },
 )
-const artistPhoto = computed(() => artistInfo.data.value?.artwork ?? artists.value[0]?.artwork)
+const artistPhoto = computed(() => hiRes(artistInfo.data.value?.artwork ?? artists.value[0]?.artwork, 720))
 
-const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 const bestMonth = computed(() => {
   const per = new Array(12).fill(0)
-  for (const p of stats.plays) {
-    const d = new Date(p.at)
-    if (d.getFullYear() === year) per[d.getMonth()] += p.ms / 60000
-  }
+  for (const p of yearPlays.value) per[new Date(p.at).getMonth()] += p.ms / 60000
   const m = per.indexOf(Math.max(...per))
-  return per[m] > 0 ? { name: MONTHS[m], minutes: Math.round(per[m]) } : null
+  return per[m] > 0 ? { index: m, name: MONTHS[m], minutes: Math.round(per[m]) } : null
 })
+const monthBars = computed(() => {
+  const per = new Array(12).fill(0)
+  for (const p of yearPlays.value) per[new Date(p.at).getMonth()] += p.ms / 60000
+  const max = Math.max(1, ...per)
+  return per.map((m, i) => ({ i, pct: m / max, label: MONTHS[i][0].toUpperCase() }))
+})
+const hourly = computed(() => stats.hourly('year'))
+const peakHour = computed(() => hourly.value.reduce((a, b) => (b.minutes > a.minutes ? b : a), hourly.value[0])?.hour ?? 21)
+const hourMax = computed(() => Math.max(1, ...hourly.value.map((h) => h.minutes)))
+
 /** che tipo di ascoltatore sei, dall'ora in cui ascolti di più */
 const persona = computed(() => {
-  const h = stats.hourly('year')
-  const peak = h.reduce((a, b) => (b.minutes > a.minutes ? b : a), h[0])
-  const hr = peak?.hour ?? 12
-  if (hr >= 22 || hr < 4) return { title: 'Animale notturno', text: `Il tuo picco è alle ${hr}:00. La musica migliore arriva col buio.` }
-  if (hr < 9) return { title: 'Mattiniero', text: `Il tuo picco è alle ${hr}:00: la giornata parte con la colonna sonora giusta.` }
-  if (hr < 14) return { title: 'Energia di mezzogiorno', text: `Il tuo picco è alle ${hr}:00: musica per lavorare e muoversi.` }
-  if (hr < 19) return { title: 'Pomeriggio in cuffia', text: `Il tuo picco è alle ${hr}:00: il momento in cui ti godi i tuoi brani.` }
-  return { title: 'Serata in musica', text: `Il tuo picco è alle ${hr}:00: è lì che premi play.` }
+  const hr = peakHour.value
+  if (hr >= 22 || hr < 4) return { title: 'Animale notturno', text: 'La musica migliore arriva col buio.', shape: 'flower' as const }
+  if (hr < 9) return { title: 'Mattiniero', text: 'La tua giornata parte con la colonna sonora giusta.', shape: 'sun' as const }
+  if (hr < 14) return { title: 'Energia di mezzogiorno', text: 'Musica per lavorare, muoversi, non fermarsi.', shape: 'cookie9' as const }
+  if (hr < 19) return { title: 'Pomeriggio in cuffia', text: 'È il momento in cui ti godi davvero i tuoi brani.', shape: 'clover' as const }
+  return { title: 'Serata in musica', text: 'È lì che premi play, quando la giornata rallenta.', shape: 'cookie12' as const }
 })
 
-const minutes = computed(() => Math.round(sum.value.minutes))
-const fmt = (n: number) => n.toLocaleString?.('it-IT') ?? String(n)
-const big = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const firstPlay = computed(() => yearPlays.value[0])
+const loop = computed(() => stats.loopTrack('year'))
+const discoveries = computed(() => stats.discoveries('year'))
+const discoveryNames = computed(() => {
+  const set = new Set(discoveries.value.map((a) => a.name))
+  // le scoperte più ascoltate prima
+  return stats
+    .topArtists('year', 200)
+    .filter((a) => set.has(a.artist.name))
+    .map((a) => a.artist.name)
+    .slice(0, 8)
+})
 
-/* ------------------------------------------------------------- storie */
-const SLIDES = ['intro', 'minutes', 'artist', 'songs', 'genre', 'persona', 'summary'] as const
-type Slide = (typeof SLIDES)[number]
+const big = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+const dateLabel = (ts: number) => {
+  const d = new Date(ts)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`
+}
+
+/* --------------------------------------------------------------- schede */
+type Slide = 'intro' | 'minutes' | 'first' | 'artist' | 'songs' | 'genre' | 'loop' | 'discover' | 'persona' | 'summary'
+const ORDER: Slide[] = ['intro', 'minutes', 'first', 'artist', 'songs', 'genre', 'loop', 'discover', 'persona', 'summary']
 const slides = computed<Slide[]>(() =>
-  SLIDES.filter((s) => {
-    if (s === 'genre') return !!genres.value.items.length
+  ORDER.filter((s) => {
+    if (s === 'first') return !!firstPlay.value && yearPlays.value.length > 20
     if (s === 'artist') return !!artists.value.length
     if (s === 'songs') return !!tracks.value.length
+    if (s === 'genre') return !!genres.value.items.length
+    if (s === 'loop') return !!loop.value && loop.value.plays >= 3
+    if (s === 'discover') return discoveryNames.value.length >= 3 && discoveries.value.length < sum.value.artists
     return true
   }),
 )
 const i = ref(0)
-const slide = computed(() => slides.value[i.value])
-function tap(e: { detail?: { x?: number }; touches?: Array<{ x: number }> }) {
-  const x = e.detail?.x ?? e.touches?.[0]?.x ?? W
-  if (x < W * 0.3) i.value = Math.max(0, i.value - 1)
-  else if (i.value < slides.value.length - 1) i.value++
-}
+const slide = computed(() => slides.value[Math.min(i.value, slides.value.length - 1)])
 
-/** sfondo animato per ogni scheda, a partire dall'accento */
-const PALETTES: Record<Slide, [string, string]> = {
-  intro: ['#fa2d48', '#7f5af0'],
-  minutes: ['#ff7a18', '#fa2d48'],
-  artist: ['#06b6d4', '#5b5bf0'],
-  songs: [status.success, '#2f80ed'],
-  genre: ['#e8a400', '#e11d74'],
-  persona: ['#5b5bf0', ink.onLight],
-  summary: ['#fa2d48', '#ff7a18'],
-}
-const bg = computed(() => {
-  const [a, b] = slide.value === 'intro' || slide.value === 'summary' ? [prefs.accent.colors[0], PALETTES[slide.value][1]] : PALETTES[slide.value]
+/** il brano che fa da colonna sonora a ogni scheda */
+const soundtrackOf = computed<Record<Slide, Track | undefined>>(() => {
+  const r = ranked.value.map((x) => x.track)
+  const topName = artists.value[0]?.artist.name
+  const genre = genres.value.items[0]?.genre
+  const peak = peakHour.value
+  const disc = discoveryNames.value[0]
+  const bm = bestMonth.value?.index
   return {
-    backgroundImage: `linear-gradient(160deg, ${mix(a, '#000000', 0.15)} 0%, ${mix(b, '#000000', 0.35)} 55%, ${mix(b, '#000000', 0.82)} 100%)`,
+    intro: r[Math.min(4, r.length - 1)],
+    minutes: (bm != null ? topWhere((p) => new Date(p.at).getMonth() === bm) : undefined) ?? r[1] ?? r[0],
+    first: firstPlay.value ? toTrack(firstPlay.value) : r[0],
+    artist: topWhere((p) => sameArtist(p, topName)) ?? r[0],
+    songs: r[0],
+    genre: (genre ? topWhere((p) => !!p.artists[0] && stats.genres[p.artists[0].name] === genre) : undefined) ?? r[2] ?? r[0],
+    loop: loop.value?.track ?? r[0],
+    discover: topWhere((p) => sameArtist(p, disc)) ?? r[3] ?? r[0],
+    persona: topWhere((p) => new Date(p.at).getHours() === peak) ?? r[0],
+    summary: r[0],
   }
 })
-const blobA = computed(() => ({ backgroundImage: `radial-gradient(circle, ${rgba(ink.primary, 0.22)} 0%, ${rgba(ink.primary, 0)} 65%)` }))
+const nowTrack = computed(() => soundtrackOf.value[slide.value])
 
-/** Riepilogo come card disegnata dall'app (non più uno screenshot dello schermo). */
+/* ----------------------------------------------------------- colori */
+/** palette della copertina in sottofondo: la scheda si colora con lei */
+const palette = ref<Palette>(neutralPalette)
+watch(
+  () => nowTrack.value?.artwork,
+  async (art) => {
+    if (!art) return
+    const hit = cachedPalette(art)
+    if (hit) {
+      palette.value = hit
+      return
+    }
+    try {
+      const p = await fetchPalette(art)
+      if (nowTrack.value?.artwork === art) palette.value = p
+    } catch {
+      /* resta la tinta precedente */
+    }
+  },
+  { immediate: true },
+)
+// i colori delle prossime schede arrivano in anticipo: il cambio è immediato
+watch(
+  slides,
+  () => {
+    for (const t of Object.values(soundtrackOf.value)) if (t?.artwork) fetchPalette(t.artwork).catch(() => {})
+  },
+  { immediate: true },
+)
+
+const accent = computed(() => palette.value.accent ?? palette.value.secondary)
+/** colore dei numeri e delle parole in evidenza: l'accento, schiarito quanto basta sul fondo scuro */
+const hi = computed(() => mix(accent.value, '#ffffff', 0.38))
+const bgStyle = computed(() => ({ backgroundColor: palette.value.deep }))
+const veilStyle = computed(() => ({
+  backgroundImage: `linear-gradient(170deg, ${rgba(palette.value.primary, 0.55)} 0%, ${rgba(palette.value.deep, 0.78)} 48%, ${rgba(palette.value.deep, 0.97)} 100%)`,
+}))
+const blobA = computed(() => ({ backgroundImage: `radial-gradient(circle, ${rgba(accent.value, 0.5)} 0%, ${rgba(accent.value, 0)} 68%)` }))
+const blobB = computed(() => ({ backgroundImage: `radial-gradient(circle, ${rgba(palette.value.secondary, 0.38)} 0%, ${rgba(palette.value.secondary, 0)} 70%)` }))
+const shapeName = computed(() => (slide.value === 'persona' ? persona.value.shape : SHAPE_CYCLE[i.value % SHAPE_CYCLE.length]))
+const pillStyle = computed(() => ({ backgroundColor: hi.value }))
+const pillText = computed(() => ({ color: palette.value.deep }))
+
+/* -------------------------------------------------- colonna sonora */
+const muted = computed(() => player.soundtrackMuted)
+let soundTimer: ReturnType<typeof setTimeout> | null = null
+let active = false
+/** il brano cambia con la scheda, con un attimo di attesa: chi sfoglia veloce non fa partire dieci brani */
+watch(
+  () => nowTrack.value?.id,
+  () => {
+    if (!active) return
+    if (soundTimer) clearTimeout(soundTimer)
+    soundTimer = setTimeout(() => {
+      if (active && nowTrack.value) player.startSoundtrack(nowTrack.value)
+    }, 380)
+  },
+)
+function enter() {
+  active = true
+  if (nowTrack.value) player.startSoundtrack(nowTrack.value)
+  startClock()
+}
+function leave() {
+  active = false
+  if (soundTimer) clearTimeout(soundTimer)
+  stopClock()
+  player.stopSoundtrack()
+}
+onMounted(enter)
+onActivated(() => !active && enter())
+onDeactivated(leave)
+onBeforeUnmount(() => active && leave())
+
+function toggleMute() {
+  player.setSoundtrackMuted(!muted.value)
+}
+
+/* ----------------------------------------------- avanzamento automatico */
+const DURATION = 9000
+const elapsed = ref(0)
+const holding = ref(false)
+let clock: ReturnType<typeof setInterval> | null = null
+let last = 0
+function startClock() {
+  stopClock()
+  last = Date.now()
+  clock = setInterval(() => {
+    const now = Date.now()
+    const dt = now - last
+    last = now
+    if (holding.value || slide.value === 'summary' || ui.shareTarget) return
+    elapsed.value += dt
+    if (elapsed.value >= DURATION) go(1)
+  }, 80)
+}
+function stopClock() {
+  if (clock) clearInterval(clock)
+  clock = null
+}
+function go(step: number) {
+  const n = Math.max(0, Math.min(slides.value.length - 1, i.value + step))
+  elapsed.value = 0
+  i.value = n
+}
+function barFill(k: number) {
+  if (k < i.value) return '100%'
+  if (k > i.value) return '0%'
+  if (slide.value === 'summary') return '100%'
+  return `${Math.min(100, (elapsed.value / DURATION) * 100).toFixed(1)}%`
+}
+
+let pressAt = 0
+/** l'ultimo tocco era una pressione lunga (pausa): il rilascio non cambia scheda */
+let wasHold = false
+function onPress() {
+  pressAt = Date.now()
+  wasHold = false
+  holding.value = true
+}
+function onRelease() {
+  holding.value = false
+  wasHold = pressAt > 0 && Date.now() - pressAt > 380
+  pressAt = 0
+}
+function tap(e: { detail?: { x?: number }; touches?: Array<{ x: number }> }) {
+  if (wasHold) {
+    wasHold = false
+    return
+  }
+  const x = e.detail?.x ?? e.touches?.[0]?.x ?? W
+  go(x < W * 0.3 ? -1 : 1)
+}
+
+/* ----------------------------------------------------------- numeri */
+const shownMinutes = useCountUp(() => (slide.value === 'minutes' ? minutes.value : 0), 1800)
+const shownPlays = useCountUp(() => (slide.value === 'intro' ? sum.value.plays : 0), 1400)
+
+/* ----------------------------------------------------------- azioni */
+const summaryArt = computed(() => artistPhoto.value ?? tracks.value[0]?.track.artwork)
+
 function share() {
   const top1 = artists.value[0]
   const lines = [
@@ -120,147 +320,334 @@ function share() {
     persona.value.title,
   ].filter(Boolean)
   const ok = shareCard(
-    { kind: 'recap', id: String(year), title: `Il mio ${year} su Deep`, artwork: artistPhoto.value, lines },
-    { bg: prefs.accent.colors[0], deep: '#0b0b10', accent: prefs.accent.colors[0] },
+    {
+      kind: 'recap',
+      id: String(year),
+      title: `Il mio ${year} su Deep`,
+      artwork: summaryArt.value,
+      lines,
+      story: {
+        year,
+        minutes: big(minutes.value),
+        plays: big(sum.value.plays),
+        genre: genres.value.items[0]?.genre,
+        persona: persona.value.title,
+        artist: top1?.artist.name,
+        artists: artists.value.map((a) => a.artist.name),
+        songs: tracks.value.map((t) => ({ title: t.track.title, artist: artistNames(t.track.artists, ''), artwork: t.track.artwork })),
+        highlight: hi.value,
+        primary: palette.value.primary,
+      },
+    },
+    { bg: palette.value.primary, deep: palette.value.deep, accent: hi.value },
   )
   if (!ok) ui.showToast('Condivisione non disponibile qui')
 }
+
+function copyList() {
+  const text = [
+    `Il mio ${year} su Deep Music`,
+    `${big(minutes.value)} minuti · ${persona.value.title}`,
+    '',
+    'Artisti',
+    ...artists.value.map((a, k) => `${k + 1}. ${a.artist.name}`),
+    '',
+    'Brani',
+    ...tracks.value.map((t, k) => `${k + 1}. ${t.track.title} — ${artistNames(t.track.artists, '')}`),
+  ].join('\n')
+  ui.showToast(copyText(text) ? 'Classifica copiata' : 'Copia disponibile nell\'app nativa')
+}
+
+function saveTop() {
+  const list = ranked.value.map((r) => r.track)
+  if (!list.length) return
+  const name = `Le mie top del ${year}`
+  const existing = library.state.playlists.find((p) => p.name === name)
+  const pl = existing ?? library.createPlaylist(name)
+  pl.tracks = list
+  pl.description = `I ${list.length} brani che hai ascoltato di più nel ${year}`
+  pl.updatedAt = Date.now()
+  ui.showToast(existing ? `«${name}» aggiornata` : `Creata «${name}»`)
+}
+
 function playTop() {
-  player.playQueue(stats.topTracks('year', 50).map((r) => r.track), 0, { context: playContext('stats', `Le tue top del ${year}`), shuffle: false })
+  leave()
+  player.playQueue(ranked.value.map((r) => r.track), 0, { context: playContext('stats', `Le tue top del ${year}`), shuffle: false })
+  router.back()
 }
 </script>
 
 <template>
-  <view class="wr" :style="bg">
-    <view class="wr-blob" :style="blobA" />
+  <view class="wr" :style="bgStyle">
+    <!-- fondo: la copertina in sottofondo, sfocata e in movimento, sotto un velo nella sua tinta -->
+    <view class="wr-ambient">
+      <image v-if="nowTrack?.artwork" :key="nowTrack.artwork" :src="hiRes(nowTrack.artwork, 540)" mode="aspectFill" class="wr-ambient-img anim-fade" />
+    </view>
+    <view class="wr-veil" :style="veilStyle" />
+    <view class="wr-blob wr-blob--a" :style="blobA" />
+    <view class="wr-blob wr-blob--b" :style="blobB" />
+    <view class="wr-shape">
+      <M3Shape :name="shapeName" :size="Math.round(W * 0.9)" :color="rgba(accent, 0.13)" :spin="40" />
+    </view>
 
     <!-- avanzamento -->
     <view class="row wr-bars" :style="{ marginTop: `${top + 8}px` }">
       <view v-for="(s, k) in slides" :key="s" class="wr-bar">
-        <view class="wr-bar-fill" :style="{ width: k <= i ? '100%' : '0%' }" />
+        <view class="wr-bar-fill" :style="{ width: barFill(k) }" />
       </view>
     </view>
     <view class="row wr-head">
-      <text class="wr-brand">DEEP · {{ year }}</text>
-      <view class="wr-close" @tap="router.back()"><Icon name="close" :size="20" /></view>
+      <view class="row">
+        <view class="wr-dot" :style="{ backgroundColor: hi }" />
+        <text class="wr-brand">DEEP REWIND · {{ year }}</text>
+      </view>
+      <view class="wr-close" @tap="router.back()"><Icon name="close" :size="20" color="#ffffff" /></view>
     </view>
 
-    <view :key="slide" class="wr-body anim-rise" @tap="tap">
-      <!-- intro -->
-      <view v-if="slide === 'intro'" class="wr-center">
-        <text class="wr-kicker">IL TUO ANNO IN MUSICA</text>
-        <text class="wr-huge">{{ year }}</text>
-        <text class="wr-sub">{{ sum.plays ? `${big(sum.plays)} ascolti, ${big(sum.artists)} artisti, una sola colonna sonora: la tua.` : 'Ascolta un po\' di musica: il riepilogo si riempie da solo.' }}</text>
-        <text class="wr-hint">Tocca per continuare</text>
-      </view>
-
-      <!-- minuti -->
-      <view v-else-if="slide === 'minutes'" class="wr-center">
-        <text class="wr-kicker">QUEST'ANNO HAI ASCOLTATO</text>
-        <text class="wr-huge">{{ big(minutes) }}</text>
-        <text class="wr-unit">minuti</text>
-        <text class="wr-sub">Sono {{ (minutes / 60).toFixed(0) }} ore, cioè {{ (minutes / 1440).toFixed(1) }} giorni di musica.{{ bestMonth ? ` Il mese più intenso: ${bestMonth.name}.` : '' }}</text>
-      </view>
-
-      <!-- artista -->
-      <view v-else-if="slide === 'artist'" class="wr-center">
-        <text class="wr-kicker">IL TUO ARTISTA DELL'ANNO</text>
-        <view class="wr-photo">
-          <Artwork :src="artistPhoto" :size="Math.round(W * 0.62)" :seed="artists[0].artist.name" round shadow />
+    <view class="wr-body" @tap="tap" @touchstart="onPress" @touchend="onRelease" @touchcancel="onRelease">
+      <view :key="slide" class="wr-slide">
+        <!-- intro -->
+        <view v-if="slide === 'intro'" class="wr-center">
+          <text class="wr-kicker cascade">IL TUO ANNO IN MUSICA</text>
+          <text class="wr-year cascade" :style="{ color: hi, animationDelay: '120ms' }">{{ year }}</text>
+          <text class="wr-lead cascade" :style="{ animationDelay: '320ms' }">
+            {{ sum.plays ? `${big(shownPlays)} ascolti, ${big(sum.artists)} artisti, ${big(sum.tracks)} brani. Una sola colonna sonora: la tua.` : 'Ascolta un po\' di musica: il riepilogo si riempie da solo.' }}
+          </text>
+          <text class="wr-hint cascade" :style="{ animationDelay: '700ms' }">Alza il volume · tocca per iniziare</text>
         </view>
-        <text class="wr-name" text-maxline="1">{{ artists[0].artist.name }}</text>
-        <text class="wr-sub">{{ big(Math.round(artists[0].minutes)) }} minuti · {{ nPlays(artists[0].plays) }}</text>
-        <view class="wr-list">
-          <view v-for="(a, k) in artists.slice(1)" :key="a.artist.name" class="row wr-li">
-            <text class="wr-li-n">{{ k + 2 }}</text>
-            <text class="wr-li-t" text-maxline="1">{{ a.artist.name }}</text>
-          </view>
-        </view>
-      </view>
 
-      <!-- brani -->
-      <view v-else-if="slide === 'songs'" class="wr-top">
-        <text class="wr-kicker">LE TUE CANZONI DELL'ANNO</text>
-        <view v-for="(t, k) in tracks" :key="t.track.id" class="row wr-song">
-          <text class="wr-song-n">{{ k + 1 }}</text>
-          <Artwork :src="t.track.artwork" :size="k === 0 ? 84 : 58" :seed="t.track.id" :radius="10" shadow />
-          <view class="fill wr-song-text">
-            <text class="wr-song-t" :class="{ 'wr-song-t--big': k === 0 }" text-maxline="1">{{ t.track.title }}</text>
-            <text class="wr-song-s" text-maxline="1">{{ artistNames(t.track.artists, '') }} · {{ nPlays(t.plays) }}</text>
-          </view>
-        </view>
-        <view class="wr-pill" @tap.stop="playTop">
-          <Icon name="play" :size="16" color="#0b0b10" />
-          <text class="wr-pill-text">Ascolta le tue top del {{ year }}</text>
-        </view>
-      </view>
-
-      <!-- genere -->
-      <view v-else-if="slide === 'genre'" class="wr-top">
-        <text class="wr-kicker">IL TUO GENERE</text>
-        <text class="wr-name wr-name--left">{{ genres.items[0].genre }}</text>
-        <text class="wr-sub wr-sub--left">{{ Math.round(genres.items[0].pct) }}% del tuo ascolto</text>
-        <view class="wr-genres">
-          <view v-for="g in genres.items.slice(0, 5)" :key="g.genre" class="wr-g">
-            <view class="row wr-g-head">
-              <text class="wr-g-name">{{ g.genre }}</text>
-              <text class="wr-g-pct">{{ Math.round(g.pct) }}%</text>
+        <!-- minuti -->
+        <view v-else-if="slide === 'minutes'" class="wr-center">
+          <text class="wr-kicker cascade">QUEST'ANNO HAI ASCOLTATO</text>
+          <text class="wr-huge cascade" :style="{ color: hi, animationDelay: '100ms' }">{{ big(shownMinutes) }}</text>
+          <text class="wr-unit cascade" :style="{ animationDelay: '200ms' }">minuti</text>
+          <text class="wr-lead cascade" :style="{ animationDelay: '380ms' }">Sono {{ big(minutes / 60) }} ore, cioè {{ (minutes / 1440).toFixed(1).replace('.', ',') }} giorni di musica senza pause.</text>
+          <view v-if="bestMonth" class="wr-months cascade" :style="{ animationDelay: '560ms' }">
+            <view class="row wr-months-bars">
+              <view v-for="m in monthBars" :key="m.i" class="wr-month">
+                <view class="wr-month-bar" :style="{ height: `${Math.max(4, Math.round(m.pct * 64))}px`, backgroundColor: m.i === bestMonth.index ? hi : 'rgba(255,255,255,0.22)', animationDelay: `${600 + m.i * 40}ms` }" />
+                <text class="wr-month-l" :style="m.i === bestMonth.index ? { color: hi } : undefined">{{ m.label }}</text>
+              </view>
             </view>
-            <view class="wr-g-track"><view class="wr-g-fill" :style="{ width: `${Math.max(4, g.pct)}%` }" /></view>
+            <text class="wr-note">Il mese più intenso: <text :style="{ color: hi }">{{ bestMonth.name }}</text>, {{ big(bestMonth.minutes) }} minuti.</text>
           </view>
         </view>
-      </view>
 
-      <!-- persona -->
-      <view v-else-if="slide === 'persona'" class="wr-center">
-        <text class="wr-kicker">CHE ASCOLTATORE SEI</text>
-        <text class="wr-name">{{ persona.title }}</text>
-        <text class="wr-sub">{{ persona.text }}</text>
-        <text class="wr-sub">Serie record: {{ stats.bestStreak() }} giorni di fila con la musica.</text>
-      </view>
+        <!-- primo brano dell'anno -->
+        <view v-else-if="slide === 'first' && firstPlay" class="wr-center">
+          <text class="wr-kicker cascade">TUTTO È COMINCIATO COSÌ</text>
+          <view class="wr-disc-wrap cascade" :style="{ animationDelay: '120ms' }">
+            <view class="wr-disc" :style="{ width: `${Math.round(W * 0.66)}px`, height: `${Math.round(W * 0.66)}px`, borderRadius: `${Math.round(W * 0.33)}px` }">
+              <view class="wr-disc-spin">
+                <Artwork :src="hiRes(firstPlay.artwork, 720)" :size="Math.round(W * 0.66)" :seed="firstPlay.id" round />
+              </view>
+              <view class="wr-disc-hole" />
+            </view>
+          </view>
+          <text class="wr-title cascade" text-maxline="2" :style="{ animationDelay: '300ms' }">{{ firstPlay.title }}</text>
+          <text class="wr-lead cascade" text-maxline="1" :style="{ animationDelay: '380ms' }">{{ artistNames(firstPlay.artists, '') }}</text>
+          <text class="wr-note cascade" :style="{ animationDelay: '520ms' }">Il primo brano del tuo {{ year }}, il <text :style="{ color: hi }">{{ dateLabel(firstPlay.at) }}</text>.</text>
+        </view>
 
-      <!-- riepilogo condivisibile -->
-      <view v-else class="wr-card">
-        <text class="wr-card-title">Il mio {{ year }} su Deep</text>
-        <view class="row wr-card-row">
-          <Artwork :src="artistPhoto ?? tracks[0]?.track.artwork" :size="112" :seed="'wr'" :radius="16" shadow />
-          <view class="fill wr-card-main">
-            <text class="wr-card-k">MINUTI</text>
-            <text class="wr-card-big">{{ big(minutes) }}</text>
-            <text class="wr-card-k">GENERE</text>
-            <text class="wr-card-v" text-maxline="1">{{ genres.items[0]?.genre ?? '—' }}</text>
+        <!-- artista -->
+        <view v-else-if="slide === 'artist'" class="wr-center">
+          <text class="wr-kicker cascade">IL TUO ARTISTA DELL'ANNO</text>
+          <view class="wr-photo cascade" :style="{ animationDelay: '120ms' }">
+            <view class="wr-photo-ring" :style="{ borderColor: rgba(hi, 0.7), width: `${Math.round(W * 0.62) + 20}px`, height: `${Math.round(W * 0.62) + 20}px`, borderRadius: `${Math.round(W * 0.31) + 10}px` }">
+              <Artwork :src="artistPhoto" :size="Math.round(W * 0.62)" :seed="artists[0].artist.name" round shadow />
+            </view>
+          </view>
+          <text class="wr-name cascade" text-maxline="2" :style="{ animationDelay: '260ms' }">{{ artists[0].artist.name }}</text>
+          <text class="wr-lead cascade" :style="{ animationDelay: '360ms' }"><text :style="{ color: hi }">{{ big(artists[0].minutes) }}</text> minuti insieme · {{ nPlays(artists[0].plays) }}</text>
+          <view class="wr-ranks">
+            <view v-for="(a, k) in artists.slice(1)" :key="a.artist.name" class="row wr-rank cascade" :style="{ animationDelay: `${520 + k * 90}ms` }">
+              <text class="wr-rank-n" :style="{ color: hi }">{{ k + 2 }}</text>
+              <text class="wr-rank-t" text-maxline="1">{{ a.artist.name }}</text>
+              <text class="wr-rank-m">{{ big(a.minutes) }} min</text>
+            </view>
           </view>
         </view>
-        <view class="row wr-card-cols">
-          <view class="fill">
-            <text class="wr-card-k">ARTISTI</text>
-            <text v-for="(a, k) in artists.slice(0, 5)" :key="a.artist.name" class="wr-card-li" text-maxline="1">{{ k + 1 }}. {{ a.artist.name }}</text>
+
+        <!-- brani: conto alla rovescia, il primo in grande -->
+        <view v-else-if="slide === 'songs'" class="wr-top">
+          <text class="wr-kicker cascade">LE TUE CANZONI DELL'ANNO</text>
+          <view class="row wr-crown cascade" :style="{ animationDelay: '900ms' }">
+            <Artwork :src="hiRes(tracks[0].track.artwork, 540)" :size="Math.round(W * 0.36)" :seed="tracks[0].track.id" :radius="18" shadow />
+            <view class="fill wr-crown-text">
+              <text class="wr-crown-n" :style="{ color: hi }">#1</text>
+              <text class="wr-crown-t" text-maxline="2">{{ tracks[0].track.title }}</text>
+              <text class="wr-crown-s" text-maxline="1">{{ artistNames(tracks[0].track.artists, '') }}</text>
+              <text class="wr-crown-p">{{ nPlays(tracks[0].plays) }}</text>
+            </view>
           </view>
-          <view class="fill">
-            <text class="wr-card-k">BRANI</text>
-            <text v-for="(t, k) in tracks.slice(0, 5)" :key="t.track.id" class="wr-card-li" text-maxline="1">{{ k + 1 }}. {{ t.track.title }}</text>
+          <view v-for="(t, k) in tracks.slice(1)" :key="t.track.id" class="row wr-song cascade" :style="{ animationDelay: `${(3 - k) * 140 + 120}ms` }">
+            <text class="wr-song-n">{{ k + 2 }}</text>
+            <Artwork :src="t.track.artwork" :size="52" :seed="t.track.id" :radius="10" />
+            <view class="fill wr-song-text">
+              <text class="wr-song-t" text-maxline="1">{{ t.track.title }}</text>
+              <text class="wr-song-s" text-maxline="1">{{ artistNames(t.track.artists, '') }} · {{ nPlays(t.plays) }}</text>
+            </view>
+          </view>
+          <view class="wr-pill cascade" :style="{ ...pillStyle, animationDelay: '1100ms' }" @tap.stop="playTop">
+            <Icon name="play" :size="16" :color="palette.deep" />
+            <text class="wr-pill-text" :style="pillText">Ascolta le tue top del {{ year }}</text>
+          </view>
+        </view>
+
+        <!-- genere -->
+        <view v-else-if="slide === 'genre'" class="wr-top">
+          <text class="wr-kicker cascade">IL SUONO DEL TUO ANNO</text>
+          <text class="wr-name wr-left cascade" text-maxline="2" :style="{ color: hi, animationDelay: '120ms' }">{{ genres.items[0].genre }}</text>
+          <text class="wr-lead wr-left cascade" :style="{ animationDelay: '240ms' }">{{ Math.round(genres.items[0].pct) }}% di tutto quello che hai ascoltato.</text>
+          <view class="wr-genres">
+            <view v-for="(g, k) in genres.items.slice(0, 6)" :key="g.genre" class="wr-g cascade" :style="{ animationDelay: `${380 + k * 110}ms` }">
+              <view class="row wr-g-head">
+                <text class="wr-g-name">{{ g.genre }}</text>
+                <text class="wr-g-pct">{{ Math.round(g.pct) }}%</text>
+              </view>
+              <view class="wr-g-track">
+                <view class="wr-g-fill" :style="{ width: `${Math.max(4, g.pct)}%`, backgroundColor: k === 0 ? hi : 'rgba(255,255,255,0.85)', animationDelay: `${520 + k * 110}ms` }" />
+              </view>
+            </view>
+          </view>
+        </view>
+
+        <!-- in loop -->
+        <view v-else-if="slide === 'loop' && loop" class="wr-center">
+          <text class="wr-kicker cascade">IL GIORNO IN CUI NON HAI SMESSO</text>
+          <text class="wr-huge cascade" :style="{ color: hi, animationDelay: '100ms' }">{{ loop.plays }}×</text>
+          <view class="row wr-loop cascade" :style="{ animationDelay: '260ms' }">
+            <Artwork :src="loop.track.artwork" :size="72" :seed="loop.track.id" :radius="14" shadow />
+            <view class="fill wr-loop-text">
+              <text class="wr-song-t" text-maxline="2">{{ loop.track.title }}</text>
+              <text class="wr-song-s" text-maxline="1">{{ artistNames(loop.track.artists, '') }}</text>
+            </view>
+          </view>
+          <text class="wr-lead cascade" :style="{ animationDelay: '420ms' }">Il {{ dateLabel(loop.day) }} l'hai ascoltata {{ loop.plays }} volte. Lo sappiamo, è quella giusta.</text>
+        </view>
+
+        <!-- scoperte -->
+        <view v-else-if="slide === 'discover'" class="wr-center">
+          <text class="wr-kicker cascade">ORIZZONTI NUOVI</text>
+          <text class="wr-huge cascade" :style="{ color: hi, animationDelay: '100ms' }">{{ discoveries.length }}</text>
+          <text class="wr-unit cascade" :style="{ animationDelay: '180ms' }">artisti scoperti</text>
+          <view class="wr-chips">
+            <view v-for="(n, k) in discoveryNames" :key="n" class="wr-chip cascade" :style="{ animationDelay: `${360 + k * 80}ms`, borderColor: k === 0 ? hi : 'rgba(255,255,255,0.3)' }">
+              <text class="wr-chip-t" :style="k === 0 ? { color: hi } : undefined">{{ n }}</text>
+            </view>
+          </view>
+          <text class="wr-note cascade" :style="{ animationDelay: '900ms' }">Mai ascoltati prima del {{ year }}. La tua preferita: <text :style="{ color: hi }">{{ discoveryNames[0] }}</text>.</text>
+        </view>
+
+        <!-- persona -->
+        <view v-else-if="slide === 'persona'" class="wr-center">
+          <text class="wr-kicker cascade">CHE ASCOLTATORE SEI</text>
+          <view class="wr-persona-shape cascade" :style="{ animationDelay: '80ms' }">
+            <M3Shape :name="persona.shape" :size="120" :color="hi" :spin="16" />
+          </view>
+          <text class="wr-name cascade" :style="{ animationDelay: '200ms' }">{{ persona.title }}</text>
+          <text class="wr-lead cascade" :style="{ animationDelay: '320ms' }">Il tuo picco è alle <text :style="{ color: hi }">{{ peakHour }}:00</text>. {{ persona.text }}</text>
+          <view class="row wr-clock cascade" :style="{ animationDelay: '460ms' }">
+            <view v-for="h in hourly" :key="h.hour" class="wr-clock-bar" :style="{ height: `${Math.max(3, Math.round((h.minutes / hourMax) * 56))}px`, backgroundColor: h.hour === peakHour ? hi : 'rgba(255,255,255,0.25)' }" />
+          </view>
+          <view class="row wr-clock-l">
+            <text class="wr-clock-t">0</text><text class="wr-clock-t">6</text><text class="wr-clock-t">12</text><text class="wr-clock-t">18</text><text class="wr-clock-t">24</text>
+          </view>
+          <text class="wr-note cascade" :style="{ animationDelay: '620ms' }">Serie record: <text :style="{ color: hi }">{{ stats.bestStreak() }} giorni</text> di fila con la musica.</text>
+        </view>
+
+        <!-- riepilogo condivisibile: la stessa card che diventa immagine -->
+        <view v-else class="wr-sum">
+          <view class="wr-card anim-pop" :style="{ backgroundImage: `linear-gradient(165deg, ${rgba(palette.primary, 0.95)} 0%, ${rgba(palette.deep, 0.98)} 70%)`, borderColor: rgba(hi, 0.35) }">
+            <view class="row wr-card-top">
+              <text class="wr-card-brand">DEEP REWIND</text>
+              <text class="wr-card-year" :style="{ color: hi }">{{ year }}</text>
+            </view>
+            <view class="row wr-card-hero">
+              <Artwork :src="summaryArt" :size="Math.round(W * 0.3)" :seed="'wr'" round shadow />
+              <view class="fill wr-card-main">
+                <text class="wr-card-k">ARTISTA DELL'ANNO</text>
+                <text class="wr-card-artist" text-maxline="2">{{ artists[0]?.artist.name ?? '—' }}</text>
+              </view>
+            </view>
+            <view class="row wr-card-cols">
+              <view class="fill">
+                <text class="wr-card-k">TOP ARTISTI</text>
+                <text v-for="(a, k) in artists.slice(0, 5)" :key="a.artist.name" class="wr-card-li" text-maxline="1"><text :style="{ color: hi }">{{ k + 1 }}</text>  {{ a.artist.name }}</text>
+              </view>
+              <view class="fill">
+                <text class="wr-card-k">TOP BRANI</text>
+                <text v-for="(t, k) in tracks.slice(0, 5)" :key="t.track.id" class="wr-card-li" text-maxline="1"><text :style="{ color: hi }">{{ k + 1 }}</text>  {{ t.track.title }}</text>
+              </view>
+            </view>
+            <view class="row wr-card-stats">
+              <view class="fill">
+                <text class="wr-card-k">MINUTI</text>
+                <text class="wr-card-big" :style="{ color: hi }">{{ big(minutes) }}</text>
+              </view>
+              <view class="fill">
+                <text class="wr-card-k">GENERE</text>
+                <text class="wr-card-v" text-maxline="1">{{ genres.items[0]?.genre ?? '—' }}</text>
+                <text class="wr-card-v wr-card-v--sm" text-maxline="1">{{ persona.title }}</text>
+              </view>
+            </view>
+          </view>
+          <view class="row wr-actions">
+            <view class="wr-pill wr-pill--main" :style="pillStyle" @tap.stop="share">
+              <Icon name="share" :size="17" :color="palette.deep" />
+              <text class="wr-pill-text" :style="pillText">Condividi</text>
+            </view>
+            <view class="wr-round" @tap.stop="saveTop"><Icon name="addList" :size="20" color="#ffffff" /></view>
+            <view class="wr-round" @tap.stop="copyList"><Icon name="link" :size="20" color="#ffffff" /></view>
+            <view class="wr-round" @tap.stop="go(-100)"><Icon name="refresh" :size="20" color="#ffffff" /></view>
           </view>
         </view>
       </view>
     </view>
 
-    <view v-if="slide === 'summary'" class="row wr-actions" :style="{ paddingBottom: `${bottom + 18}px` }">
-      <view class="wr-pill wr-pill--main" @tap="share">
-        <Icon name="share" :size="17" color="#0b0b10" />
-        <text class="wr-pill-text">Condividi</text>
+    <!-- in sottofondo: il brano della scheda, su un disco che gira -->
+    <view v-if="nowTrack" class="row wr-now" :style="{ marginBottom: `${bottom + 14}px` }">
+      <view class="wr-vinyl" :class="{ 'wr-vinyl--still': muted || holding }">
+        <Artwork :src="nowTrack.artwork" :size="40" :seed="nowTrack.id" round />
+        <view class="wr-vinyl-hole" />
       </view>
-      <view class="wr-pill wr-pill--ghost" @tap="i = 0">
-        <text class="wr-pill-text wr-pill-text--light">Rivedi</text>
+      <view class="fill wr-now-text">
+        <text class="wr-now-k">IN SOTTOFONDO</text>
+        <text class="wr-now-t" text-maxline="1">{{ nowTrack.title }} · {{ artistNames(nowTrack.artists, '') }}</text>
       </view>
+      <EqBars v-if="!muted" :color="hi" :playing="player.isPlaying && !holding" />
+      <view class="wr-mute" @tap.stop="toggleMute"><Icon :name="muted ? 'volumeOff' : 'volume'" :size="20" color="#ffffff" /></view>
     </view>
   </view>
 </template>
 
 <style>
-@keyframes wr-float {
-  0% { transform: translate(-20%, -10%) scale(1); }
-  50% { transform: translate(20%, 25%) scale(1.25); }
-  100% { transform: translate(-20%, -10%) scale(1); }
+@keyframes wr-float-a {
+  0% { transform: translate(-30%, -20%) scale(1); }
+  50% { transform: translate(25%, 30%) scale(1.3); }
+  100% { transform: translate(-30%, -20%) scale(1); }
+}
+@keyframes wr-float-b {
+  0% { transform: translate(20%, 10%) scale(1.2); }
+  50% { transform: translate(-25%, -20%) scale(0.9); }
+  100% { transform: translate(20%, 10%) scale(1.2); }
+}
+@keyframes wr-drift {
+  0% { transform: scale(1.35) translate(0px, 0px); }
+  50% { transform: scale(1.55) translate(-18px, 22px); }
+  100% { transform: scale(1.35) translate(0px, 0px); }
+}
+@keyframes wr-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+@keyframes wr-grow {
+  0% { transform: scaleY(0); }
+  100% { transform: scaleY(1); }
+}
+@keyframes wr-fill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
 }
 .wr {
   position: absolute;
@@ -269,14 +656,50 @@ function playTop() {
   right: 0;
   bottom: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
-.wr-blob {
+.wr-ambient {
   position: absolute;
   left: 0;
   top: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+.wr-ambient-img {
+  width: 100%;
+  height: 100%;
+  opacity: 0.75;
+  filter: blur(34px);
+  animation: wr-drift 22s ease-in-out infinite;
+}
+.wr-veil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.wr-blob {
+  position: absolute;
   width: 520px;
   height: 520px;
-  animation: wr-float 14s ease-in-out infinite;
+}
+.wr-blob--a {
+  left: -80px;
+  top: -60px;
+  animation: wr-float-a 16s ease-in-out infinite;
+}
+.wr-blob--b {
+  right: -160px;
+  bottom: -120px;
+  animation: wr-float-b 19s ease-in-out infinite;
+}
+.wr-shape {
+  position: absolute;
+  right: -35%;
+  top: 18%;
 }
 .wr-bars {
   padding: 0 12px;
@@ -286,23 +709,28 @@ function playTop() {
   height: 3px;
   margin: 0 2px;
   border-radius: 2px;
-  background-color: var(--label-4);
+  background-color: rgba(255, 255, 255, 0.25);
   overflow: hidden;
 }
 .wr-bar-fill {
   height: 3px;
-  background-color: var(--label);
-  transition: width 0.3s ease;
+  background-color: #ffffff;
 }
 .wr-head {
   justify-content: space-between;
   padding: 12px 16px 0 20px;
 }
+.wr-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  margin-right: 8px;
+}
 .wr-brand {
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 800;
-  letter-spacing: 2px;
-  color: var(--label);
+  letter-spacing: 2.4px;
+  color: #ffffff;
 }
 .wr-close {
   width: 38px;
@@ -310,11 +738,16 @@ function playTop() {
   border-radius: 19px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(0, 0, 0, 0.25);
+  background-color: rgba(0, 0, 0, 0.28);
 }
 .wr-body {
   flex: 1;
   padding: 0 24px;
+}
+.wr-slide {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 }
 .wr-center {
   flex: 1;
@@ -322,104 +755,215 @@ function playTop() {
 }
 .wr-top {
   flex: 1;
-  padding-top: 40px;
+  padding-top: 28px;
+}
+.wr-left {
+  text-align: left;
 }
 .wr-kicker {
   font-size: 13px;
   font-weight: 800;
-  letter-spacing: 1.6px;
-  color: var(--label);
+  letter-spacing: 2px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.wr-year {
+  margin-top: 4px;
+  font-size: 128px;
+  line-height: 128px;
+  letter-spacing: -4px;
+  font-family: 'Deep Display';
 }
 .wr-huge {
   margin-top: 8px;
-  font-size: 96px;
-  font-weight: normal;
-  letter-spacing: -2px;
-  color: var(--label);
+  font-size: 92px;
+  line-height: 96px;
+  letter-spacing: -3px;
   font-family: 'Deep Display';
 }
 .wr-unit {
-  margin-top: -8px;
   font-size: 34px;
-  font-weight: normal;
-  color: var(--label);
+  color: #ffffff;
   font-family: 'Deep Display';
 }
-.wr-sub {
+.wr-lead {
   margin-top: 16px;
   font-size: 20px;
   font-weight: 600;
-  line-height: 26px;
-  color: var(--label);
+  line-height: 27px;
+  color: #ffffff;
 }
-.wr-sub--left,
-.wr-name--left {
-  text-align: left;
+.wr-note {
+  margin-top: 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  color: rgba(255, 255, 255, 0.85);
 }
 .wr-hint {
-  margin-top: 40px;
-  font-size: 15px;
-  color: var(--label-2);
+  margin-top: 44px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: rgba(255, 255, 255, 0.6);
 }
+.wr-title {
+  margin-top: 24px;
+  font-size: 34px;
+  line-height: 38px;
+  color: #ffffff;
+  font-family: 'Deep Display';
+}
+.wr-name {
+  margin-top: 20px;
+  font-size: 46px;
+  line-height: 50px;
+  letter-spacing: -0.5px;
+  color: #ffffff;
+  font-family: 'Deep Display';
+}
+/* mesi */
+.wr-months {
+  margin-top: 28px;
+}
+.wr-months-bars {
+  align-items: flex-end;
+  height: 84px;
+}
+.wr-month {
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  height: 84px;
+}
+.wr-month-bar {
+  width: 14px;
+  border-radius: 7px;
+  transform-origin: bottom;
+  animation: wr-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.wr-month-l {
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.6);
+}
+/* disco */
+.wr-disc-wrap {
+  margin-top: 24px;
+  align-items: center;
+}
+.wr-disc {
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0px 24px 60px rgba(0, 0, 0, 0.55);
+}
+.wr-disc-spin {
+  animation: wr-spin 9s linear infinite;
+}
+.wr-disc-hole {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 17px;
+  background-color: rgba(10, 10, 14, 0.92);
+  border-width: 6px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+/* artista */
 .wr-photo {
   margin-top: 20px;
   align-items: center;
 }
-.wr-name {
-  margin-top: 20px;
-  font-size: 42px;
-  font-weight: normal;
-  letter-spacing: -0.3px;
-  color: var(--label);
-  font-family: 'Deep Display';
+.wr-photo-ring {
+  align-items: center;
+  justify-content: center;
+  border-width: 2px;
+  border-style: solid;
 }
-.wr-list {
+.wr-ranks {
   margin-top: 16px;
 }
-.wr-li {
-  height: 30px;
+.wr-rank {
+  height: 32px;
 }
-.wr-li-n {
-  width: 26px;
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--label-2);
+.wr-rank-n {
+  width: 28px;
+  font-size: 20px;
+  font-family: 'Deep Display';
 }
-.wr-li-t {
+.wr-rank-t {
   flex: 1;
   font-size: 17px;
   font-weight: 700;
-  color: var(--label);
+  color: #ffffff;
+}
+.wr-rank-m {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+}
+/* brani */
+.wr-crown {
+  margin-top: 18px;
+  margin-bottom: 8px;
+  align-items: flex-start;
+}
+.wr-crown-text {
+  margin-left: 18px;
+  min-width: 0;
+}
+.wr-crown-n {
+  font-size: 44px;
+  line-height: 46px;
+  font-family: 'Deep Display';
+}
+.wr-crown-t {
+  margin-top: 4px;
+  font-size: 24px;
+  line-height: 28px;
+  color: #ffffff;
+  font-family: 'Deep Display';
+}
+.wr-crown-s {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.78);
+}
+.wr-crown-p {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
 }
 .wr-song {
-  margin-top: 16px;
+  margin-top: 12px;
 }
 .wr-song-n {
-  width: 28px;
-  font-size: 24px;
-  font-weight: normal;
-  color: var(--label);
+  width: 30px;
+  font-size: 22px;
+  color: #ffffff;
   font-family: 'Deep Display';
 }
 .wr-song-text {
-  margin-left: 16px;
+  margin-left: 14px;
   min-width: 0;
 }
 .wr-song-t {
   font-size: 17px;
   font-weight: 800;
-  color: var(--label);
-}
-.wr-song-t--big {
-  font-size: 24px;
+  color: #ffffff;
 }
 .wr-song-s {
   margin-top: 2px;
-  font-size: 15px;
-  color: var(--label-2);
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
 }
+/* generi */
 .wr-genres {
-  margin-top: 24px;
+  margin-top: 26px;
 }
 .wr-g {
   margin-bottom: 16px;
@@ -430,80 +974,172 @@ function playTop() {
 .wr-g-name {
   font-size: 17px;
   font-weight: 700;
-  color: var(--label);
+  color: #ffffff;
 }
 .wr-g-pct {
   font-size: 15px;
-  font-weight: 700;
-  color: var(--label);
+  font-weight: 800;
+  color: #ffffff;
 }
 .wr-g-track {
   margin-top: 8px;
   height: 12px;
   border-radius: 6px;
-  background-color: var(--label-4);
+  background-color: rgba(255, 255, 255, 0.16);
   overflow: hidden;
 }
 .wr-g-fill {
   height: 12px;
   border-radius: 6px;
-  background-color: var(--label);
+  transform-origin: left;
+  animation: wr-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+/* loop */
+.wr-loop {
+  margin-top: 20px;
+}
+.wr-loop-text {
+  margin-left: 16px;
+  min-width: 0;
+}
+/* scoperte */
+.wr-chips {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.wr-chip {
+  height: 36px;
+  padding: 0 14px;
+  margin: 0 8px 8px 0;
+  border-radius: 18px;
+  border-width: 1.5px;
+  border-style: solid;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.18);
+}
+.wr-chip-t {
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+/* persona */
+.wr-persona-shape {
+  margin-top: 20px;
+}
+.wr-clock {
+  margin-top: 26px;
+  height: 60px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.wr-clock-bar {
+  width: 8px;
+  border-radius: 4px;
+}
+.wr-clock-l {
+  margin-top: 6px;
+  justify-content: space-between;
+}
+.wr-clock-t {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.55);
+}
+/* card finale */
+.wr-sum {
+  flex: 1;
+  justify-content: center;
 }
 .wr-card {
-  margin-top: 32px;
-  padding: 24px;
-  border-radius: 28px;
-  background-color: rgba(0, 0, 0, 0.28);
-  background-image: linear-gradient(160deg, var(--label-4) 0%, var(--surface-1) 60%);
+  padding: 22px;
+  border-radius: 32px;
   border-width: 1px;
   border-style: solid;
-  border-color: var(--label-4);
+  box-shadow: 0px 30px 70px rgba(0, 0, 0, 0.5);
 }
-.wr-card-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--label);
+.wr-card-top {
+  justify-content: space-between;
 }
-.wr-card-row {
-  margin-top: 20px;
-  align-items: flex-start;
+.wr-card-brand {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2.4px;
+  color: #ffffff;
+}
+.wr-card-year {
+  font-size: 26px;
+  font-family: 'Deep Display';
+}
+.wr-card-hero {
+  margin-top: 18px;
 }
 .wr-card-main {
   margin-left: 16px;
+  min-width: 0;
 }
-.wr-card-k {
-  margin-top: 2px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.3px;
-  color: var(--label-2);
-}
-.wr-card-big {
-  font-size: 34px;
-  font-weight: normal;
-  color: var(--label);
-  margin-bottom: 8px;
+.wr-card-artist {
+  margin-top: 4px;
+  font-size: 28px;
+  line-height: 31px;
+  color: #ffffff;
   font-family: 'Deep Display';
 }
-.wr-card-v {
-  font-size: 17px;
+.wr-card-k {
+  font-size: 10px;
   font-weight: 800;
-  color: var(--label);
+  letter-spacing: 1.4px;
+  color: rgba(255, 255, 255, 0.6);
+  margin-bottom: 4px;
 }
 .wr-card-cols {
   margin-top: 20px;
   align-items: flex-start;
 }
 .wr-card-li {
-  margin-top: 4px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--label);
-  padding-right: 8px;
+  margin-top: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  padding-right: 10px;
+}
+.wr-card-stats {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: rgba(255, 255, 255, 0.14);
+  align-items: flex-start;
+}
+.wr-card-big {
+  font-size: 34px;
+  line-height: 38px;
+  font-family: 'Deep Display';
+}
+.wr-card-v {
+  font-size: 17px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.wr-card-v--sm {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.7);
 }
 .wr-actions {
   justify-content: center;
-  padding-top: 12px;
+  margin-top: 20px;
+}
+.wr-round {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  margin-left: 10px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.14);
 }
 .wr-pill {
   display: flex;
@@ -512,26 +1148,72 @@ function playTop() {
   justify-content: center;
   height: 48px;
   padding: 0 24px;
-  margin-top: 24px;
+  margin-top: 20px;
   border-radius: 24px;
-  background-color: var(--label);
   align-self: flex-start;
 }
 .wr-pill--main {
-  margin: 0 8px;
-}
-.wr-pill--ghost {
-  margin: 0 8px;
-  background-color: var(--label-4);
+  margin-top: 0;
+  align-self: auto;
 }
 .wr-pill-text {
   margin-left: 8px;
   font-size: 15px;
   font-weight: 800;
-  color: var(--on-light);
 }
-.wr-pill-text--light {
-  margin-left: 0;
-  color: var(--label);
+/* in sottofondo */
+.wr-now {
+  margin-left: 16px;
+  margin-right: 16px;
+  margin-top: 10px;
+  padding: 8px 8px 8px 8px;
+  border-radius: 30px;
+  background-color: rgba(0, 0, 0, 0.32);
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.wr-vinyl {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+  animation: wr-spin 4s linear infinite;
+}
+.wr-vinyl--still {
+  animation-play-state: paused;
+}
+.wr-vinyl-hole {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: rgba(10, 10, 14, 0.9);
+}
+.wr-now-text {
+  margin: 0 10px 0 12px;
+  min-width: 0;
+}
+.wr-now-k {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.wr-now-t {
+  margin-top: 1px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.wr-mute {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  margin-left: 8px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.12);
 }
 </style>

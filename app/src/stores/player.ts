@@ -174,6 +174,8 @@ export const usePlayerStore = defineStore('player', () => {
       position.value = 0
       session = { track: t, startedAt: Date.now(), listenedMs: 0 }
     } else if (e.type === 'remote') {
+      // durante la colonna sonora del riepilogo avanti/indietro non hanno senso
+      if (soundtrack.value && (e.command === 'next' || e.command === 'previous')) return
       if (e.command === 'play') play()
       else if (e.command === 'pause') pause()
       else if (e.command === 'toggle') toggle()
@@ -346,6 +348,7 @@ export const usePlayerStore = defineStore('player', () => {
    */
   function playQueue(tracks: Track[], start = 0, opts: { context: PlayContext; shuffle?: boolean }) {
     if (!tracks.length) return
+    dropSoundtrack()
     const startTrack = tracks[Math.max(0, Math.min(start, tracks.length - 1))]
     context.value = opts.context
     radioSeed = ''
@@ -427,6 +430,12 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function onEnded() {
+    // la colonna sonora del riepilogo ricomincia dal suo punto più intenso
+    if (soundtrack.value) {
+      engine.seek(soundtrackFrom)
+      engine.play()
+      return
+    }
     if (sleepOnTrackEnd()) return
     if (repeat.value === 'one') {
       closeSession()
@@ -526,7 +535,146 @@ export const usePlayerStore = defineStore('player', () => {
     repeat.value = repeat.value === 'off' ? 'all' : repeat.value === 'all' ? 'one' : 'off'
   }
 
+  /* ------------------------------------------------ colonna sonora (riepilogo) */
+  /**
+   * Il riepilogo annuale suona il brano di ogni scheda, dal punto più intenso
+   * (circa a un terzo, dove di solito parte il ritornello), con dissolvenze.
+   * Non è un ascolto: niente statistiche né scrobbling. Uscendo si ritrova
+   * quello che si stava ascoltando, dallo stesso punto.
+   */
+  interface Saved {
+    queue: Track[]
+    index: number
+    original: Track[] | null
+    shuffle: boolean
+    context: PlayContext | null
+    position: number
+    wasPlaying: boolean
+  }
+  const soundtrack = shallowRef<Track | null>(null)
+  const soundtrackMuted = ref(false)
+  let saved: Saved | null = null
+  let soundtrackFrom = 0
+  let fadeTimers: ReturnType<typeof setTimeout>[] = []
+
+  function clearFades() {
+    for (const t of fadeTimers) clearTimeout(t)
+    fadeTimers = []
+  }
+  /** Rampa di volume in `ms` (solo motore nativo; quello simulato non ha volume). */
+  function ramp(from: number, to: number, ms: number, done?: () => void) {
+    clearFades()
+    if (!engine.setVolume) {
+      done?.()
+      return
+    }
+    const steps = Math.max(1, Math.round(ms / 60))
+    for (let i = 0; i <= steps; i++) {
+      fadeTimers.push(
+        setTimeout(() => {
+          engine.setVolume!(from + ((to - from) * i) / steps)
+          if (i === steps) done?.()
+        }, (ms * i) / steps),
+      )
+    }
+  }
+
+  /** Punto di partenza: il "cuore" del brano, lasciando almeno 40 s di musica. */
+  function highlightOf(t: Track): number {
+    const d = t.duration ?? 0
+    if (d < 70) return 0
+    return Math.round(Math.min(d * 0.34, d - 45))
+  }
+
+  function startSoundtrack(t: Track) {
+    if (soundtrack.value?.id === t.id) return
+    if (!saved) {
+      saved = {
+        queue: queue.value,
+        index: index.value,
+        original: originalQueue.value,
+        shuffle: shuffle.value,
+        context: context.value,
+        position: position.value,
+        wasPlaying: isPlaying.value || isLoading.value,
+      }
+      closeSession()
+    }
+    soundtrack.value = t
+    const go = () => {
+      session = null
+      queue.value = [t]
+      index.value = 0
+      originalQueue.value = null
+      context.value = playContext('single', 'Il tuo anno in musica', t.id)
+      soundtrackFrom = highlightOf(t)
+      position.value = soundtrackFrom
+      duration.value = t.duration ?? 0
+      engine.load(
+        streamUrl(t.id),
+        { id: t.id, title: t.title, artist: artistNames(t.artists, ''), album: t.album?.name, artwork: t.artwork, duration: t.duration },
+        true,
+      )
+      engine.setVolume?.(0)
+      if (soundtrackFrom) engine.seek(soundtrackFrom)
+      if (!soundtrackMuted.value) ramp(0, 1, 1400)
+    }
+    // il brano precedente sfuma prima di lasciare il posto al nuovo
+    if (engine.setVolume && !soundtrackMuted.value && (isPlaying.value || isLoading.value) && queue.value.length) ramp(1, 0, 320, go)
+    else go()
+  }
+
+  /** Ferma la colonna sonora e rimette la coda di prima, dallo stesso punto. */
+  function stopSoundtrack() {
+    if (!saved) return
+    const s = saved
+    saved = null
+    soundtrack.value = null
+    const restore = () => {
+      clearFades()
+      engine.setVolume?.(1)
+      queue.value = s.queue
+      index.value = s.index
+      originalQueue.value = s.original
+      shuffle.value = s.shuffle
+      context.value = s.context
+      if (!s.queue[s.index]) {
+        engine.stop()
+        position.value = 0
+        return
+      }
+      // si riprende da dove si era rimasti (in pausa se era in pausa)
+      startCurrent(s.wasPlaying)
+      if (s.position > 1) seek(s.position)
+    }
+    if (engine.setVolume && isPlaying.value && !soundtrackMuted.value) ramp(1, 0, 450, restore)
+    else restore()
+  }
+
+  /** Si sceglie altro da ascoltare durante il riepilogo: la coda di prima non torna. */
+  function dropSoundtrack() {
+    if (!saved && !soundtrack.value) return
+    saved = null
+    soundtrack.value = null
+    clearFades()
+    engine.setVolume?.(1)
+  }
+
+  /** Muto/voce della colonna sonora senza fermare il brano. */
+  function setSoundtrackMuted(muted: boolean) {
+    soundtrackMuted.value = muted
+    if (!soundtrack.value) return
+    if (engine.setVolume) ramp(muted ? 1 : 0, muted ? 0 : 1, 300)
+    else if (muted) engine.pause()
+    else engine.play()
+  }
+
   return {
+    soundtrack,
+    soundtrackMuted,
+    startSoundtrack,
+    stopSoundtrack,
+    setSoundtrackMuted,
     sleepAt,
     setSleep,
     lastfmUser,

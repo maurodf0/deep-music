@@ -134,7 +134,22 @@ export interface UpdateStatus {
   error?: string
 }
 
+export interface ImportResult {
+  source: 'spotify' | 'text'
+  kind: 'playlist' | 'album' | 'track' | 'list'
+  title: string
+  description?: string
+  artwork?: string
+  total: number
+  tracks: Track[]
+  missing: string[]
+}
+
 export const api = {
+  import: {
+    spotify: (url: string) => get<ImportResult>(`/api/import/spotify${qs({ url })}`, 240000),
+    text: (text: string, title?: string) => post<ImportResult>('/api/import/text', { text, title }, 240000),
+  },
   update: {
     check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),
     apply: () => post<{ ok: boolean; version?: string; error?: string }>('/api/update/apply', {}, 180000),

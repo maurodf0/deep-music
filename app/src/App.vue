@@ -11,6 +11,7 @@ import MiniPlayer from './components/MiniPlayer.vue'
 import NowPlaying from './components/NowPlaying.vue'
 import TabBar from './components/TabBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
+import ImportSheet from './components/ImportSheet.vue'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
@@ -71,6 +72,9 @@ async function openLink(raw: string) {
     } catch {
       ui.showToast('Non riesco ad aprire il brano')
     }
+  } else if (target.type === 'spotify') {
+    // playlist condivisa dall'app Spotify: si importa subito
+    ui.openImport(target.id)
   } else if (target.type === 'route') {
     router.push(`/${target.id}`)
   } else {
@@ -85,6 +89,7 @@ onNativeEvent('deepLink', (p) => typeof p === 'string' && openLink(p))
 onNativeEvent('deepBack', () => {
   if (update.open) return update.close()
   if (ui.shareTarget) return ui.closeShare()
+  if (ui.importOpen) return ui.closeImport()
   if (ui.sheetTrack) return ui.closeSheet()
   if (ui.nowPlayingOpen) return ui.closeNowPlaying()
   const history = router.options.history as { state?: { back?: unknown } }
@@ -204,6 +209,7 @@ onMounted(async () => {
 
     <TrackSheet />
     <ShareSheet />
+    <ImportSheet />
     <UpdateSheet />
     <Toast />
 

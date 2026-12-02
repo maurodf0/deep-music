@@ -8,6 +8,7 @@ import type { ArtistDetail } from '../../../shared/music'
 import { api } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import BarChart from '../components/BarChart.vue'
+import CoverWall from '../components/CoverWall.vue'
 import Icon from '../components/Icon.vue'
 import LargeHeader from '../components/LargeHeader.vue'
 import Segmented from '../components/Segmented.vue'
@@ -62,6 +63,12 @@ const countedMinutes = useCountUp(() => summary.value.minutes)
 const time = computed(() => duration(Math.round(countedMinutes.value)))
 const artists = computed(() => stats.topArtists(range.value, 25))
 const tracks = computed(() => stats.topTracks(range.value, 10))
+/** copertine dei brani dell'anno per l'invito al riepilogo */
+const recapCovers = computed(() => stats.topTracks('year', 24).map((r) => r.track.artwork).filter((a): a is string => !!a))
+const recapVeil = computed(() => {
+  const c = prefs.accent.colors[0]
+  return { backgroundImage: `linear-gradient(200deg, ${rgba(c, 0.25)} 0%, ${rgba('#08080c', 0.72)} 45%, ${rgba('#08080c', 0.96)} 100%)` }
+})
 const albums = computed(() => stats.topAlbums(range.value, 10))
 const genres = computed(() => stats.genreBreakdown(range.value))
 const hours = computed(() => stats.hourly(range.value))
@@ -155,13 +162,19 @@ function playTop() {
       <template v-else>
         <!-- riepilogo annuale -->
         <view v-if="prefs.recapAvailable" class="st-wrapped" @tap="router.push('/wrapped')">
-          
-          <view class="fill">
-            <text class="st-wrapped-k">RIEPILOGO {{ new Date().getFullYear() }}</text>
+          <CoverWall :covers="recapCovers" />
+          <view class="st-wrapped-veil" :style="recapVeil" />
+          <view class="st-wrapped-body">
+            <view class="row">
+              <view class="st-wrapped-dot" :style="{ backgroundColor: prefs.accent.colors[0] }" />
+              <text class="st-wrapped-k">DEEP REWIND · {{ new Date().getFullYear() }}</text>
+            </view>
             <text class="st-wrapped-t">Il tuo anno in musica</text>
-            <text class="st-wrapped-s">Artista, canzoni, generi e che ascoltatore sei</text>
+            <view class="row st-wrapped-foot">
+              <text class="fill st-wrapped-s">Dieci storie, con la colonna sonora dei tuoi brani</text>
+              <view class="st-wrapped-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="20" :color="prefs.onAccent" /></view>
+            </view>
           </view>
-          <view class="st-wrapped-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="18" :color="prefs.onAccent" /></view>
         </view>
 
         <!-- tempo di ascolto -->
@@ -714,49 +727,60 @@ function playTop() {
   color: var(--label-2);
 }
 .st-wrapped {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
+  height: 230px;
   margin: 16px 20px 16px 20px;
-  padding: 20px 20px 20px 20px;
-  border-radius: 28px;
+  border-radius: 32px;
   overflow: hidden;
-  background-color: var(--card);
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--card-line);
+  background-color: #0c0c10;
 }
-.st-wrapped-glow {
+.st-wrapped-veil {
   position: absolute;
-  right: -60px;
-  top: -80px;
-  width: 220px;
-  height: 220px;
-  background-image: radial-gradient(circle, var(--surface-3) 0%, var(--surface-1) 65%);
-  animation: wr-float 12s ease-in-out infinite;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.st-wrapped-body {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 20px 18px 22px;
+  justify-content: space-between;
+}
+.st-wrapped-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  margin-right: 8px;
 }
 .st-wrapped-k {
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 1.6px;
-  color: var(--label);
+  letter-spacing: 2.2px;
+  color: #ffffff;
 }
 .st-wrapped-t {
-  margin-top: 4px;
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--label);
+  font-size: 36px;
+  line-height: 38px;
+  color: #ffffff;
+  font-family: 'Deep Display';
+}
+.st-wrapped-foot {
+  align-items: flex-end;
 }
 .st-wrapped-s {
-  margin-top: 4px;
-  font-size: 13px;
-  color: var(--label);
+  margin-right: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 19px;
+  color: rgba(255, 255, 255, 0.8);
 }
 .st-wrapped-go {
-  width: 44px;
-  height: 44px;
-  border-radius: 22px;
-  background-color: var(--label);
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
   align-items: center;
   justify-content: center;
 }

@@ -71,6 +71,20 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <IconButton icon="plus" variant="tonal" @tap="newPlaylist" />
       </LargeHeader>
 
+      <!-- porta la tua musica da Spotify (o da un elenco) -->
+      <view class="row lib-import" @tap="ui.openImport()">
+        <view class="lib-import-badge">
+          <view class="lib-import-wave" />
+          <view class="lib-import-wave lib-import-wave--2" />
+          <view class="lib-import-wave lib-import-wave--3" />
+        </view>
+        <view class="fill lib-import-text">
+          <text class="lib-import-t">Porta qui le tue playlist</text>
+          <text class="lib-import-s">Incolla un link Spotify o un elenco di brani</text>
+        </view>
+        <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+      </view>
+
       <scroll-view class="h-scroll lib-filters" scroll-orientation="horizontal">
         <view class="h-scroll-inner">
           <view
@@ -166,6 +180,50 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 </template>
 
 <style>
+.lib-import {
+  margin: 6px 20px 4px 20px;
+  padding: 14px 14px 14px 14px;
+  border-radius: 24px;
+  background-color: var(--md-surface-container);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--md-outline-variant);
+}
+.lib-import-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 23px;
+  background-color: #1ed760;
+  align-items: center;
+  justify-content: center;
+}
+.lib-import-wave {
+  width: 26px;
+  height: 4px;
+  border-radius: 2px;
+  margin: 2px 0;
+  background-color: #08130b;
+  transform: rotate(-8deg);
+}
+.lib-import-wave--2 {
+  width: 21px;
+}
+.lib-import-wave--3 {
+  width: 15px;
+}
+.lib-import-text {
+  margin: 0 10px 0 14px;
+}
+.lib-import-t {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--label);
+}
+.lib-import-s {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--label-2);
+}
 .lib-filters {
   margin-top: 12px;
 }

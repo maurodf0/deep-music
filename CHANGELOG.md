@@ -4,6 +4,17 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.17.0 — 2026-12-02
+
+- Nuovo riepilogo dell'anno «Deep Rewind»: ogni scheda suona il brano che racconta, dal suo momento migliore, e si colora della sua copertina
+- Nuove schede: il primo brano dell'anno, il giorno in loop, gli artisti scoperti, il mese più intenso e l'ora in cui ascolti di più
+- Le schede scorrono da sole; tieni premuto per fermarle, tocca il disco in basso per togliere l'audio
+- Uscendo dal riepilogo riprende quello che stavi ascoltando, dallo stesso punto, e gli ascolti del riepilogo non contano nelle statistiche
+- Condividi il riepilogo come immagine in formato storia, salva le tue top 50 come playlist o copia la classifica
+- Importa le playlist da Spotify: incolla il link in Libreria, oppure da Spotify tocca Condividi → Deep Music
+- Importa anche da un elenco di testo («Artista - Titolo»), per portare playlist da qualsiasi servizio
+- Nuovo invito al riepilogo nelle Statistiche, con le copertine dei tuoi brani
+
 ## 0.16.2 — 2026-12-02
 
 - Le copertine di «Ascoltati di recente» e «Ascolta subito» hanno sempre il colore della loro copertina, non più a volte colorate e a volte grigie

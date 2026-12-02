@@ -57,6 +57,20 @@ export const useUiStore = defineStore('ui', () => {
     shareTarget.value = null
   }
 
+  /** foglio «Importa playlist» (Spotify o elenco); `importLink` lo avvia già compilato */
+  const importOpen = ref(false)
+  const importLink = ref('')
+  function openImport(link = '') {
+    sheetTrack.value = null
+    shareTarget.value = null
+    importLink.value = link
+    importOpen.value = true
+  }
+  function closeImport() {
+    importOpen.value = false
+    importLink.value = ''
+  }
+
   /** guida iniziale (primo avvio o da Aiuto) */
   const onboardingOpen = ref(false)
   function openOnboarding() {
@@ -155,6 +169,10 @@ export const useUiStore = defineStore('ui', () => {
     shareTarget,
     openShare,
     closeShare,
+    importOpen,
+    importLink,
+    openImport,
+    closeImport,
     clearTint,
     openNowPlaying,
     openNowPlayingFrom,

@@ -48,6 +48,8 @@ export interface AudioEngine {
    * player nativo prosegue con questi (e con la radio solo se `radio`).
    */
   setUpcoming?(tracks: unknown[], radio: boolean): void
+  /** volume del player (0–1): serve alle dissolvenze della colonna sonora del riepilogo */
+  setVolume?(v: number): void
 }
 
 export type EqPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'loud'
@@ -108,6 +110,9 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   }
   setUpcoming(tracks: unknown[], radio: boolean) {
     this.mod.setUpcoming?.(JSON.stringify(tracks), radio)
+  }
+  setVolume(v: number) {
+    this.mod.setVolume?.(Math.max(0, Math.min(1, v)))
   }
 }
 

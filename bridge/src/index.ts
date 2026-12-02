@@ -34,6 +34,7 @@ import * as lastfm from './lastfm.js'
 import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, checkUpdate, markBootHealthy } from './update.js'
+import { importSpotify, importText } from './import.js'
 
 type Node = any
 
@@ -420,6 +421,30 @@ app.get('/api/playlist/:id', async (c) => {
     }
   })
   return c.json(data)
+})
+
+/* ------------------------------------------------------------ importazione */
+
+/** Playlist, album o brano di Spotify da un link pubblico: brani abbinati su YouTube Music. */
+app.get('/api/import/spotify', async (c) => {
+  const url = c.req.query('url') ?? ''
+  if (!url) return c.json({ error: 'url mancante' }, 400)
+  try {
+    return c.json(await importSpotify(url))
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : 'Importazione non riuscita' }, 400)
+  }
+})
+
+/** Elenco di testo («Artista - Titolo» per riga). */
+app.post('/api/import/text', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { text?: string; title?: string }
+  if (!body.text?.trim()) return c.json({ error: 'elenco vuoto' }, 400)
+  try {
+    return c.json(await importText(body.text, body.title))
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : 'Importazione non riuscita' }, 400)
+  }
 })
 
 /** Numero tra "•" e "ascoltatori" nel sottotitolo del risultato artista ("36,2 Mln"). */

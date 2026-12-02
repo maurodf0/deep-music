@@ -9,6 +9,8 @@ export type LinkTarget =
   | { type: 'artist'; id: string }
   /** pagina interna: deepmusic://open/settings/appearance */
   | { type: 'route'; id: string }
+  /** playlist, album o brano di Spotify: si importa (id = link completo) */
+  | { type: 'spotify'; id: string }
 
 export function parseLink(raw: string): LinkTarget | null {
   const url = (raw ?? '').trim()
@@ -20,6 +22,10 @@ export function parseLink(raw: string): LinkTarget | null {
   // schema proprio: deepmusic://track/ID
   const own = url.match(/^deepmusic:\/\/(track|album|playlist|artist)\/([\w-]+)/i)
   if (own) return { type: own[1].toLowerCase() as LinkTarget['type'], id: own[2] }
+
+  if (/^(https?:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(embed\/)?(playlist|album|track)\/|spotify:(playlist|album|track):)/i.test(url)) {
+    return { type: 'spotify', id: url }
+  }
 
   const short = url.match(/^https?:\/\/youtu\.be\/([\w-]{11})/i)
   if (short) return { type: 'track', id: short[1] }

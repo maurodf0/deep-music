@@ -1,0 +1,422 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue-lynx'
+import { useRouter } from 'vue-router'
+
+import { api, type ImportResult } from '../api/client'
+import { safeAreaBottom } from '../config'
+import { useLibraryStore } from '../stores/library'
+import { playContext, usePlayerStore } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { useUiStore } from '../stores/ui'
+import { artistNames } from '../utils/format'
+import { ink } from '../utils/tokens'
+import Artwork from './Artwork.vue'
+import Icon from './Icon.vue'
+
+/**
+ * Importa una playlist da Spotify (link pubblico, anche da «Condividi → Deep»)
+ * oppure da un elenco di testo. Il motore cerca ogni brano su YouTube Music;
+ * qui si vede l'anteprima e si salva come playlist della Libreria.
+ */
+const ui = useUiStore()
+const prefs = usePrefsStore()
+const library = useLibraryStore()
+const player = usePlayerStore()
+const router = useRouter()
+const bottom = safeAreaBottom()
+
+type Mode = 'spotify' | 'text'
+const mode = ref<Mode>('spotify')
+const link = ref('')
+const listText = ref('')
+const busy = ref(false)
+const error = ref('')
+const result = ref<ImportResult | null>(null)
+/** messaggi che scorrono mentre il motore lavora (le playlist lunghe richiedono un po') */
+const STEPS = ['Leggo la playlist…', 'Cerco i brani su YouTube Music…', 'Confronto titoli e durate…', 'Quasi fatto…']
+const step = ref(0)
+let stepTimer: ReturnType<typeof setInterval> | null = null
+
+watch(
+  () => ui.importOpen,
+  (open) => {
+    if (!open) return
+    result.value = null
+    error.value = ''
+    if (ui.importLink) {
+      mode.value = 'spotify'
+      link.value = ui.importLink
+      run()
+    }
+  },
+)
+
+const canRun = computed(() => !busy.value && (mode.value === 'spotify' ? /spotify/i.test(link.value) : listText.value.trim().length > 2))
+
+async function run() {
+  if (busy.value) return
+  busy.value = true
+  error.value = ''
+  result.value = null
+  step.value = 0
+  stepTimer = setInterval(() => (step.value = Math.min(STEPS.length - 1, step.value + 1)), 3500)
+  try {
+    result.value = mode.value === 'spotify' ? await api.import.spotify(link.value.trim()) : await api.import.text(listText.value)
+    if (!result.value.tracks.length) error.value = 'Nessun brano trovato su YouTube Music'
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Importazione non riuscita'
+  } finally {
+    busy.value = false
+    if (stepTimer) clearInterval(stepTimer)
+  }
+}
+
+function save() {
+  const r = result.value
+  if (!r?.tracks.length) return
+  const pl = library.createPlaylist(r.title)
+  pl.tracks = r.tracks
+  pl.description = r.source === 'spotify' ? `Importata da Spotify · ${r.tracks.length} di ${r.total} brani` : `Importata da un elenco · ${r.tracks.length} brani`
+  ui.closeImport()
+  ui.showToast(`«${pl.name}» è in Libreria`)
+  router.push(`/local/${pl.id}`)
+}
+
+function play() {
+  const r = result.value
+  if (!r?.tracks.length) return
+  player.playQueue(r.tracks, 0, { context: playContext('playlist', r.title), shuffle: false })
+  ui.closeImport()
+}
+</script>
+
+<template>
+  <Transition name="fade">
+    <view v-if="ui.importOpen" class="imp-root">
+      <view class="imp-backdrop anim-fade" @tap="!busy && ui.closeImport()" />
+      <view class="imp-sheet anim-sheet" :style="{ paddingBottom: `${bottom + 16}px` }">
+        <view class="imp-grabber" />
+        <view class="row imp-head">
+          <view class="imp-logo"><Icon name="addList" :size="20" :color="prefs.onAccent" /></view>
+          <view class="fill">
+            <text class="imp-title">Importa playlist</text>
+            <text class="imp-sub">Da Spotify o da qualsiasi elenco di brani</text>
+          </view>
+        </view>
+
+        <!-- scelta della sorgente -->
+        <view v-if="!result" class="row imp-tabs">
+          <view class="imp-tab" :style="mode === 'spotify' ? { backgroundColor: '#1ed760' } : undefined" @tap="mode = 'spotify'">
+            <text class="imp-tab-t" :style="mode === 'spotify' ? { color: '#08130b' } : undefined">Link Spotify</text>
+          </view>
+          <view class="imp-tab" :style="mode === 'text' ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="mode = 'text'">
+            <text class="imp-tab-t" :style="mode === 'text' ? { color: prefs.onAccent } : undefined">Elenco di testo</text>
+          </view>
+        </view>
+
+        <view v-if="!result" class="imp-form">
+          <template v-if="mode === 'spotify'">
+            <input
+              class="imp-input"
+              :value="link"
+              placeholder="https://open.spotify.com/playlist/…"
+              confirm-type="go"
+              @input="(e: any) => (link = e.detail.value)"
+              @confirm="canRun && run()"
+            />
+            <text class="imp-help">Playlist, album o brano pubblico. Dall'app Spotify: Condividi → Copia link, oppure Condividi → Deep Music.</text>
+          </template>
+          <template v-else>
+            <textarea
+              class="imp-input imp-area"
+              :value="listText"
+              placeholder="Un brano per riga, es.&#10;Måneskin - Beggin&#10;The Weeknd - Blinding Lights"
+              :maxlength="20000"
+              @input="(e: any) => (listText = e.detail.value)"
+            />
+            <text class="imp-help">Funziona con elenchi copiati da Apple Music, Tidal, siti, appunti: «Artista - Titolo» o «Titolo by Artista».</text>
+          </template>
+
+          <view v-if="busy" class="row imp-busy">
+            <view class="imp-spinner" :style="{ borderTopColor: prefs.accent.colors[0] }" />
+            <text class="imp-busy-t">{{ STEPS[step] }}</text>
+          </view>
+          <text v-else-if="error" class="imp-error">{{ error }}</text>
+
+          <view class="imp-go" :class="{ 'imp-go--off': !canRun }" :style="{ backgroundColor: prefs.accent.colors[0] }" @tap="canRun && run()">
+            <text class="imp-go-t" :style="{ color: prefs.onAccent }">{{ busy ? 'Importazione…' : 'Importa' }}</text>
+          </view>
+        </view>
+
+        <!-- anteprima -->
+        <view v-if="result" class="imp-result anim-rise">
+          <view class="row imp-res-head">
+            <Artwork :src="result.artwork ?? result.tracks[0]?.artwork" :size="84" :seed="result.title" :radius="14" shadow />
+            <view class="fill imp-res-text">
+              <text class="imp-res-k">{{ result.source === 'spotify' ? 'DA SPOTIFY' : 'DA ELENCO' }}</text>
+              <text class="imp-res-t" text-maxline="2">{{ result.title }}</text>
+              <text class="imp-res-s">{{ result.tracks.length }} di {{ result.total }} brani trovati</text>
+            </view>
+          </view>
+          <view class="imp-meter">
+            <view class="imp-meter-fill" :style="{ width: `${Math.round((result.tracks.length / Math.max(1, result.total)) * 100)}%`, backgroundColor: prefs.accent.colors[0] }" />
+          </view>
+          <scroll-view class="imp-list" scroll-orientation="vertical">
+            <view v-for="(t, k) in result.tracks.slice(0, 60)" :key="t.id" class="row imp-row">
+              <text class="imp-row-n">{{ k + 1 }}</text>
+              <Artwork :src="t.artwork" :size="40" :seed="t.id" :radius="6" />
+              <view class="fill imp-row-text">
+                <text class="imp-row-t" text-maxline="1">{{ t.title }}</text>
+                <text class="imp-row-s" text-maxline="1">{{ artistNames(t.artists, '') }}</text>
+              </view>
+            </view>
+            <view v-if="result.missing.length" class="imp-missing">
+              <text class="imp-missing-k">NON TROVATI ({{ result.missing.length }})</text>
+              <text v-for="m in result.missing.slice(0, 20)" :key="m" class="imp-missing-t" text-maxline="1">{{ m }}</text>
+            </view>
+          </scroll-view>
+          <view class="row imp-actions">
+            <view class="imp-go imp-go--half" :style="{ backgroundColor: prefs.accent.colors[0] }" @tap="save">
+              <Icon name="plus" :size="18" :color="prefs.onAccent" />
+              <text class="imp-go-t imp-go-t--icon" :style="{ color: prefs.onAccent }">Salva in Libreria</text>
+            </view>
+            <view class="imp-round" @tap="play"><Icon name="play" :size="20" :color="ink.primary" /></view>
+            <view class="imp-round" @tap="result = null"><Icon name="close" :size="20" :color="ink.primary" /></view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </Transition>
+</template>
+
+<style>
+@keyframes imp-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.imp-root {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 86;
+  justify-content: flex-end;
+}
+.imp-backdrop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.62);
+}
+.imp-sheet {
+  padding: 8px 20px 0 20px;
+  border-top-left-radius: 28px;
+  border-top-right-radius: 28px;
+  background-color: var(--md-surface-container-high);
+}
+.imp-grabber {
+  width: 38px;
+  height: 5px;
+  border-radius: 3px;
+  background-color: var(--label-4);
+  margin-bottom: 14px;
+  align-self: center;
+}
+.imp-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  margin-right: 14px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--accent);
+}
+.imp-title {
+  font-size: 22px;
+  color: var(--label);
+  font-family: 'Deep Display';
+}
+.imp-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--label-2);
+}
+.imp-tabs {
+  margin-top: 18px;
+  padding: 4px;
+  border-radius: 22px;
+  background-color: var(--md-surface-container-highest);
+}
+.imp-tab {
+  flex: 1;
+  height: 38px;
+  border-radius: 19px;
+  align-items: center;
+  justify-content: center;
+}
+.imp-tab-t {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--label-2);
+}
+.imp-form {
+  margin-top: 14px;
+}
+.imp-input {
+  height: 52px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  color: var(--label);
+  background-color: var(--md-surface-container-highest);
+}
+.imp-area {
+  height: 150px;
+  padding: 14px 16px;
+}
+.imp-help {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label-3);
+}
+.imp-busy {
+  margin-top: 16px;
+}
+.imp-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  border-width: 2.5px;
+  border-style: solid;
+  border-color: var(--label-4);
+  animation: imp-spin 0.8s linear infinite;
+}
+.imp-busy-t {
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--label-2);
+}
+.imp-error {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--danger);
+}
+.imp-go {
+  margin-top: 18px;
+  height: 52px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.imp-go--off {
+  opacity: 0.4;
+}
+.imp-go--half {
+  flex: 1;
+  margin-top: 0;
+}
+.imp-go-t {
+  font-size: 16px;
+  font-weight: 800;
+}
+.imp-go-t--icon {
+  margin-left: 8px;
+}
+.imp-result {
+  margin-top: 18px;
+}
+.imp-res-text {
+  margin-left: 16px;
+  min-width: 0;
+}
+.imp-res-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: var(--label-3);
+}
+.imp-res-t {
+  margin-top: 2px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--label);
+}
+.imp-res-s {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--label-2);
+}
+.imp-meter {
+  margin-top: 14px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: var(--label-4);
+}
+.imp-meter-fill {
+  height: 6px;
+  border-radius: 3px;
+}
+.imp-list {
+  margin-top: 12px;
+  height: 300px;
+}
+.imp-row {
+  height: 52px;
+}
+.imp-row-n {
+  width: 28px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--label-3);
+}
+.imp-row-text {
+  margin-left: 12px;
+  min-width: 0;
+}
+.imp-row-t {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--label);
+}
+.imp-row-s {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.imp-missing {
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+.imp-missing-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  color: var(--label-3);
+  margin-bottom: 4px;
+}
+.imp-missing-t {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--label-3);
+}
+.imp-actions {
+  margin-top: 14px;
+}
+.imp-round {
+  width: 52px;
+  height: 52px;
+  border-radius: 26px;
+  margin-left: 10px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-surface-container-highest);
+}
+</style>
