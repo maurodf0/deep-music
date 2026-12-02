@@ -117,7 +117,10 @@ function play() {
         <!-- scelta della sorgente -->
         <view v-if="!result" class="row imp-tabs">
           <view class="imp-tab" :style="mode === 'spotify' ? { backgroundColor: '#1ed760' } : undefined" @tap="mode = 'spotify'">
-            <text class="imp-tab-t" :style="mode === 'spotify' ? { color: '#08130b' } : undefined">Link Spotify</text>
+            <view class="row imp-tab-in">
+              <Icon name="spotify" :size="16" :color="mode === 'spotify' ? '#08130b' : '#1ed760'" />
+              <text class="imp-tab-t imp-tab-tl" :style="mode === 'spotify' ? { color: '#08130b' } : undefined">Link Spotify</text>
+            </view>
           </view>
           <view class="imp-tab" :style="mode === 'text' ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="mode = 'text'">
             <text class="imp-tab-t" :style="mode === 'text' ? { color: prefs.onAccent } : undefined">Elenco di testo</text>
@@ -218,9 +221,9 @@ function play() {
   background-color: var(--accent);
 }
 .imp-title {
-  font-size: 22px;
+  font-size: 20px;
+  font-weight: 800;
   color: var(--label);
-  font-family: 'Deep Display';
 }
 .imp-sub {
   margin-top: 2px;
@@ -239,6 +242,12 @@ function play() {
   border-radius: 19px;
   align-items: center;
   justify-content: center;
+}
+.imp-tab-in {
+  align-items: center;
+}
+.imp-tab-tl {
+  margin-left: 7px;
 }
 .imp-tab-t {
   font-size: 14px;

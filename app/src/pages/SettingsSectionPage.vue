@@ -515,9 +515,16 @@ const SERVICES = [
             <view class="row set-row" @tap="updates.status?.available ? (updates.open = true) : checkUpdates()">
               <view class="fill">
                 <text class="set-row-title">{{ updates.status?.available ? `Aggiorna alla ${updates.status.version}` : 'Cerca aggiornamenti' }}</text>
-                <text class="set-row-sub">{{ updates.phase === 'checking' ? 'Controllo in corso…' : 'Le novità arrivano direttamente nell\'app, senza reinstallare' }}</text>
+                <text class="set-row-sub">{{ updates.phase === 'checking' ? 'Controllo in corso…' : 'Le novità si installano dall\'app: niente APK da scaricare a mano' }}</text>
               </view>
               <Icon name="download" :size="18" :color="updates.status?.available ? prefs.accent.colors[0] : ink.tertiary" />
+            </view>
+            <view class="row set-row hairline-top" @tap="prefs.state.autoUpdate = !prefs.state.autoUpdate">
+              <view class="fill">
+                <text class="set-row-title">Aggiornamenti automatici</text>
+                <text class="set-row-sub">Scarica e installa le nuove versioni da sola, anche quando cambia l'app intera, senza interrompere la musica</text>
+              </view>
+              <M3Switch :on="prefs.state.autoUpdate" />
             </view>
           </view>
           <text class="set-label">Servizi usati</text>

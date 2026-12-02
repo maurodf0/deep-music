@@ -33,7 +33,7 @@ import { syncedLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
 import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
 import { getYT, resetYT } from './yt.js'
-import { applyUpdate, checkUpdate, markBootHealthy } from './update.js'
+import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
 
 type Node = any
@@ -805,6 +805,14 @@ app.post('/api/lastfm/scrobble', async (c) => {
 
 /** Nuova versione su GitHub? (Android: interfaccia e motore senza APK, vedi update.ts) */
 app.get('/api/update', async (c) => c.json(await checkUpdate(c.req.query('force') === '1')))
+app.post('/api/update/apk', async (c) => {
+  try {
+    return c.json(await downloadApk())
+  } catch (e) {
+    return c.json({ ok: false, error: e instanceof Error ? e.message : 'download non riuscito' })
+  }
+})
+app.get('/api/update/apk/progress', (c) => c.json(apkProgress))
 app.post('/api/update/apply', async (c) => {
   try {
     return c.json(await applyUpdate())

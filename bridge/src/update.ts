@@ -16,7 +16,7 @@
  * propone di scaricare l'APK.
  */
 import { createHash, createPublicKey, verify } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const REPO = process.env.DEEP_REPO ?? 'maurodf0/deep-music'
@@ -45,6 +45,8 @@ export interface Manifest {
   history?: { version: string; date: string; notes: string[] }[]
   files: { ui: FileRef; engine: FileRef }
   apk?: string
+  /** APK con hash e dimensione (dalla 0.17): si installa dall'app */
+  apkFile?: FileRef
 }
 interface Envelope {
   payload: string
@@ -123,7 +125,7 @@ export async function checkUpdate(force = false): Promise<UpdateStatus> {
       kind: m.native > NATIVE ? 'apk' : 'ota',
       apk: m.apk,
       releases,
-      size: m.files.ui.size + m.files.engine.size,
+      size: m.native > NATIVE ? m.apkFile?.size : m.files.ui.size + m.files.engine.size,
     }
   } catch (err) {
     return { enabled: true, current: VERSION, available: false, error: String((err as Error)?.message ?? err) }
@@ -164,7 +166,7 @@ export function applyUpdate() {
     writeFileSync(path.join(OTA_DIR, 'current'), m.version)
     // tiene solo la versione nuova e quella in uso (per tornare indietro)
     for (const entry of readdirSync(OTA_DIR)) {
-      if (entry === m.version || entry === VERSION || entry === 'current' || entry === 'ui.path') continue
+      if (entry === m.version || entry === VERSION || entry === 'current' || entry === 'ui.path' || entry === 'apk') continue
       rmSync(path.join(OTA_DIR, entry), { recursive: true, force: true })
     }
     return { ok: true as const, version: m.version }
@@ -172,6 +174,63 @@ export function applyUpdate() {
     applying = null
   })
   return applying
+}
+
+/* ------------------------------------------------------------------ APK */
+
+/** avanzamento del download dell'APK (byte), per la barra nell'app */
+export const apkProgress = { done: 0, total: 0 }
+let downloadingApk: Promise<{ ok: true; version: string; path: string }> | null = null
+
+/**
+ * Scarica l'APK della versione nuova e ne controlla lo SHA-256 firmato nel
+ * manifesto; l'app lo installa poi con il PackageInstaller (modulo nativo
+ * DeepUpdate). Android verifica a sua volta che sia firmato con la stessa
+ * chiave dell'app installata.
+ */
+export function downloadApk() {
+  downloadingApk ??= (async () => {
+    if (!updatesEnabled) throw new Error('aggiornamenti non disponibili')
+    const { manifest: m } = await latest(true)
+    if (compareVersions(m.version, VERSION) <= 0) throw new Error('nessun aggiornamento')
+    if (!/^\d+\.\d+\.\d+$/.test(m.version)) throw new Error('versione non valida')
+    const url = m.apkFile?.url ?? m.apk
+    if (!url) throw new Error('APK non disponibile')
+    const dir = path.join(OTA_DIR, 'apk')
+    mkdirSync(dir, { recursive: true })
+    const dest = path.join(dir, `Deep-Music-${m.version}.apk`)
+    // già scaricato e integro: si riusa
+    if (existsSync(dest) && m.apkFile && sha256(readFileSync(dest)) === m.apkFile.sha256) return { ok: true as const, version: m.version, path: dest }
+    for (const f of readdirSync(dir)) rmSync(path.join(dir, f), { force: true })
+
+    apkProgress.done = 0
+    apkProgress.total = m.apkFile?.size ?? 0
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 10 * 60_000)
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, redirect: 'follow', headers: { 'User-Agent': 'Deep-Music-Updater' } })
+      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status} per l'APK`)
+      if (!apkProgress.total) apkProgress.total = Number(res.headers.get('content-length') ?? 0)
+      const chunks: Buffer[] = []
+      const reader = res.body.getReader()
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        chunks.push(Buffer.from(value))
+        apkProgress.done += value.byteLength
+      }
+      const data = Buffer.concat(chunks)
+      if (m.apkFile && sha256(data) !== m.apkFile.sha256) throw new Error('APK alterato o incompleto')
+      writeFileSync(`${dest}.tmp`, data)
+      renameSync(`${dest}.tmp`, dest)
+    } finally {
+      clearTimeout(timer)
+    }
+    return { ok: true as const, version: m.version, path: dest }
+  })().finally(() => {
+    downloadingApk = null
+  })
+  return downloadingApk
 }
 
 /**

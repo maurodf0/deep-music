@@ -7,7 +7,7 @@
 // nativo vengono da version.json, le novità da CHANGELOG.md. La chiave privata
 // ed25519 (PEM) si passa in OTA_SIGNING_KEY oppure OTA_SIGNING_KEY_FILE.
 import { createHash, createPrivateKey, createPublicKey, sign, verify } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 const dir = process.argv[2]
@@ -49,6 +49,8 @@ const manifest = {
   history: releases.filter((r) => r.version !== version).slice(0, 12),
   files: { ui: ref('main.lynx.bundle'), engine: ref('bridge.mjs') },
   apk: `${base}/Deep-Music-${version}.apk`,
+  // hash dell'APK: l'app lo scarica e lo installa da sola, solo se coincide
+  ...(existsSync(path.join(dir, `Deep-Music-${version}.apk`)) ? { apkFile: ref(`Deep-Music-${version}.apk`) } : {}),
 }
 
 const pem = process.env.OTA_SIGNING_KEY || readFileSync(process.env.OTA_SIGNING_KEY_FILE ?? '', 'utf8')

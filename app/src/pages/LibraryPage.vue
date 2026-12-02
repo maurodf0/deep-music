@@ -74,9 +74,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
       <!-- porta la tua musica da Spotify (o da un elenco) -->
       <view class="row lib-import" @tap="ui.openImport()">
         <view class="lib-import-badge">
-          <view class="lib-import-wave" />
-          <view class="lib-import-wave lib-import-wave--2" />
-          <view class="lib-import-wave lib-import-wave--3" />
+          <Icon name="spotify" :size="30" color="#1ED760" />
         </view>
         <view class="fill lib-import-text">
           <text class="lib-import-t">Porta qui le tue playlist</text>
@@ -193,23 +191,9 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   width: 46px;
   height: 46px;
   border-radius: 23px;
-  background-color: #1ed760;
+  background-color: #000000;
   align-items: center;
   justify-content: center;
-}
-.lib-import-wave {
-  width: 26px;
-  height: 4px;
-  border-radius: 2px;
-  margin: 2px 0;
-  background-color: #08130b;
-  transform: rotate(-8deg);
-}
-.lib-import-wave--2 {
-  width: 21px;
-}
-.lib-import-wave--3 {
-  width: 15px;
 }
 .lib-import-text {
   margin: 0 10px 0 14px;

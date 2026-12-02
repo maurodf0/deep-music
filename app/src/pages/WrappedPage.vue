@@ -808,10 +808,10 @@ function playTop() {
 }
 .wr-title {
   margin-top: 24px;
-  font-size: 34px;
-  line-height: 38px;
+  font-size: 28px;
+  line-height: 33px;
+  font-weight: 800;
   color: #ffffff;
-  font-family: 'Deep Display';
 }
 .wr-name {
   margin-top: 20px;
@@ -890,8 +890,8 @@ function playTop() {
 }
 .wr-rank-n {
   width: 28px;
-  font-size: 20px;
-  font-family: 'Deep Display';
+  font-size: 17px;
+  font-weight: 800;
 }
 .wr-rank-t {
   flex: 1;
@@ -915,16 +915,16 @@ function playTop() {
   min-width: 0;
 }
 .wr-crown-n {
-  font-size: 44px;
-  line-height: 46px;
-  font-family: 'Deep Display';
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: 800;
 }
 .wr-crown-t {
   margin-top: 4px;
-  font-size: 24px;
-  line-height: 28px;
+  font-size: 21px;
+  line-height: 26px;
+  font-weight: 800;
   color: #ffffff;
-  font-family: 'Deep Display';
 }
 .wr-crown-s {
   margin-top: 4px;
@@ -1069,8 +1069,8 @@ function playTop() {
   color: #ffffff;
 }
 .wr-card-year {
-  font-size: 26px;
-  font-family: 'Deep Display';
+  font-size: 20px;
+  font-weight: 800;
 }
 .wr-card-hero {
   margin-top: 18px;
@@ -1081,10 +1081,10 @@ function playTop() {
 }
 .wr-card-artist {
   margin-top: 4px;
-  font-size: 28px;
-  line-height: 31px;
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 800;
   color: #ffffff;
-  font-family: 'Deep Display';
 }
 .wr-card-k {
   font-size: 10px;

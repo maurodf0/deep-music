@@ -762,10 +762,10 @@ function playTop() {
   color: #ffffff;
 }
 .st-wrapped-t {
-  font-size: 36px;
-  line-height: 38px;
+  font-size: 24px;
+  line-height: 29px;
+  font-weight: 800;
   color: #ffffff;
-  font-family: 'Deep Display';
 }
 .st-wrapped-foot {
   align-items: flex-end;

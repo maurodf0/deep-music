@@ -59,6 +59,14 @@ declare global {
           /** riapre l'app da capo (dopo un aggiornamento) */
           restartApp?(): void
         }
+        /** Aggiornamenti dell'APK dall'app (PackageInstaller) */
+        DeepUpdate?: {
+          /** callback(json { canInstall, silent }) */
+          status(callback: (json: string) => void): void
+          /** impostazione «Installa app sconosciute» per Deep */
+          allowInstalls(): void
+          install(path: string): void
+        }
         /** Login Google (pagina ufficiale) → cookie di music.youtube.com */
         DeepAuth?: {
           login(callback: (cookie: string) => void): void

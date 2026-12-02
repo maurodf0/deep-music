@@ -53,6 +53,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // la notifica «Deep è aggiornata» non serve più: l'app è aperta
+        runCatching { getSystemService(android.app.NotificationManager::class.java).cancel(com.deep.music.update.ApkInstaller.NOTIFY_ID) }
         pendingLink = linkFrom(intent)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
@@ -144,6 +146,12 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+    }
+
+    /** di ritorno da Impostazioni (es. permesso di installare gli aggiornamenti) */
+    override fun onResume() {
+        super.onResume()
+        JsEvents.send("deepResume", "{}")
     }
 
     override fun onDestroy() {

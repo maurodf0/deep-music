@@ -84,6 +84,8 @@ interface PrefsState {
   onboarded: boolean
   /** riepilogo annuale visibile anche fuori da dicembre (anteprima) */
   recapPreview: boolean
+  /** aggiornamenti scaricati e installati da soli (anche l'APK), senza chiedere */
+  autoUpdate: boolean
   /** versione delle preferenze: serve a migrare i predefiniti nuovi */
   v: number
 }
@@ -117,6 +119,7 @@ const DEFAULTS: PrefsState = {
   wavyProgress: true,
   onboarded: false,
   recapPreview: false,
+  autoUpdate: true,
   v: 4,
 }
 

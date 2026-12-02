@@ -5,6 +5,7 @@ import com.deep.music.modules.DeepAudioModule
 import com.deep.music.modules.DeepAuthModule
 import com.deep.music.modules.DeepCastModule
 import com.deep.music.modules.DeepShareModule
+import com.deep.music.modules.DeepUpdateModule
 import com.deep.music.node.NodeRuntime
 import com.facebook.drawee.backends.pipeline.Fresco
 import com.facebook.imagepipeline.core.ImagePipelineConfig
@@ -34,6 +35,7 @@ class DeepApp : Application() {
         LynxEnv.inst().registerModule("DeepShare", DeepShareModule::class.java)
         LynxEnv.inst().registerModule("DeepAuth", DeepAuthModule::class.java)
         LynxEnv.inst().registerModule("DeepCast", DeepCastModule::class.java)
+        LynxEnv.inst().registerModule("DeepUpdate", DeepUpdateModule::class.java)
         registerFonts()
     }
 

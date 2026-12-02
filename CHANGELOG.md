@@ -17,6 +17,10 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Tutti i pannelli salgono dal basso e si trascinano con il dito: per chiuderli si tirano giù (o si usa il tasto indietro), non si chiudono più toccando fuori
 - Animazioni più morbide in tutta l'app: pagine, pannelli, schede e pulsanti
 - Nuova icona: il «biscotto» di Material 3 nel colore del tuo tema, con un'onda sonora bilanciata al centro; anche lo splash e il logo si sono aggiornati
+- Mai più APK da scaricare a mano: anche quando cambia l'app intera, Deep scarica l'aggiornamento, ne controlla la firma e lo installa da sola, poi si riapre
+- Aggiornamenti automatici (attivi di serie, in Impostazioni → Informazioni): all'apertura si aggiorna da sola, aspettando che la musica sia ferma
+- La prima volta Android chiede di consentire a Deep di installare app; da Android 12 in poi gli aggiornamenti successivi non chiedono più conferma
+- Logo Spotify originale nell'importazione delle playlist
 
 ## 0.16.2 — 2026-12-02
 

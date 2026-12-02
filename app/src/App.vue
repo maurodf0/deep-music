@@ -179,7 +179,7 @@ onMounted(async () => {
   const link = initialLink()
   if (link) openLink(link)
   // nuova versione pubblicata? (solo app Android: il motore risponde enabled=false altrove)
-  setTimeout(() => update.check(), link ? 8000 : 2500)
+  setTimeout(() => update.checkOnLaunch(), link ? 8000 : 2500)
 })
 </script>
 

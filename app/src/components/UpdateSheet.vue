@@ -8,6 +8,7 @@ import { ink } from '../utils/tokens'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import { blockSheetDrag } from '../composables/sheetDrag'
+import { canSelfInstall } from '../services/native'
 
 /** Foglio «Nuova versione»: novità (changelog) e pulsante Aggiorna. */
 const update = useUpdateStore()
@@ -15,7 +16,7 @@ const prefs = usePrefsStore()
 const bottom = safeAreaBottom()
 
 const s = computed(() => update.status)
-const busy = computed(() => update.phase === 'downloading' || update.phase === 'restarting')
+const busy = computed(() => update.phase === 'downloading' || update.phase === 'restarting' || update.phase === 'installing')
 const apk = computed(() => s.value?.kind === 'apk')
 
 function mb(bytes?: number) {
@@ -28,17 +29,30 @@ function day(iso?: string) {
   return d && m ? `${d} ${months[m - 1]} ${y}` : iso
 }
 
+const pct = computed(() => Math.round(update.progress * 100))
 const label = computed(() => {
-  if (update.phase === 'downloading') return 'Download in corso…'
+  if (update.phase === 'downloading') return apk.value && pct.value ? `Download ${pct.value}%` : 'Download in corso…'
+  if (update.phase === 'installing') return 'Installazione…'
   if (update.phase === 'restarting') return 'Riavvio…'
+  if (update.phase === 'permission') return 'Consenti gli aggiornamenti'
   if (update.phase === 'error') return 'Riprova'
-  return apk.value ? 'Scarica la nuova app' : 'Aggiorna ora'
+  return 'Aggiorna ora'
 })
 const hint = computed(() => {
   if (update.phase === 'error') return update.error
-  if (apk.value) return 'Questa versione cambia anche la parte nativa: si scarica l\'APK da installare sopra quella attuale. I tuoi dati restano.'
+  if (update.phase === 'permission')
+    return 'Solo la prima volta: attiva «Consenti da questa fonte» per Deep, poi torna qui. Da lì in poi gli aggiornamenti si installano dall\'app.'
+  if (update.phase === 'installing') return 'Se Android chiede conferma tocca «Aggiorna»: l\'app si riapre da sola.'
+  if (apk.value && !canSelfInstall())
+    return 'Ultima volta a mano: installa questo APK sopra quello attuale. Dalla prossima versione Deep si aggiorna da sola.'
+  if (apk.value) return `${mb(s.value?.size)} · si installa dall'app e si riapre da sola, i tuoi dati restano`
   return `${mb(s.value?.size)} · l'app si riavvia da sola, la libreria e le preferenze restano`
 })
+function tap() {
+  if (busy.value) return
+  if (update.phase === 'permission') update.grant()
+  else update.apply()
+}
 </script>
 
 <template>
@@ -70,11 +84,14 @@ const hint = computed(() => {
           </view>
         </scroll-view>
 
+        <view v-if="update.phase === 'downloading' && apk" class="upd-bar">
+          <view class="upd-bar-fill" :style="{ width: `${pct}%`, backgroundColor: prefs.accent.colors[0] }" />
+        </view>
         <view
           class="upd-cta"
           :class="{ 'upd-cta--busy': busy }"
           :style="{ backgroundColor: prefs.accent.colors[0] }"
-          @tap="!busy && update.apply()"
+          @tap="tap"
         >
           <text class="upd-cta-t" :style="{ color: prefs.onAccent }">{{ label }}</text>
         </view>
@@ -87,6 +104,19 @@ const hint = computed(() => {
 </template>
 
 <style>
+.upd-bar {
+  align-self: stretch;
+  height: 4px;
+  border-radius: 2px;
+  margin-top: 14px;
+  background-color: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.upd-bar-fill {
+  height: 4px;
+  border-radius: 2px;
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .upd-sheet {
   padding-left: 20px;
   padding-right: 20px;

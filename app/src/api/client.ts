@@ -153,6 +153,8 @@ export const api = {
   update: {
     check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),
     apply: () => post<{ ok: boolean; version?: string; error?: string }>('/api/update/apply', {}, 180000),
+    apk: () => post<{ ok: boolean; version?: string; path?: string; error?: string }>('/api/update/apk', {}, 11 * 60_000),
+    apkProgress: () => get<{ done: number; total: number }>('/api/update/apk/progress', 5000),
   },
   health: () => get<{ ok: boolean }>('/health', 4000),
   home: () => get<HomeFeed>('/api/home', 30000),
