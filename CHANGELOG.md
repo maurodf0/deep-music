@@ -11,6 +11,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - I messaggi della sessione sono cifrati: senza il codice nessuno può leggerli o entrare
 - Testi da più fonti: oltre a LRCLIB ora anche Musixmatch e NetEase, più YouTube Music come riserva; se un testo è sbagliato o fuori tempo scegli un'altra fonte dal pulsante sopra il testo
 - Card animata: condividi un brano come video per le storie, con la copertina che respira, il disco che gira, l'onda sonora e il pezzo migliore della canzone come audio (anche per album, playlist e artisti, senza audio)
+- Player più pulito: i comandi e la barra in basso non hanno più la capsula di sfondo, restano solo i pulsanti (la capsula si riattiva da Aspetto → Comandi in capsula)
 - Aprendo il player a tutto schermo la copertina non dà più quel piccolo scatto all'arrivo: barra in alto e titolo compaiono morbidi
 
 ## 0.17.0 — 2026-12-02

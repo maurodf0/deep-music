@@ -126,7 +126,8 @@ function pressClass(k: GroupKey) {
 }
 
 /** floating toolbar: surface container, ombra leggera come gli elementi flottanti M3 */
-const toolbar = computed(() => ({ backgroundColor: surface.value.scheme.surfaceContainerHigh }))
+/** barra in basso: niente fondo, restano solo le icone e la pillola della voce attiva */
+const toolbar = computed(() => ({ backgroundColor: 'transparent' }))
 const topIcon = computed(() => (minimal.value ? ink.primary : surface.value.scheme.onSecondaryContainer))
 
 /** Posizione mostrata durante il trascinamento dello slider. */
@@ -1492,7 +1493,6 @@ const blobs = computed(() => {
   height: 64px;
   padding: 0 8px;
   border-radius: 32px;
-  box-shadow: 0px 3px 10px rgba(0, 0, 0, 0.3);
 }
 .np-bar-item {
   display: flex;

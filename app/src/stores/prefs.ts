@@ -120,13 +120,13 @@ const DEFAULTS: PrefsState = {
   eq: 'flat',
   animatedPlayer: false,
   reduceMotion: false,
-  controlsDrawer: true,
+  controlsDrawer: false,
   playerMinimal: false,
   wavyProgress: true,
   onboarded: false,
   recapPreview: false,
   autoUpdate: true,
-  v: 4,
+  v: 5,
 }
 
 export const usePrefsStore = defineStore('prefs', () => {
@@ -141,6 +141,8 @@ export const usePrefsStore = defineStore('prefs', () => {
       if (!saved.v || saved.v < 3) Object.assign(state, { accentMode: 'artwork', accent: 'deep' })
       // v4: player senza colori animati, solo la copertina sfumata (si riattivano da Impostazioni)
       if (!saved.v || saved.v < 4) Object.assign(state, { animatedPlayer: false, v: 4 })
+      // v5: comandi e barra del player senza capsula di sfondo (si riattiva da Aspetto)
+      if (!saved.v || saved.v < 5) Object.assign(state, { controlsDrawer: false, v: 5 })
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()
