@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ink, surface } from '../utils/tokens'
 import { safeAreaTop, screenWidth } from '../config'
-import { computed, ref, watch } from 'vue-lynx'
+import { computed, ref, watch, watchEffect } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
 import type { MoodChip, Track } from '../../../shared/music'
@@ -13,6 +13,7 @@ import ShelfSection from '../components/ShelfSection.vue'
 import Skeleton from '../components/Skeleton.vue'
 import StateView from '../components/StateView.vue'
 import { useHomeShelves } from '../composables/useHomeShelves'
+import { prefetchPalette } from '../services/palettes'
 import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { mix, rgba, moodColor } from '../utils/color'
@@ -83,6 +84,7 @@ const trending = computed<Track[]>(() => {
 })
 /** Accesso rapido: fino a 6 brani ascoltati di recente, in righe da 2. */
 const quick = computed(() => stats.recentTracks(6))
+watchEffect(() => quick.value.forEach((t) => prefetchPalette(t.artwork)))
 const quickRows = computed(() => {
   const out: Track[][] = []
   for (let i = 0; i < quick.value.length; i += 2) out.push(quick.value.slice(i, i + 2))

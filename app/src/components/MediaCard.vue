@@ -14,8 +14,9 @@ const props = withDefaults(
 )
 const emit = defineEmits<{ (e: 'open'): void }>()
 
-// brano: il colore della copertina si prepara subito, così al tocco è già pronto
-onMounted(() => props.track && prefetchPalette(props.track.artwork))
+// il colore della copertina si prepara subito (brani e raccolte): così il segnaposto
+// e il tocco sono già del colore giusto, non a volte colorati e a volte neutri
+onMounted(() => prefetchPalette(props.track?.artwork ?? props.collection?.artwork))
 
 const isArtist = computed(() => props.collection?.kind === 'artist')
 const title = computed(() => props.collection?.title ?? props.track?.title ?? '')

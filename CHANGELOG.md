@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.16.2 — 2026-12-02
+
+- Le copertine di «Ascoltati di recente» e «Ascolta subito» hanno sempre il colore della loro copertina, non più a volte colorate e a volte grigie
+
 ## 0.16.1 — 2026-12-02
 
 - Il drawer dei comandi nel player ora sale dal basso verso l'alto mentre la musica suona, come gli altri drawer
