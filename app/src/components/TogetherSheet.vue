@@ -1,0 +1,383 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue-lynx'
+
+import { safeAreaBottom } from '../config'
+import { blockSheetDrag } from '../composables/sheetDrag'
+import { usePlayerStore } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { prettyCode, REACTIONS, useTogetherStore } from '../stores/together'
+import { useUiStore } from '../stores/ui'
+import BottomSheet from './BottomSheet.vue'
+import Icon from './Icon.vue'
+
+/**
+ * Foglio «Ascolta insieme»: avvia una sessione o entra con un codice; a
+ * sessione aperta mostra il codice da condividere, chi c'è e le reazioni.
+ */
+const ui = useUiStore()
+const prefs = usePrefsStore()
+const player = usePlayerStore()
+const together = useTogetherStore()
+const bottom = safeAreaBottom()
+
+const code = ref('')
+const name = ref('')
+watch(
+  () => ui.togetherOpen,
+  (open) => {
+    if (!open) return
+    name.value = prefs.state.togetherName || together.myName()
+    if (ui.togetherCode) code.value = prettyCode(ui.togetherCode.toUpperCase().replace(/[^A-Z0-9]/g, ''))
+    if (!together.active) void together.resume()
+  },
+)
+const codeOk = computed(() => code.value.replace(/[^a-zA-Z0-9]/g, '').length === 10)
+const accent = computed(() => prefs.accent.colors[0])
+const onAccent = computed(() => prefs.onAccent)
+const pretty = computed(() => prettyCode(together.status.code))
+const title = computed(() => {
+  if (!together.active) return 'Ascolta insieme'
+  return together.isHost ? 'Conduci tu' : `Con ${together.host?.name ?? '…'}`
+})
+const sub = computed(() => {
+  if (!together.active) return 'La stessa musica nello stesso istante, ognuno dal suo telefono, anche lontani'
+  if (!together.status.connected) return 'Mi ricollego…'
+  return together.isHost ? 'Gli altri sentono quello che suoni tu, al secondo' : 'Segui la musica di chi conduce: proponi brani dal menu ⋯'
+})
+
+function saveName() {
+  prefs.state.togetherName = name.value.trim().slice(0, 30)
+}
+function start() {
+  saveName()
+  if (!player.current) {
+    ui.showToast('Fai partire un brano, poi avvia la sessione')
+    return
+  }
+  void together.start()
+}
+function join() {
+  saveName()
+  if (codeOk.value) void together.join(code.value)
+}
+function initial(n: string) {
+  return (n.trim()[0] ?? '?').toUpperCase()
+}
+const HUES = ['#7dd3fc', '#f9a8d4', '#fcd34d', '#86efac', '#c4b5fd', '#fdba74']
+const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0) * (i + 1), 0) % HUES.length]
+</script>
+
+<template>
+  <BottomSheet :open="ui.togetherOpen" :z="87" panel-class="tg-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="ui.togetherOpen = false">
+    <view class="row tg-head">
+      <view class="tg-logo" :style="{ backgroundColor: accent }"><Icon name="together" :size="22" :color="onAccent" /></view>
+      <view class="fill">
+        <text class="tg-title">{{ title }}</text>
+        <text class="tg-sub">{{ sub }}</text>
+      </view>
+    </view>
+
+    <!-- nessuna sessione: avvia o entra -->
+    <view v-if="!together.active" class="tg-body">
+      <text class="tg-label">Il tuo nome</text>
+      <input class="tg-input" :value="name" placeholder="Come ti vedono gli altri" :maxlength="30" @input="(e: any) => (name = e.detail.value)" @blur="saveName" />
+
+      <view class="tg-cta" :class="{ 'tg-cta--busy': together.busy }" :style="{ backgroundColor: accent }" @tap="!together.busy && start()">
+        <Icon name="together" :size="20" :color="onAccent" />
+        <text class="tg-cta-t" :style="{ color: onAccent }">{{ together.busy ? 'Un attimo…' : 'Avvia una sessione' }}</text>
+      </view>
+
+      <view class="row tg-or">
+        <view class="tg-or-line" />
+        <text class="tg-or-t">oppure entra con un codice</text>
+        <view class="tg-or-line" />
+      </view>
+      <view class="tg-join">
+        <view>
+        <input
+          class="tg-input tg-code-in"
+          :value="code"
+          placeholder="ABCDE-FGHJK"
+          :maxlength="11"
+          confirm-type="go"
+          @input="(e: any) => (code = e.detail.value)"
+          @confirm="join"
+        />
+        </view>
+        <view class="tg-join-btn" :style="codeOk ? { backgroundColor: accent } : undefined" @tap="join">
+          <Icon name="chevronRight" :size="22" :color="codeOk ? onAccent : 'rgba(255,255,255,0.4)'" />
+        </view>
+      </view>
+      <text v-if="together.error" class="tg-err">{{ together.error }}</text>
+      <text class="tg-note">I messaggi passano cifrati da un relay pubblico (ntfy.sh): senza il codice nessuno può leggerli o entrare.</text>
+    </view>
+
+    <!-- sessione aperta -->
+    <view v-else class="tg-body">
+      <view class="tg-code-card" @tap="together.copyCode()">
+        <text class="tg-code-k">CODICE</text>
+        <text class="tg-code">{{ pretty }}</text>
+      </view>
+      <view class="row tg-actions">
+        <view class="tg-act" :style="{ backgroundColor: accent }" @tap="together.invite()">
+          <Icon name="share" :size="18" :color="onAccent" />
+          <text class="tg-act-t" :style="{ color: onAccent }">Invita</text>
+        </view>
+        <view class="tg-act tg-act--ghost" @tap="together.copyCode()">
+          <Icon name="link" :size="18" color="#ffffff" />
+          <text class="tg-act-t">Copia codice</text>
+        </view>
+      </view>
+
+      <text class="tg-label">In ascolto · {{ together.people.length }}</text>
+      <scroll-view scroll-orientation="horizontal" class="tg-people" @touchstart="blockSheetDrag">
+        <view v-for="p in together.people" :key="p.id" class="tg-person">
+          <view class="tg-avatar" :style="{ backgroundColor: hue(p.id) }">
+            <text class="tg-avatar-t">{{ initial(p.name) }}</text>
+            <view v-if="p.role === 'host'" class="tg-crown" :style="{ backgroundColor: accent }"><Icon name="play" :size="9" :color="onAccent" /></view>
+          </view>
+          <text class="tg-person-n" text-maxline="1">{{ p.me ? 'Tu' : p.name }}</text>
+        </view>
+        <view v-if="together.people.length < 2" class="tg-person">
+          <view class="tg-avatar tg-avatar--empty"><Icon name="plus" :size="20" color="rgba(255,255,255,0.5)" /></view>
+          <text class="tg-person-n">Invita</text>
+        </view>
+      </scroll-view>
+
+      <text class="tg-label">Reazioni</text>
+      <view class="row tg-reacts">
+        <view v-for="r in REACTIONS" :key="r" class="tg-react" @tap="together.react(r)">
+          <text class="tg-react-t">{{ r }}</text>
+        </view>
+      </view>
+
+      <view class="tg-leave" @tap="together.leave()">
+        <text class="tg-leave-t">{{ together.isHost ? 'Termina la sessione per tutti' : 'Esci dalla sessione' }}</text>
+      </view>
+    </view>
+  </BottomSheet>
+</template>
+
+<style>
+.tg-sheet {
+  padding-left: 20px;
+  padding-right: 20px;
+  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+}
+.tg-head {
+  align-items: center;
+}
+.tg-logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  margin-right: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.tg-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+.tg-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 19px;
+  color: rgba(255, 255, 255, 0.62);
+}
+.tg-body {
+  margin-top: 18px;
+}
+.tg-label {
+  margin-top: 6px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tg-input {
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 16px;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.tg-cta {
+  margin-top: 16px;
+  height: 54px;
+  border-radius: 27px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.tg-cta--busy {
+  opacity: 0.7;
+}
+.tg-cta-t {
+  margin-left: 10px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.tg-or {
+  margin: 22px 0 14px 0;
+  align-items: center;
+}
+.tg-or-line {
+  flex: 1;
+  height: 1px;
+  background-color: rgba(255, 255, 255, 0.12);
+}
+.tg-or-t {
+  margin: 0 12px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tg-join {
+  position: relative;
+}
+.tg-code-in {
+  padding-right: 64px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+.tg-join-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.tg-err {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #ffb4ab;
+}
+.tg-note {
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 17px;
+  color: rgba(255, 255, 255, 0.4);
+}
+.tg-code-card {
+  align-items: center;
+  padding: 18px 0 20px 0;
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.tg-code-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tg-code {
+  margin-top: 6px;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 3px;
+  color: #ffffff;
+}
+.tg-actions {
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+.tg-act {
+  flex: 1;
+  height: 46px;
+  border-radius: 23px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+.tg-act--ghost {
+  margin-left: 10px;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.tg-act-t {
+  margin-left: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.tg-people {
+  height: 84px;
+  flex-direction: row;
+}
+.tg-person {
+  width: 64px;
+  margin-right: 10px;
+  align-items: center;
+}
+.tg-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 27px;
+  align-items: center;
+  justify-content: center;
+}
+.tg-avatar--empty {
+  border-width: 1.5px;
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.tg-avatar-t {
+  font-size: 22px;
+  font-weight: 800;
+  color: #14141a;
+}
+.tg-crown {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
+  border-width: 2px;
+  border-style: solid;
+  border-color: #1a1a22;
+}
+.tg-person-n {
+  margin-top: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.tg-reacts {
+  justify-content: space-between;
+}
+.tg-react {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+.tg-react-t {
+  font-size: 24px;
+}
+.tg-leave {
+  margin-top: 20px;
+  height: 46px;
+  border-radius: 23px;
+  align-items: center;
+  justify-content: center;
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgba(255, 180, 171, 0.4);
+}
+.tg-leave-t {
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffb4ab;
+}
+</style>

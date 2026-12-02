@@ -14,6 +14,7 @@ import { artistNames } from '../utils/format'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import { useTogetherStore } from '../stores/together'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import type { IconName } from './icons'
 
@@ -57,6 +58,7 @@ watch(
   },
   { immediate: true },
 )
+const together = useTogetherStore()
 const liked = computed(() => (track.value ? library.isLiked(track.value.id) : false))
 
 interface Action {
@@ -89,11 +91,14 @@ const actions = computed<Action[]>(() => {
           icon: 'download',
           run: () => (offline.download([t]), done('Scarico il brano…')),
         },
+    ...(together.active && !together.isHost
+      ? [{ key: 'suggest', label: `Proponi a ${together.host?.name ?? 'chi conduce'}`, icon: 'together' as IconName, run: () => (together.suggest(t), done()) }]
+      : []),
     {
       key: 'share',
       label: 'Condividi…',
       icon: 'share',
-      run: () => ui.openShare({ kind: 'track', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork }),
+      run: () => ui.openShare({ kind: 'track', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork, duration: t.duration }),
     },
   ]
   if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })

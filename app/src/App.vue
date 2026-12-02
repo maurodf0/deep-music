@@ -12,6 +12,8 @@ import NowPlaying from './components/NowPlaying.vue'
 import TabBar from './components/TabBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
+import TogetherSheet from './components/TogetherSheet.vue'
+import { useTogetherStore } from './stores/together'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
@@ -72,6 +74,9 @@ async function openLink(raw: string) {
     } catch {
       ui.showToast('Non riesco ad aprire il brano')
     }
+  } else if (target.type === 'together') {
+    ui.togetherCode = target.id
+    ui.togetherOpen = true
   } else if (target.type === 'spotify') {
     // playlist condivisa dall'app Spotify: si importa subito
     ui.openImport(target.id)
@@ -90,6 +95,7 @@ onNativeEvent('deepBack', () => {
   if (update.open) return update.close()
   if (ui.shareTarget) return ui.closeShare()
   if (ui.importOpen) return ui.closeImport()
+  if (ui.togetherOpen) return (ui.togetherOpen = false)
   if (ui.sheetTrack) return ui.closeSheet()
   if (ui.nowPlayingOpen) return ui.closeNowPlaying()
   const history = router.options.history as { state?: { back?: unknown } }
@@ -169,6 +175,7 @@ function loadFonts() {
   }
 }
 
+const together = useTogetherStore()
 onMounted(async () => {
   // prima le preferenze (contengono l'URL del bridge), poi il resto in parallelo
   await prefs.load()
@@ -180,6 +187,8 @@ onMounted(async () => {
   if (link) openLink(link)
   // nuova versione pubblicata? (solo app Android: il motore risponde enabled=false altrove)
   setTimeout(() => update.checkOnLaunch(), link ? 8000 : 2500)
+  // sessione di «Ascolta insieme» ancora aperta nel motore (app riaperta)
+  setTimeout(() => void together.resume(), 1500)
 })
 </script>
 
@@ -210,6 +219,7 @@ onMounted(async () => {
     <TrackSheet />
     <ShareSheet />
     <ImportSheet />
+    <TogetherSheet />
     <UpdateSheet />
     <Toast />
 

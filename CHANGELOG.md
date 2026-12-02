@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.0 — 2026-12-03
+
+- Ascolta insieme: avvia una sessione dal player (icona con le due persone) e invita chi vuoi con un codice o un link; tutti sentono lo stesso brano nello stesso istante, ognuno dal suo telefono, anche lontani
+- Durante la sessione si mandano reazioni che volano sul player, e chi ascolta può proporre brani dal menu ⋯: finiscono nella coda di chi conduce
+- I messaggi della sessione sono cifrati: senza il codice nessuno può leggerli o entrare
+- Testi da più fonti: oltre a LRCLIB ora anche Musixmatch e NetEase, più YouTube Music come riserva; se un testo è sbagliato o fuori tempo scegli un'altra fonte dal pulsante sopra il testo
+- Card animata: condividi un brano come video per le storie, con la copertina che respira, il disco che gira, l'onda sonora e il pezzo migliore della canzone come audio (anche per album, playlist e artisti, senza audio)
+- Aprendo il player a tutto schermo la copertina non dà più quel piccolo scatto all'arrivo: barra in alto e titolo compaiono morbidi
+
 ## 0.17.0 — 2026-12-02
 
 - Nuovo riepilogo dell'anno «Deep Rewind»: ogni scheda suona il brano che racconta, dal suo momento migliore, e si colora della sua copertina

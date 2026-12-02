@@ -100,6 +100,45 @@ class DeepShareModule(context: Context) : LynxModule(context) {
     }
 
     /**
+     * Card animata: video 9:16 con la copertina in movimento e (per i brani)
+     * un pezzo della canzone. Avanzamento e esito arrivano all'app con
+     * l'evento "deepCardVideo" { phase: progress|done|error, p }.
+     * payload: come shareCard + { audioId, audioStart }
+     */
+    @LynxMethod
+    fun shareVideo(payload: String) {
+        val p = runCatching { JSONObject(payload) }.getOrDefault(JSONObject())
+        fun emit(o: JSONObject) = com.deep.music.JsEvents.send("deepCardVideo", o.toString())
+        Thread {
+            try {
+                val file = try {
+                    DeepCardVideo.render(ctx, p) { emit(JSONObject().put("phase", "progress").put("p", it.toDouble())) }
+                } catch (e: Exception) {
+                    // senza audio (formato non copiabile): si riprova solo con il video
+                    if (p.optString("audioId").isBlank()) throw e
+                    android.util.Log.w("Deep", "card video con audio non riuscita, riprovo senza", e)
+                    p.remove("audioId")
+                    DeepCardVideo.render(ctx, p) { emit(JSONObject().put("phase", "progress").put("p", it.toDouble())) }
+                }
+                emit(JSONObject().put("phase", "done"))
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "com.deep.music.files", file)
+                val text = listOf(p.optString("text"), p.optString("url")).filter { it.isNotBlank() }.joinToString("\n")
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "video/mp4"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    putExtra(Intent.EXTRA_TEXT, text)
+                    clipData = ClipData.newRawUri("Deep", uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                ctx.startActivity(Intent.createChooser(send, p.optString("title").ifEmpty { "Condividi" }).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Throwable) {
+                android.util.Log.w("Deep", "card video non riuscita", e)
+                emit(JSONObject().put("phase", "error").put("error", e.message ?: "errore"))
+            }
+        }.start()
+    }
+
+    /**
      * Impostazione di sistema "Apri link supportati": da Android 12 i link di
      * music.youtube.com si aprono in Deep solo se l'utente lo abilita qui.
      */

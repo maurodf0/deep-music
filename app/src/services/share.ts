@@ -19,6 +19,8 @@ export interface ShareTarget {
   tracks?: Track[]
   /** riepilogo: righe da scrivere sulla card (top artista, minuti…) */
   lines?: string[]
+  /** brani: durata in secondi (la card animata parte dal momento migliore) */
+  duration?: number
   /** riepilogo: dati per la card in formato storia (9:16) disegnata dall'app nativa */
   story?: RecapStory
 }
@@ -103,6 +105,14 @@ export function nativeShare(t: ShareTarget): boolean {
   return true
 }
 
+/** Condivide un testo qualsiasi (es. un invito). @returns false se non disponibile */
+export function shareRawText(title: string, text: string): boolean {
+  const mod = shareModule()
+  if (!mod) return false
+  mod.share(JSON.stringify({ title, text }))
+  return true
+}
+
 /** Colori della card (dalla copertina): sfondo, profondo, accento, in esadecimale. */
 export interface CardColors {
   bg: string
@@ -130,6 +140,36 @@ export function shareCard(t: ShareTarget, colors: CardColors): boolean {
       lines: t.lines,
       story: t.story,
       text: shareText(t),
+      ...colors,
+    }),
+  )
+  return true
+}
+
+/** La card animata (video) c'è solo nelle app con il modulo nativo aggiornato. */
+export const canShareVideo = () => !!shareModule()?.shareVideo
+
+/**
+ * Card animata: video 9:16 per le storie. Per i brani c'è anche l'audio, dal
+ * suo momento migliore (circa un terzo del brano). Avanzamento con l'evento
+ * nativo «deepCardVideo». @returns false se non disponibile
+ */
+export function shareVideoCard(t: ShareTarget, colors: CardColors): boolean {
+  const mod = shareModule()
+  if (!mod?.shareVideo) return false
+  const d = t.duration ?? 0
+  const start = d > 40 ? Math.min(d * 0.34, d - 14) : 0
+  mod.shareVideo(
+    JSON.stringify({
+      kind: t.kind,
+      label: t.kind === 'track' ? 'Ora in ascolto' : CARD_LABEL[t.kind],
+      title: t.title,
+      subtitle: t.subtitle,
+      artwork: t.artwork,
+      round: t.kind === 'artist',
+      text: shareText(t),
+      audioId: t.kind === 'track' ? t.id : undefined,
+      audioStart: Math.round(start),
       ...colors,
     }),
   )

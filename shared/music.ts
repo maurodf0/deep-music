@@ -138,4 +138,10 @@ export interface Lyrics {
   source?: string
   /** righe con tempo d'inizio in secondi (testo sincronizzato) */
   synced?: { t: number; text: string }[]
+  /** fonte usata (lrclib, musixmatch, netease, youtube) */
+  provider?: string
+  /** fonti che hanno un testo per questo brano */
+  providers?: { id: string; name: string; synced: boolean }[]
+  /** brano strumentale (niente testo) */
+  instrumental?: boolean
 }

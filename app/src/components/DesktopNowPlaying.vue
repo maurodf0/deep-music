@@ -100,7 +100,7 @@ function openAlbum() {
 }
 
 /* copertina che vola: atterra qui all'apertura, riparte da qui alla chiusura */
-const flying = computed(() => ui.flight?.dir === 'open')
+const flying = computed(() => ui.flight?.dir === 'open' && !ui.flight.landed)
 onMounted(async () => {
   ui.playerArtId = 'dnp-art'
   ui.playerArtRadius = 12

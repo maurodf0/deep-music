@@ -36,8 +36,8 @@ export function useLyrics() {
   const ui = useUiStore()
 
   const lyrics = useResource<Lyrics>(
-    () => (ui.playerTab === 'lyrics' && player.current ? `lyrics:${player.current.id}` : null),
-    () => api.lyrics(player.current!),
+    () => (ui.playerTab === 'lyrics' && player.current ? `lyrics:${player.current.id}:${prefs.state.lyricsSource}` : null),
+    () => api.lyrics(player.current!, prefs.state.lyricsSource),
     { staleMs: 24 * 3600_000 },
   )
 
@@ -45,7 +45,7 @@ export function useLyrics() {
     () => {
       const text = lyrics.data.value?.text
       if (!prefs.state.lyricsTranslate || !text || !player.current) return null
-      return `tr:${prefs.state.lyricsLang}:${player.current.id}`
+      return `tr:${prefs.state.lyricsLang}:${player.current.id}:${lyrics.data.value?.provider ?? ''}`
     },
     () => api.translate(lyrics.data.value!.text, prefs.state.lyricsLang),
     { staleMs: 24 * 3600_000 },

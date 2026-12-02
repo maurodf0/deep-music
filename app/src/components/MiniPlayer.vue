@@ -37,7 +37,7 @@ function open() {
   ui.openNowPlayingFrom(ART_ID, artRadius.value, hiRes(player.current?.artwork))
 }
 /** durante il volo di ritorno la copertina vera resta nascosta */
-const artHidden = computed(() => ui.flight?.dir === 'close')
+const artHidden = computed(() => ui.flight?.dir === 'close' && !ui.flight.landed)
 onMounted(async () => {
   if (ui.flight?.dir !== 'close' || ui.flight.to) return
   await nextFrame()

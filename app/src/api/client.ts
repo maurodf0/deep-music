@@ -15,6 +15,27 @@ import { defaultBridgeUrl, engineKey } from '../config'
 
 let base = normalize(defaultBridgeUrl())
 
+export interface TogetherEvent {
+  id: number
+  kind: 'join' | 'leave' | 'react' | 'suggest' | 'end'
+  from: string
+  name: string
+  emoji?: string
+  track?: Track
+}
+export interface TogetherStatus {
+  active: boolean
+  role?: 'host' | 'guest'
+  code?: string
+  me?: { id: string; name: string }
+  connected?: boolean
+  ended?: boolean
+  members?: { id: string; name: string; role: 'host' | 'guest' }[]
+  state?: { track: Track; pos: number; playing: boolean } | null
+  events?: TogetherEvent[]
+  lastEvent?: number
+}
+
 function normalize(url: string) {
   return url.trim().replace(/\/+$/, '')
 }
@@ -150,6 +171,15 @@ export const api = {
     spotify: (url: string) => get<ImportResult>(`/api/import/spotify${qs({ url })}`, 240000),
     text: (text: string, title?: string) => post<ImportResult>('/api/import/text', { text, title }, 240000),
   },
+  together: {
+    status: (after = 0) => get<TogetherStatus>(`/api/together?after=${after}`, 5000),
+    start: (name: string) => post<{ code: string }>('/api/together/start', { name }),
+    join: (code: string, name: string) => post<{ code?: string; error?: string }>('/api/together/join', { code, name }),
+    leave: () => post<{ ok: boolean }>('/api/together/leave', {}),
+    state: (track: Track, pos: number, playing: boolean) => post<{ ok: boolean }>('/api/together/state', { track, pos, playing }, 5000),
+    react: (emoji: string) => post<{ ok: boolean }>('/api/together/send', { kind: 'react', emoji }),
+    suggest: (track: Track) => post<{ ok: boolean }>('/api/together/send', { kind: 'suggest', track }),
+  },
   update: {
     check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),
     apply: () => post<{ ok: boolean; version?: string; error?: string }>('/api/update/apply', {}, 180000),
@@ -167,9 +197,10 @@ export const api = {
   artist: (id: string) => get<ArtistDetail>(`/api/artist/${encodeURIComponent(id)}`),
   radio: (videoId: string) => get<{ title: string; tracks: Track[] }>(`/api/radio/${encodeURIComponent(videoId)}`),
   related: (videoId: string) => get<{ shelves: Shelf[] }>(`/api/related/${encodeURIComponent(videoId)}`),
-  lyrics: (t: Track) =>
+  lyrics: (t: Track, source?: string) =>
     get<Lyrics>(
       `/api/lyrics/${encodeURIComponent(t.id)}${qs({
+        source: source || undefined,
         title: t.title,
         artist: t.artists[0]?.name,
         duration: t.duration ? String(Math.round(t.duration)) : undefined,

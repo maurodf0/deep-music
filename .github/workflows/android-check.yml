@@ -1,0 +1,45 @@
+# Compila il codice nativo Android (Kotlin) sui branch di lavoro, senza firmare
+# né pubblicare nulla: gli errori si vedono prima della release.
+name: Android check
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [android/**]
+  workflow_dispatch:
+
+concurrency:
+  group: android-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kotlin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle*
+            android/gradle/wrapper/gradle-wrapper.properties
+
+      - name: SDK Android (NDK, CMake) e Node per Android
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358" "cmake;3.22.1" >/dev/null
+          mkdir -p android/vendor/nodejs-mobile
+          curl -sSL -o /tmp/nm.zip https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-android.zip
+          unzip -q /tmp/nm.zip -d android/vendor/nodejs-mobile
+
+      - name: Compila Kotlin
+        run: |
+          cd android
+          for i in 1 2 3; do
+            ./gradlew --no-daemon :app:compileReleaseKotlin && exit 0
+            echo "Tentativo $i fallito, riprovo fra $((i * 45))s"
+            sleep $((i * 45))
+          done
+          exit 1

@@ -14,6 +14,7 @@ import { useUiStore, type PlayerTab } from '../stores/ui'
 import { contrast, glow, mix, playerBackground, rgba } from '../utils/color'
 import type { EqPreset } from '../services/audio'
 import { useCastStore } from '../stores/cast'
+import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
 import { animateById, EASE_GLIDE, measure, nextFrame } from '../utils/measure'
@@ -134,6 +135,13 @@ const shownPosition = computed(() => (scrub.value != null ? scrub.value * player
 
 const { lyrics, translation, lines, blockTranslation, sameLanguage, activeLine, isSynced } = useLyrics()
 const trPicker = ref(false)
+const srcPicker = ref(false)
+const providers = computed(() => lyrics.data.value?.providers ?? [])
+const providerName = computed(() => providers.value.find((p) => p.id === lyrics.data.value?.provider)?.name ?? 'Fonte')
+function pickSource(id: string) {
+  prefs.state.lyricsSource = id
+  srcPicker.value = false
+}
 function pickLang(code: string | null) {
   if (code) {
     prefs.state.lyricsLang = code
@@ -222,7 +230,8 @@ watch(
   { immediate: true },
 )
 /** mentre la copertina vola quella vera resta nascosta; le altre della pila aspettano */
-const flying = computed(() => !!ui.flight)
+const together = useTogetherStore()
+const flying = computed(() => !!ui.flight && !ui.flight.landed)
 let mounted = false
 onMounted(async () => {
   mounted = true
@@ -516,8 +525,15 @@ const blobs = computed(() => {
       </view>
       <view class="np-source">
         <text class="np-source-name" text-maxline="1">{{ cast.casting && cast.device ? `Su ${cast.device}` : player.source || 'La tua coda' }}</text>
+        <text v-if="together.active" class="np-source-note">{{ together.isHost ? `Ascolti insieme · ${together.people.length}` : `Insieme a ${together.host?.name ?? '…'}` }}</text>
         <text v-if="sleepLabel" class="np-source-note">{{ sleepLabel }}</text>
         <text v-else-if="player.engineKind === 'simulated'" class="np-source-note">Anteprima senza audio</text>
+      </view>
+      <view class="np-circle np-circle--sm np-top-btn np-top-gap np-tg-btn" :style="together.active && !minimal ? chipOn : topChip" @tap="ui.togetherOpen = true">
+        <Icon name="together" :size="20" :color="together.active ? (minimal ? activeColor : surface.primaryText) : topIcon" />
+        <view v-if="together.active && together.people.length > 1" class="np-tg-count" :style="{ backgroundColor: surface.accent }">
+          <text class="np-tg-count-t" :style="{ color: surface.primaryText }">{{ together.people.length }}</text>
+        </view>
       </view>
       <view v-if="cast.available" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="cast.casting && !minimal ? chipOn : topChip" @tap="cast.openPicker()">
         <Icon :name="cast.casting ? 'castOn' : 'cast'" :size="20" :color="cast.casting ? (minimal ? activeColor : surface.primaryText) : topIcon" />
@@ -525,6 +541,12 @@ const blobs = computed(() => {
       <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="player.current && ui.openTrackSheet(player.current)">
         <Icon name="more" :size="20" :color="topIcon" />
       </view>
+    </view>
+
+    <!-- reazioni di «Ascolta insieme»: salgono e svaniscono -->
+    <view v-for="r in together.reactions" :key="r.id" class="np-react" :style="{ left: `${Math.round(r.x * 100)}%` }">
+      <text class="np-react-e">{{ r.emoji }}</text>
+      <text class="np-react-n">{{ r.name }}</text>
     </view>
 
     <template v-if="player.current">
@@ -585,6 +607,11 @@ const blobs = computed(() => {
                     {{ prefs.state.lyricsTranslate ? langLabel : 'Traduci' }}
                   </text>
                   <Icon name="chevronDown" :size="14" :color="prefs.state.lyricsTranslate ? ink.onLight : ink.secondary" />
+                </view>
+                <view v-if="providers.length > 1" class="np-tr-toggle np-src-toggle" :style="panel" @tap="srcPicker = true">
+                  <Icon name="lyrics" :size="16" :color="ink.primary" />
+                  <text class="np-tr-text" :style="{ color: ink.primary }">{{ providerName }}</text>
+                  <Icon name="chevronDown" :size="14" :color="ink.secondary" />
                 </view>
               </view>
               <text v-if="prefs.state.lyricsTranslate && translation.loading.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduco…</text>
@@ -802,6 +829,32 @@ const blobs = computed(() => {
             <view v-if="cast.device === r.name" class="np-pop-check" :style="{ backgroundColor: surface.accent }"><Icon name="check" :size="14" :color="surface.primaryText" /></view>
           </view>
           <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">Cerco dispositivi…</text>
+        </view>
+    </BottomSheet>
+
+    <!-- fonte del testo -->
+    <BottomSheet :open="!!srcPicker" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="srcPicker = false">
+        <text class="np-pop-title">Fonte del testo</text>
+        <text class="np-pop-sub" :style="{ color: tone.text2 }">Se un testo è sbagliato o fuori tempo prova un'altra fonte: Deep la ricorda per i prossimi brani</text>
+        <view class="np-pop-list">
+          <view class="np-pop-row" @tap="pickSource('')">
+            <view class="fill">
+              <text class="np-pop-lang">Automatica</text>
+              <text class="np-pop-sub" :style="{ color: tone.text3 }">Il primo testo sincronizzato trovato</text>
+            </view>
+            <view v-if="!prefs.state.lyricsSource" class="np-pop-check" :style="{ backgroundColor: surface.accent }">
+              <Icon name="check" :size="14" :color="surface.primaryText" />
+            </view>
+          </view>
+          <view v-for="p in providers" :key="p.id" class="np-pop-row" @tap="pickSource(p.id)">
+            <view class="fill">
+              <text class="np-pop-lang">{{ p.name }}</text>
+              <text class="np-pop-sub" :style="{ color: tone.text3 }">{{ p.synced ? 'Sincronizzato, segue la musica' : 'Solo testo, senza tempi' }}</text>
+            </view>
+            <view v-if="prefs.state.lyricsSource === p.id" class="np-pop-check" :style="{ backgroundColor: surface.accent }">
+              <Icon name="check" :size="14" :color="surface.primaryText" />
+            </view>
+          </view>
         </view>
     </BottomSheet>
 
@@ -1323,6 +1376,49 @@ const blobs = computed(() => {
 .np-tr-status {
   padding: 0 24px 8px 24px;
   font-size: 13px;
+}
+@keyframes np-react-up {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  12% { transform: translateY(-30px) scale(1.15); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translateY(-260px) scale(1); opacity: 0; }
+}
+.np-react {
+  position: absolute;
+  bottom: 220px;
+  z-index: 30;
+  align-items: center;
+  animation: np-react-up 2.6s cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+}
+.np-react-e {
+  font-size: 40px;
+}
+.np-react-n {
+  margin-top: 2px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffffff;
+  background-color: rgba(0, 0, 0, 0.45);
+}
+.np-tg-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.np-tg-count-t {
+  font-size: 10px;
+  font-weight: 800;
+}
+.np-src-toggle {
+  margin-left: 8px;
 }
 .np-lyrics-src {
   padding: 16px 24px;

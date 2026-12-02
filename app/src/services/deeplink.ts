@@ -11,10 +11,16 @@ export type LinkTarget =
   | { type: 'route'; id: string }
   /** playlist, album o brano di Spotify: si importa (id = link completo) */
   | { type: 'spotify'; id: string }
+  /** invito ad «Ascolta insieme» (id = codice della sessione) */
+  | { type: 'together'; id: string }
 
 export function parseLink(raw: string): LinkTarget | null {
   const url = (raw ?? '').trim()
   if (!url) return null
+
+  // invito: deepmusic://together/CODICE oppure un link di YouTube Music con &deeptogether=CODICE
+  const invite = url.match(/^deepmusic:\/\/together\/([\w-]+)/i) ?? url.match(/[?&]deeptogether=([\w-]+)/i)
+  if (invite) return { type: 'together', id: invite[1] }
 
   const route = url.match(/^deepmusic:\/\/open\/([\w/-]+)/i)
   if (route) return { type: 'route', id: route[1] }

@@ -60,7 +60,7 @@ function like() {
 }
 
 /* la barra non si smonta: il volo di ritorno atterra qui quando il brano si chiude */
-const artHidden = computed(() => ui.flight?.dir === 'close')
+const artHidden = computed(() => ui.flight?.dir === 'close' && !ui.flight.landed)
 watch(
   () => ui.flight,
   async (f) => {

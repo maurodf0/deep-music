@@ -29,7 +29,8 @@ import { getPalette, loadPalette } from './palette.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
-import { syncedLyrics } from './lyrics.js'
+import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
+import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
 import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
 import { getYT, resetYT } from './yt.js'
@@ -552,33 +553,68 @@ app.get('/api/related/:videoId', async (c) => {
 })
 
 /**
- * Testo del brano: sincronizzato (LRCLIB) se disponibile, altrimenti quello
- * di YouTube Music. ?title=&artist=&duration= servono alla ricerca su LRCLIB.
+ * Testo del brano da più fonti (LRCLIB, Musixmatch, NetEase, YouTube Music).
+ * ?title=&artist=&duration= servono alla ricerca; ?source= sceglie una fonte
+ * precisa, altrimenti vince il primo testo sincronizzato. `providers` elenca
+ * le fonti che hanno un testo, per poter passare dall'una all'altra.
  */
 app.get('/api/lyrics/:videoId', async (c) => {
   const videoId = c.req.param('videoId')
   const title = c.req.query('title') ?? ''
   const artist = c.req.query('artist') ?? ''
   const duration = Number(c.req.query('duration')) || undefined
-  const data = await cached(`lyrics:${videoId}`, 24 * HOUR, async () => {
-    const [synced, yt] = await Promise.all([
-      syncedLyrics(title, artist, duration).catch(() => null),
+  const want = c.req.query('source') as LyricsProvider | undefined
+  const all = await cached(`lyrics2:${videoId}`, 24 * HOUR, async () => {
+    const [found, yt] = await Promise.all([
+      lyricsFromAll({ title, artist, duration }).catch(() => [] as ProviderLyrics[]),
       getYT()
         .then((y) => y.music.getLyrics(videoId))
-        .then((l: Node) => ({ text: text(l?.description), source: text(l?.footer) || undefined }))
-        .catch(() => ({ text: '', source: undefined })),
+        .then((l: Node) => ({ text: text(l?.description), footer: text(l?.footer) || undefined }))
+        .catch(() => ({ text: '', footer: undefined as string | undefined })),
     ])
-    if (synced?.lines.length) {
-      return {
-        text: synced.lines.map((l) => l.text).join('\n'),
-        synced: synced.lines,
-        source: 'Testo sincronizzato: LRCLIB',
-      }
-    }
-    return yt
+    const list = [...found]
+    if (yt.text.trim()) list.push({ provider: 'youtube', lines: [], plain: yt.text, credit: yt.footer } as ProviderLyrics & { credit?: string })
+    return list as (ProviderLyrics & { credit?: string })[]
   })
-  return c.json(data)
+  const providers = all
+    .filter((r) => r.lines.length || r.plain)
+    .map((r) => ({ id: r.provider, name: PROVIDER_NAMES[r.provider], synced: r.lines.length > 0 }))
+  const pick =
+    (want && all.find((r) => r.provider === want && (r.lines.length || r.plain))) ||
+    all.find((r) => r.lines.length) ||
+    all.find((r) => r.plain) ||
+    null
+  if (!pick) return c.json({ text: '', providers, instrumental: all.some((r) => r.instrumental) || undefined })
+  const name = PROVIDER_NAMES[pick.provider]
+  if (pick.lines.length) {
+    return c.json({
+      text: pick.lines.map((l) => l.text).join('\n'),
+      synced: pick.lines,
+      source: `Testo sincronizzato: ${name}`,
+      provider: pick.provider,
+      providers,
+    })
+  }
+  return c.json({ text: pick.plain ?? '', source: pick.credit || `Testo: ${name}`, provider: pick.provider, providers })
 })
+
+/* ------------------------------------------------------ ascolta insieme */
+app.post('/api/together/start', async (c) => {
+  const { name } = await c.req.json<{ name?: string }>().catch(() => ({ name: '' }))
+  return c.json(startSession(name ?? ''))
+})
+app.post('/api/together/join', async (c) => {
+  const { code, name } = await c.req.json<{ code?: string; name?: string }>().catch(() => ({ code: '', name: '' }))
+  try {
+    return c.json(joinSession(code ?? '', name ?? ''))
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 400)
+  }
+})
+app.post('/api/together/leave', (c) => c.json(leaveSession()))
+app.post('/api/together/state', async (c) => c.json(hostState(await c.req.json().catch(() => ({})))))
+app.post('/api/together/send', async (c) => c.json(sendToSession(await c.req.json().catch(() => ({})))))
+app.get('/api/together', (c) => c.json(sessionStatus(Number(c.req.query('after')) || 0)))
 
 /** Traduzione di un testo (righe allineate). Body: { text, target } */
 app.post('/api/translate', async (c) => {
@@ -630,6 +666,8 @@ app.get('/api/palette', async (c) => {
 
 app.get('/api/stream/:videoId', (c) => {
   const id = c.req.param('videoId')
+  // ?aac=1: sempre AAC in MP4 (la card video copia l'audio senza ricodificarlo)
+  if (c.req.query('aac') === '1') return proxyStream(id, c.req.header('range'), true)
   return serveOffline(id, c.req.header('range')) ?? proxyStream(id, c.req.header('range'))
 })
 

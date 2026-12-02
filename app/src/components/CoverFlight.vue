@@ -15,6 +15,7 @@ const ui = useUiStore()
 
 const OPEN_MS = 560
 const CLOSE_MS = 460
+const FADE_MS = 220
 
 const f = computed(() => ui.flight)
 const box = (r: { x: number; y: number; w: number; h: number; r: number }) => ({
@@ -85,7 +86,15 @@ watch(
         { duration: ms, easing, fill: 'forwards' },
       )
     }
-    setTimeout(() => ui.endFlight(fl.id), ok ? ms : 0)
+    if (!ok) return ui.endFlight(fl.id)
+    setTimeout(() => {
+      // atterrata: sotto c'è già la copertina vera, quella in volo si dissolve
+      ui.landedFlight(fl.id)
+      const fade = { duration: FADE_MS, easing: 'ease-out', fill: 'forwards' }
+      animateById('cover-flight', [{ ...box(to), opacity: 1 }, { ...box(to), opacity: 0 }], fade)
+      if (fl.veil) animateById('cover-flight-veil', [{ ...box(to), opacity: fl.dir === 'open' ? 1 : 0 }, { ...box(to), opacity: 0 }], fade)
+      setTimeout(() => ui.endFlight(fl.id), FADE_MS)
+    }, ms)
   },
 )
 </script>

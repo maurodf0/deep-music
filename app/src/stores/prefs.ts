@@ -64,6 +64,10 @@ interface PrefsState {
   /** testi: mostra la traduzione e in quale lingua */
   lyricsTranslate: boolean
   lyricsLang: string
+  /** fonte dei testi preferita ('' = automatica: il primo testo sincronizzato) */
+  lyricsSource: string
+  /** nome mostrato agli altri in «Ascolta insieme» */
+  togetherName: string
   /** qualità audio: standard (AAC 131k) · alta (Opus 146k) · massima */
   audioQuality: AudioQuality
   /** secondi di dissolvenza tra i brani (0 = disattivata) */
@@ -109,6 +113,8 @@ const DEFAULTS: PrefsState = {
   recentSearches: [],
   lyricsTranslate: false,
   lyricsLang: 'it',
+  lyricsSource: '',
+  togetherName: '',
   audioQuality: 'high',
   crossfade: 0,
   eq: 'flat',

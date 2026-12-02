@@ -22,6 +22,12 @@ export interface Flight {
    * così all'arrivo non c'è il salto da colori pieni a copertina scurita.
    */
   veil?: Record<string, string> | null
+  /**
+   * Atterrata: la copertina vera è già visibile sotto e quella in volo si
+   * dissolve, così barra in alto e titolo (che stavano sotto il volo)
+   * compaiono morbidi invece che di colpo.
+   */
+  landed?: boolean
 }
 
 export const useUiStore = defineStore('ui', () => {
@@ -108,6 +114,10 @@ export const useUiStore = defineStore('ui', () => {
     // in apertura il velo è quello della copertina su cui si atterra
     if (f && f.dir === dir && !f.to) flight.value = { ...f, to: { ...to, r }, veil: dir === 'open' ? playerArtVeil.value : f.veil }
   }
+  function landedFlight(id: number) {
+    const f = flight.value
+    if (f?.id === id) flight.value = { ...f, landed: true }
+  }
   function endFlight(id: number) {
     if (flight.value?.id === id) flight.value = null
   }
@@ -151,6 +161,10 @@ export const useUiStore = defineStore('ui', () => {
     sheetPlaylistId.value = null
   }
 
+  const togetherOpen = ref(false)
+  /** codice da un link d'invito, da proporre nel foglio */
+  const togetherCode = ref('')
+
   function showToast(text: string) {
     toast.value = { id: Date.now(), text }
     if (toastTimer) clearTimeout(toastTimer)
@@ -187,10 +201,13 @@ export const useUiStore = defineStore('ui', () => {
     reduceMotion,
     landFlight,
     endFlight,
+    landedFlight,
     openTrackSheet,
     closeSheet,
     onboardingOpen,
     openOnboarding,
     showToast,
+    togetherOpen,
+    togetherCode,
   }
 })
