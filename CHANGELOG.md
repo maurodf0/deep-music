@@ -6,7 +6,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
 ## 0.16.1 — 2026-12-02
 
-- Il drawer dei comandi nel player ora si apre dall'alto verso il basso mentre la musica suona
+- Il drawer dei comandi nel player ora sale dal basso verso l'alto mentre la musica suona, come gli altri drawer
 
 ## 0.16.0 — 2026-12-02
 
