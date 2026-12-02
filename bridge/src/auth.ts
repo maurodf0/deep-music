@@ -28,11 +28,22 @@ export function getCookie(): string | undefined {
   return cookie || process.env.YT_COOKIE || undefined
 }
 
-export function setCookie(value: string | null) {
+/** Cookie e ora dell'accesso (per la sincronizzazione tra dispositivi). */
+export function getCookieInfo(): { cookie: string; at: number } | null {
+  try {
+    if (!existsSync(FILE)) return null
+    const { value } = unseal<{ cookie?: string; at?: number }>(readFileSync(FILE, 'utf8'))
+    return value?.cookie ? { cookie: value.cookie, at: value.at ?? 0 } : null
+  } catch {
+    return null
+  }
+}
+
+export function setCookie(value: string | null, at = Date.now()) {
   cookie = value
   mkdirSync(DIR, { recursive: true })
   if (value) {
-    writeFileSync(FILE, seal({ cookie: value, at: Date.now() }), { mode: 0o600 })
+    writeFileSync(FILE, seal({ cookie: value, at }), { mode: 0o600 })
     chmodSync(FILE, 0o600)
   } else rmSync(FILE, { force: true })
 }

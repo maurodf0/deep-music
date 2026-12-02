@@ -14,6 +14,7 @@ import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
 import { useTogetherStore } from './stores/together'
+import { useSyncStore } from './stores/sync'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
@@ -189,6 +190,8 @@ onMounted(async () => {
   setTimeout(() => update.checkOnLaunch(), link ? 8000 : 2500)
   // sessione di «Ascolta insieme» ancora aperta nel motore (app riaperta)
   setTimeout(() => void together.resume(), 1500)
+  // sincronizzazione tra dispositivi (libreria, statistiche, «riprendi qui»)
+  useSyncStore().start()
 })
 </script>
 

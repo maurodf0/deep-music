@@ -14,6 +14,7 @@ import { useUiStore, type PlayerTab } from '../stores/ui'
 import { contrast, glow, mix, playerBackground, rgba } from '../utils/color'
 import type { EqPreset } from '../services/audio'
 import { useCastStore } from '../stores/cast'
+import { livePos, PLATFORM_ICON, useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
@@ -440,6 +441,8 @@ const chipOnText = computed(() => ({ color: surface.value.primaryText }))
 
 /* ------------------------------------------------ chromecast */
 const cast = useCastStore()
+const sync = useSyncStore()
+const devicesOpen = ref(false)
 
 /* ------------------------------------------- testo sincronizzato */
 let userScrollUntil = 0
@@ -535,6 +538,9 @@ const blobs = computed(() => {
         <view v-if="together.active && together.people.length > 1" class="np-tg-count" :style="{ backgroundColor: surface.accent }">
           <text class="np-tg-count-t" :style="{ color: surface.primaryText }">{{ together.people.length }}</text>
         </view>
+      </view>
+      <view v-if="sync.configured && sync.online.length" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="topChip" @tap="devicesOpen = true">
+        <Icon name="devices" :size="20" :color="topIcon" />
       </view>
       <view v-if="cast.available" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="cast.casting && !minimal ? chipOn : topChip" @tap="cast.openPicker()">
         <Icon :name="cast.casting ? 'castOn' : 'cast'" :size="20" :color="cast.casting ? (minimal ? activeColor : surface.primaryText) : topIcon" />
@@ -830,6 +836,28 @@ const blobs = computed(() => {
             <view v-if="cast.device === r.name" class="np-pop-check" :style="{ backgroundColor: surface.accent }"><Icon name="check" :size="14" :color="surface.primaryText" /></view>
           </view>
           <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">Cerco dispositivi…</text>
+        </view>
+    </BottomSheet>
+
+    <!-- altri dispositivi collegati -->
+    <BottomSheet :open="!!devicesOpen" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="devicesOpen = false">
+        <text class="np-pop-title">I tuoi dispositivi</text>
+        <text class="np-pop-sub" :style="{ color: tone.text2 }">Passa la musica o riprendi quello che suona altrove</text>
+        <view class="np-pop-list">
+          <view v-for="d in sync.online" :key="d.id" class="np-pop-row np-dev-row">
+            <view class="fill">
+              <text class="np-pop-lang">{{ PLATFORM_ICON[d.platform] ?? '📱' }}  {{ d.name }}</text>
+              <text class="np-pop-sub" :style="{ color: tone.text3 }" text-maxline="1">
+                {{ d.np ? `${d.np.playing ? 'Suona' : 'In pausa'}: ${d.np.track.title} · ${formatTime(livePos(d.np))}` : 'Niente in riproduzione' }}
+              </text>
+            </view>
+            <view v-if="d.np" class="np-dev-btn" :style="topChip" @tap="sync.takeFrom(d); devicesOpen = false">
+              <text class="np-dev-btn-t" :style="{ color: tone.text1 }">Prendi</text>
+            </view>
+            <view v-if="player.current" class="np-dev-btn" :style="{ backgroundColor: surface.accent }" @tap="sync.sendTo(d); devicesOpen = false">
+              <text class="np-dev-btn-t" :style="{ color: surface.primaryText }">Passa</text>
+            </view>
+          </view>
         </view>
     </BottomSheet>
 
@@ -1548,5 +1576,20 @@ const blobs = computed(() => {
   margin-top: 8px;
   font-size: 11px;
   color: var(--label-2);
+}
+.np-dev-row {
+  align-items: center;
+}
+.np-dev-btn {
+  height: 34px;
+  padding: 0 14px;
+  margin-left: 8px;
+  border-radius: 17px;
+  align-items: center;
+  justify-content: center;
+}
+.np-dev-btn-t {
+  font-size: 13px;
+  font-weight: 800;
 }
 </style>

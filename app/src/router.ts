@@ -1,6 +1,7 @@
 import { ref } from 'vue-lynx'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+import DevicesPage from './pages/DevicesPage.vue'
 import AppearancePage from './pages/AppearancePage.vue'
 import ArtistPage from './pages/ArtistPage.vue'
 import CollectionPage from './pages/CollectionPage.vue'
@@ -26,6 +27,7 @@ const router = createRouter({
     { path: '/home/edit', component: HomeEditPage },
     { path: '/settings', component: SettingsPage },
     { path: '/settings/appearance', component: AppearancePage },
+    { path: '/settings/devices', component: DevicesPage },
     { path: '/settings/:section(account|listening|help)', component: SettingsSectionPage, props: true },
     // indirizzi delle vecchie 7 sottopagine
     { path: '/settings/:old(playback|offline)', redirect: '/settings/listening' },

@@ -11,6 +11,7 @@ import PageHeader from '../components/PageHeader.vue'
 import type { ShapeName } from '../utils/shapes'
 import { appVersion } from '../config'
 import { useAccountStore } from '../stores/account'
+import { useSyncStore } from '../stores/sync'
 import { useOfflineStore } from '../stores/offline'
 import { usePrefsStore } from '../stores/prefs'
 
@@ -18,6 +19,7 @@ defineOptions({ name: 'SettingsPage' })
 
 const prefs = usePrefsStore()
 const account = useAccountStore()
+const sync = useSyncStore()
 const offline = useOfflineStore()
 const router = useRouter()
 
@@ -43,6 +45,16 @@ const rows = computed<Row[]>(() => {
       icon: 'user',
       shape: 'cookie9',
       tone: 'primary',
+    },
+    {
+      path: '/settings/devices',
+      title: 'Dispositivi',
+      sub: sync.configured
+        ? `${sync.status.device?.name ?? 'Questo dispositivo'} · ${sync.devices.length ? `altri ${sync.devices.length}` : 'nessun altro collegato'}`
+        : 'Stessa libreria e statistiche ovunque, riprendi da un altro dispositivo',
+      icon: 'devices',
+      shape: 'sun',
+      tone: 'secondary',
     },
     {
       path: '/settings/listening',

@@ -11,11 +11,11 @@
  * posizione e play/pausa quando cambiano (più un battito ogni minuto). Gli
  * ospiti seguono, salutano, mandano reazioni e propongono brani per la coda.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 
 import type { Track } from '../../shared/music.js'
+import { derive, publish as relayPublish, subscribe, type Subscription } from './relay.js'
 
-const RELAY = (process.env.DEEP_RELAY ?? 'https://ntfy.sh').replace(/\/$/, '')
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const HEARTBEAT_MS = 60_000
 const MEMBER_TTL = 4 * 60_000
@@ -60,9 +60,8 @@ interface Session {
   stateAt: number
   events: TogetherEvent[]
   nextEvent: number
-  connected: boolean
   ended: boolean
-  ctrl: AbortController
+  sub: Subscription | null
   lastSent?: { id: string; playing: boolean; pos: number; at: number }
   timer?: NodeJS.Timeout
 }
@@ -88,26 +87,6 @@ export function normalizeCode(raw: string): string | null {
   return c.length === 10 && [...c].every((ch) => ALPHABET.includes(ch)) ? c : null
 }
 
-const derive = (label: string, code: string) => createHash('sha256').update(`deep-together:${label}:${code}`).digest()
-
-function encrypt(key: Buffer, obj: unknown): string {
-  const iv = randomBytes(12)
-  const c = createCipheriv('aes-256-gcm', key, iv)
-  const body = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()])
-  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64')
-}
-
-function decrypt(key: Buffer, b64: string): Msg | null {
-  try {
-    const raw = Buffer.from(b64, 'base64')
-    const d = createDecipheriv('aes-256-gcm', key, raw.subarray(0, 12))
-    d.setAuthTag(raw.subarray(12, 28))
-    return JSON.parse(Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8')) as Msg
-  } catch {
-    return null // non è nostro o è alterato
-  }
-}
-
 /** Il brano ridotto all'essenziale: il messaggio deve stare sotto i 4 KB del relay. */
 function slim(t: Track): Track {
   return {
@@ -124,17 +103,7 @@ function slim(t: Track): Track {
 /* ------------------------------------------------------------ relay */
 
 async function publish(s: Session, m: Omit<Msg, 'from' | 'name' | 'role'>) {
-  const body = encrypt(s.key, { ...m, from: s.me.id, name: s.me.name, role: s.role })
-  for (let i = 0; i < 3; i++) {
-    try {
-      const r = await fetch(`${RELAY}/${s.topic}`, { method: 'POST', body, headers: { 'User-Agent': 'Deep-Music' } })
-      if (r.ok) return
-      if (r.status === 429) break // troppi messaggi: il prossimo battito rimette tutto in pari
-    } catch {
-      /* riprova */
-    }
-    await new Promise((res) => setTimeout(res, 800 * (i + 1)))
-  }
+  await relayPublish(s.topic, s.key, { ...m, from: s.me.id, name: s.me.name, role: s.role })
 }
 
 function pushEvent(s: Session, e: Omit<TogetherEvent, 'id'>) {
@@ -178,53 +147,6 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
   }
 }
 
-/** Ascolta l'argomento sul relay (flusso JSON una riga per messaggio), riconnettendosi da solo. */
-async function listen(s: Session) {
-  // l'ospite chiede anche i messaggi recenti: lo stato arriva subito
-  let since = s.role === 'guest' ? '3m' : 'all'
-  if (s.role === 'host') since = String(Math.floor(Date.now() / 1000))
-  let wait = 1000
-  while (!s.ctrl.signal.aborted) {
-    try {
-      const res = await fetch(`${RELAY}/${s.topic}/json?since=${since}`, { signal: s.ctrl.signal, headers: { 'User-Agent': 'Deep-Music' } })
-      if (!res.ok || !res.body) throw new Error(`relay ${res.status}`)
-      s.connected = true
-      wait = 1000
-      const reader = res.body.getReader()
-      const dec = new TextDecoder()
-      let buf = ''
-      for (;;) {
-        const { done, value } = await reader.read()
-        if (done) break
-        buf += dec.decode(value, { stream: true })
-        let nl: number
-        while ((nl = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, nl).trim()
-          buf = buf.slice(nl + 1)
-          if (!line) continue
-          try {
-            const ev = JSON.parse(line) as { id?: string; event?: string; message?: string; time?: number }
-            if (ev.event !== 'message' || !ev.message) continue
-            if (ev.id) since = ev.id
-            const m = decrypt(s.key, ev.message)
-            // messaggi recuperati dalla cache del relay: conta l'ora in cui erano stati mandati
-            const at = ev.time ? ev.time * 1000 : Date.now()
-            if (m) handle(s, m, Date.now() - at > 5000 ? at : Date.now())
-          } catch {
-            /* riga non valida */
-          }
-        }
-      }
-    } catch {
-      /* rete caduta: si riprova */
-    }
-    s.connected = false
-    if (s.ctrl.signal.aborted) break
-    await new Promise((res) => setTimeout(res, wait))
-    wait = Math.min(wait * 2, 15_000)
-  }
-}
-
 function open(code: string, role: Role, name: string): Session {
   close(false)
   const s: Session = {
@@ -238,12 +160,13 @@ function open(code: string, role: Role, name: string): Session {
     stateAt: 0,
     events: [],
     nextEvent: 0,
-    connected: false,
     ended: false,
-    ctrl: new AbortController(),
+    sub: null,
   }
   session = s
-  void listen(s)
+  // l'ospite chiede anche i messaggi recenti: lo stato arriva subito
+  const since = role === 'guest' ? '3m' : String(Math.floor(Date.now() / 1000))
+  s.sub = subscribe<Msg>(s.topic, s.key, since, (m, at) => handle(s, m, at))
   // battito: l'host ripubblica lo stato, gli ospiti dicono che ci sono ancora
   s.timer = setInterval(() => {
     const now = Date.now()
@@ -263,7 +186,7 @@ function close(sayBye = true) {
   if (!s) return
   session = null
   if (s.timer) clearInterval(s.timer)
-  s.ctrl.abort()
+  s.sub?.close()
   if (sayBye && !s.ended) void publish(s, s.role === 'host' ? { k: 'end' } : { k: 'bye' })
 }
 
@@ -332,7 +255,7 @@ export function sessionStatus(after = 0) {
     role: s.role,
     code: s.code,
     me: s.me,
-    connected: s.connected,
+    connected: s.sub?.connected ?? false,
     ended: s.ended,
     members: [...s.members.entries()].map(([id, m]) => ({ id, name: m.name, role: m.role })),
     // posizione stimata adesso: quella ricevuta più il tempo passato

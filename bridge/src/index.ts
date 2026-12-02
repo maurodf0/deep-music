@@ -29,6 +29,7 @@ import { getPalette, loadPalette } from './palette.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
+import { ackSync, beforeLocalWrite, leaveSync, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
@@ -714,9 +715,50 @@ app.get('/api/state/:key', async (c) => {
 app.put('/api/state/:key', async (c) => {
   const key = c.req.param('key')
   if (!isValidKey(key)) return c.json({ error: 'chiave non valida' }, 400)
-  await writeState(key, await c.req.json())
+  // con la sincronizzazione attiva si uniscono le modifiche arrivate dagli altri dispositivi
+  await writeState(key, await beforeLocalWrite(key, await c.req.json()))
   return c.json({ ok: true })
 })
+
+/* ------------------------------------------------------- sincronizzazione */
+app.get('/api/sync', (c) => c.json(syncStatus()))
+app.post('/api/sync/setup', async (c) => {
+  const b = await c.req.json<{ token?: string; name?: string; force?: boolean }>().catch(() => ({}) as { token?: string; name?: string; force?: boolean })
+  try {
+    return c.json(await setupSync(b.token ?? '', b.name ?? '', !!b.force))
+  } catch (e) {
+    return c.json({ ok: false, error: (e as Error).message }, 400)
+  }
+})
+app.post('/api/sync/pair', (c) => {
+  try {
+    return c.json(pairStart())
+  } catch (e) {
+    return c.json({ error: (e as Error).message }, 400)
+  }
+})
+app.post('/api/sync/join', async (c) => {
+  const b = await c.req.json<{ code?: string; name?: string }>().catch(() => ({}) as { code?: string; name?: string })
+  try {
+    return c.json(await pairJoin(b.code ?? '', b.name ?? ''))
+  } catch (e) {
+    return c.json({ ok: false, error: (e as Error).message }, 400)
+  }
+})
+app.post('/api/sync/now', async (c) => {
+  await syncNow()
+  return c.json(syncStatus())
+})
+app.post('/api/sync/ack', async (c) => c.json(ackSync(Number((await c.req.json<{ rev?: number }>().catch(() => ({}) as { rev?: number })).rev) || 0)))
+app.post('/api/sync/update', async (c) => c.json(updateSync(await c.req.json().catch(() => ({})))))
+app.post('/api/sync/leave', (c) => c.json(leaveSync()))
+app.post('/api/sync/np', async (c) => c.json(setNowPlaying(await c.req.json().catch(() => null))))
+app.post('/api/sync/command', async (c) => {
+  const b = await c.req.json<{ to?: string; action?: 'play' | 'pause' | 'resume'; np?: any }>().catch(() => ({}) as { to?: string; action?: 'play' | 'pause' | 'resume'; np?: any })
+  if (!b.to || !b.action) return c.json({ ok: false, error: 'comando non valido' }, 400)
+  return c.json(await sendCommand(b.to, b.action, b.np))
+})
+app.post('/api/sync/commands/done', async (c) => c.json(takeCommands((await c.req.json<{ ids?: string[] }>().catch(() => ({}) as { ids?: string[] })).ids ?? [])))
 
 /* ------------------------------------------------------------------ account */
 

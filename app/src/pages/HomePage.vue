@@ -22,6 +22,7 @@ import type { IconName } from '../components/icons'
 import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
 import { useAccountStore } from '../stores/account'
+import { livePos, PLATFORM_ICON, useSyncStore } from '../stores/sync'
 import M3Shape from '../components/M3Shape.vue'
 import { useScheme } from '../composables/useSurface'
 import { shapeFor } from '../utils/shapes'
@@ -38,6 +39,17 @@ const account = useAccountStore()
 const stats = useStatsStore()
 const ui = useUiStore()
 const title = computed(() => greeting())
+
+/* «Continua l'ascolto» dall'ultimo dispositivo (sincronizzazione attiva) */
+const sync = useSyncStore()
+const resumeHidden = ref('')
+const resume = computed(() => {
+  const d = sync.resumeFrom
+  if (!d?.np) return null
+  const key = `${d.id}:${d.np.at}`
+  if (resumeHidden.value === key || player.current?.id === d.np.track.id) return null
+  return { d, np: d.np, key }
+})
 const scheme = useScheme()
 
 /* ------------------------------------------- movimento */
@@ -216,6 +228,18 @@ function openMood(m: MoodChip) {
           <Icon v-else name="user" :size="20" :color="ink.primary" />
         </view>
       </LargeHeader>
+
+      <!-- continua l'ascolto da un altro dispositivo -->
+      <view v-if="resume" class="row resume pressable" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="sync.takeFrom(resume.d)">
+        <Artwork :src="resume.np.track.artwork" :size="52" :seed="resume.np.track.id" :radius="10" />
+        <view class="fill resume-text">
+          <text class="resume-cap" :style="{ color: scheme.onSecondaryContainer }">{{ PLATFORM_ICON[resume.d.platform] ?? '📱' }} Continua da {{ resume.d.name }}</text>
+          <text class="resume-title" :style="{ color: scheme.onSecondaryContainer }" text-maxline="1">{{ resume.np.track.title }}</text>
+          <text class="resume-sub" :style="{ color: scheme.onSecondaryContainer }" text-maxline="1">{{ artistNames(resume.np.track.artists, '') }} · {{ formatTime(livePos(resume.np)) }}</text>
+        </view>
+        <view class="resume-play" :style="{ backgroundColor: scheme.primary }"><Icon name="play" :size="20" :color="scheme.onPrimary" /></view>
+        <view class="resume-x" @tap.stop="resumeHidden = resume.key"><Icon name="close" :size="16" :color="scheme.onSecondaryContainer" /></view>
+      </view>
 
       <!-- mood & generi -->
       <view v-if="moods.length" class="moods-wrap" :class="{ cascade: !calm }" :style="cascade(1)">
@@ -484,5 +508,41 @@ function openMood(m: MoodChip) {
   font-size: 13px;
   font-weight: 700;
   line-height: 17px;
+}
+.resume {
+  margin: 4px 16px 14px 16px;
+  padding: 10px;
+  border-radius: 20px;
+  align-items: center;
+}
+.resume-text {
+  margin: 0 12px;
+}
+.resume-cap {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+}
+.resume-title {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.resume-sub {
+  font-size: 13px;
+  opacity: 0.75;
+}
+.resume-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+}
+.resume-x {
+  width: 32px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
 }
 </style>

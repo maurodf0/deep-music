@@ -7,6 +7,11 @@ const S = (d: string, w = 2) =>
 const F = (d: string) => `<path d="${d}" fill="C"/>`
 
 export const ICONS = {
+  /** portatile + telefono: dispositivi collegati */
+  devices:
+    `<rect x="2.5" y="5" width="14" height="9.5" rx="1.6" fill="none" stroke="C" stroke-width="2"/>` +
+    S('M1.5 18h11', 2) +
+    `<rect x="15" y="9" width="7" height="11.5" rx="1.6" fill="C"/>`,
   /** due persone: Ascolta insieme */
   together:
     `<circle cx="9" cy="8" r="3.4" fill="C"/><circle cx="16.6" cy="9.2" r="2.7" fill="C" opacity="0.75"/>` +

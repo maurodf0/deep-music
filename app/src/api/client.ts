@@ -15,6 +15,36 @@ import { defaultBridgeUrl, engineKey } from '../config'
 
 let base = normalize(defaultBridgeUrl())
 
+export interface RemoteNowPlaying {
+  track: Track
+  pos: number
+  playing: boolean
+  queue?: Track[]
+  at: number
+}
+export interface SyncDevice {
+  id: string
+  name: string
+  platform: string
+  seen: number
+  online: boolean
+  np?: RemoteNowPlaying | null
+}
+export interface SyncStatus {
+  configured: boolean
+  suggestedName?: string
+  device?: { id: string; name: string; platform: string }
+  account?: boolean
+  live?: boolean
+  syncing?: boolean
+  lastSync?: number
+  lastError?: string
+  rev?: number
+  changed?: string[]
+  devices?: SyncDevice[]
+  commands?: { id: string; from: string; fromName: string; action: 'play' | 'pause' | 'resume'; np?: RemoteNowPlaying }[]
+}
+
 export interface TogetherEvent {
   id: number
   kind: 'join' | 'leave' | 'react' | 'suggest' | 'end'
@@ -170,6 +200,21 @@ export const api = {
   import: {
     spotify: (url: string) => get<ImportResult>(`/api/import/spotify${qs({ url })}`, 240000),
     text: (text: string, title?: string) => post<ImportResult>('/api/import/text', { text, title }, 240000),
+  },
+  sync: {
+    status: () => get<SyncStatus>('/api/sync', 5000),
+    setup: (token: string, name: string, force = false) =>
+      post<{ ok: boolean; error?: string; existing?: boolean; user?: string }>('/api/sync/setup', { token, name, force }, 30000),
+    pair: () => post<{ code?: string; expires?: number; error?: string }>('/api/sync/pair', {}),
+    join: (code: string, name: string) => post<{ ok: boolean; error?: string }>('/api/sync/join', { code, name }, 60000),
+    now: () => post<SyncStatus>('/api/sync/now', {}, 60000),
+    ack: (rev: number) => post<{ ok: boolean }>('/api/sync/ack', { rev }),
+    update: (p: { deviceName?: string; account?: boolean }) => post<{ ok: boolean }>('/api/sync/update', p),
+    leave: () => post<{ ok: boolean }>('/api/sync/leave', {}),
+    np: (np: { track: Track; pos: number; playing: boolean; queue: Track[] } | null) => post<{ ok: boolean }>('/api/sync/np', np, 5000),
+    command: (to: string, action: 'play' | 'pause' | 'resume', np?: { track: Track; pos: number; playing: boolean; queue: Track[] }) =>
+      post<{ ok: boolean; error?: string }>('/api/sync/command', { to, action, np }, 20000),
+    commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
   },
   together: {
     status: (after = 0) => get<TogetherStatus>(`/api/together?after=${after}`, 5000),
