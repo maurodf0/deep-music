@@ -14,6 +14,9 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Importa le playlist da Spotify: incolla il link in Libreria, oppure da Spotify tocca Condividi → Deep Music
 - Importa anche da un elenco di testo («Artista - Titolo»), per portare playlist da qualsiasi servizio
 - Nuovo invito al riepilogo nelle Statistiche, con le copertine dei tuoi brani
+- Tutti i pannelli salgono dal basso e si trascinano con il dito: per chiuderli si tirano giù (o si usa il tasto indietro), non si chiudono più toccando fuori
+- Animazioni più morbide in tutta l'app: pagine, pannelli, schede e pulsanti
+- Nuova icona: il «biscotto» di Material 3 nel colore del tuo tema, con un'onda sonora bilanciata al centro; anche lo splash e il logo si sono aggiornati
 
 ## 0.16.2 — 2026-12-02
 

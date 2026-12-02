@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
-import { computed } from 'vue-lynx'
+import { computed, shallowRef, watch } from 'vue-lynx'
 
 import type { Palette } from '../../../shared/music'
 import { useResource } from '../composables/useResource'
@@ -11,6 +11,7 @@ import { useUiStore } from '../stores/ui'
 import { neutralPalette, tileGradient } from '../utils/color'
 import { fetchPalette } from '../services/palettes'
 import { surfaceFrom } from '../utils/surface'
+import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 
 /**
@@ -21,7 +22,12 @@ const ui = useUiStore()
 const prefs = usePrefsStore()
 const bottom = safeAreaBottom()
 
-const t = computed(() => ui.shareTarget)
+/** resta l'ultimo contenuto mentre il drawer scende */
+const t = shallowRef(ui.shareTarget)
+watch(
+  () => ui.shareTarget,
+  (v) => v && (t.value = v),
+)
 const url = computed(() => (t.value ? shareUrl(t.value) : null))
 
 const palette = useResource<Palette>(
@@ -60,11 +66,8 @@ function copy() {
 </script>
 
 <template>
-  <Transition name="fade">
-  <view v-if="t" class="share-root">
-    <view class="share-backdrop anim-fade" @tap="ui.closeShare()" />
-    <view class="share-sheet anim-sheet" :style="{ paddingBottom: `${bottom + 14}px` }">
-      <view class="share-grabber" />
+  <BottomSheet :open="!!ui.shareTarget" :z="85" panel-class="share-sheet" :panel-style="{ paddingBottom: `${bottom + 14}px` }" @close="ui.closeShare()">
+    <view v-if="t" class="share-inner">
       <text class="share-head">Condividi</text>
 
       <!-- card in anteprima -->
@@ -100,41 +103,15 @@ function copy() {
 
       <text class="share-url" text-maxline="2">{{ url ?? 'Playlist personale: verrà condiviso l\'elenco dei brani' }}</text>
     </view>
-  </view>
-  </Transition>
+  </BottomSheet>
 </template>
 
 <style>
-.share-root {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 85;
-  justify-content: flex-end;
-}
-.share-backdrop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.62);
-}
 .share-sheet {
-  align-items: center;
-  padding-top: 8px;
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
   background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
 }
-.share-grabber {
-  width: 38px;
-  height: 5px;
-  border-radius: 3px;
-  background-color: var(--label-4);
-  margin-bottom: 12px;
+.share-inner {
+  align-items: center;
 }
 .share-head {
   font-size: 17px;

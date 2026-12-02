@@ -14,6 +14,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -21,7 +22,7 @@ import kotlin.math.sin
 /**
  * Avvio in stile Material 3 Expressive, lo stesso linguaggio dell'onboarding:
  * un cerchio nel colore di sistema arriva con una molla, ruotando diventa un
- * "biscotto" a nove lobi; dentro salgono il puntino e le tre barre del logo,
+ * "biscotto" a nove lobi; dentro si apre l'onda del logo (puntino, barre, puntino),
  * sotto compare "Deep" nel carattere display dell'app. All'uscita la forma si
  * allarga oltre lo schermo e si dissolve, scoprendo l'interfaccia.
  * Disegnato a mano: nessuna dipendenza.
@@ -117,19 +118,18 @@ class SplashView(context: Context) : View(context) {
 
         // 2) il puntino e le barre del logo, scuri sulla forma
         if (content > 0f) {
-            val dotK = backOut(p(360f, 360f))
-            if (dotK > 0f) {
-                markPaint.alpha = (255 * min(1f, dotK * 1.5f) * content).toInt()
-                canvas.drawCircle(cx + (30.9f - 54f) * u, cy, 5.4f * u * dotK, markPaint)
-            }
-            val bars = listOf(Triple(46.3f, 62.4f, 10.8f), Triple(61.7f, 50.5f, 10.8f), Triple(77.1f, 30.6f, 10.8f))
-            bars.forEachIndexed { i, (x, h, w) ->
-                val k = backOut(p(520f + i * 110f, 440f))
+            // onda simmetrica: puntino, barra, barra alta, barra, puntino (come l'icona);
+            // nasce dal centro e si apre verso i lati
+            val marks = listOf(30f to 8.4f, 42f to 22f, 54f to 37f, 66f to 22f, 78f to 8.4f)
+            val w = 8.4f
+            marks.forEachIndexed { i, (x, h) ->
+                val k = backOut(p(380f + abs(i - 2) * 120f, 460f))
                 if (k <= 0f) return@forEachIndexed
-                val hh = max(w, h * k) * u
-                val left = cx + (x - 54f - w / 2f) * u
+                val hh = max(w * k, h * k) * u
+                val ww = w * u * min(1f, 0.4f + k * 0.6f)
+                val left = cx + (x - 54f) * u - ww / 2f
                 markPaint.alpha = (255 * min(1f, k * 1.5f) * content).toInt()
-                canvas.drawRoundRect(RectF(left, cy - hh / 2f, left + w * u, cy + hh / 2f), w / 2f * u, w / 2f * u, markPaint)
+                canvas.drawRoundRect(RectF(left, cy - hh / 2f, left + ww, cy + hh / 2f), ww / 2f, ww / 2f, markPaint)
             }
 
             // 3) la parola, nel carattere display dell'app

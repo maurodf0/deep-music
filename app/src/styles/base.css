@@ -232,7 +232,7 @@ text {
 
 /* feedback al tocco: un piccolo affondo, come un oggetto fisico */
 .pressable {
-  transition: transform 0.14s ease-out, opacity 0.14s ease-out;
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1), opacity 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
 .pressable:active {
   transform: scale(0.97);
@@ -280,7 +280,7 @@ text {
 @keyframes a-rise {
   0% {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(20px);
   }
   100% {
     opacity: 1;
@@ -290,7 +290,7 @@ text {
 @keyframes a-pop {
   0% {
     opacity: 0;
-    transform: scale(0.94);
+    transform: scale(0.9);
   }
   100% {
     opacity: 1;
@@ -309,28 +309,28 @@ text {
 }
 /* blocchi che entrano uno dopo l'altro (ritardo inline: animationDelay) */
 .cascade {
-  animation: a-cascade 0.7s cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
+  animation: a-cascade 0.82s cubic-bezier(0.05, 0.7, 0.1, 1) backwards;
 }
 /* fondo dei fogli e dei popup */
 .anim-fade {
-  animation: a-fade 0.22s ease-out;
+  animation: a-fade 0.32s cubic-bezier(0.2, 0, 0, 1);
 }
 /* fogli che salgono dal basso */
 .anim-sheet {
-  animation: a-sheet 0.34s cubic-bezier(0.2, 0.85, 0.25, 1);
+  animation: a-sheet 0.46s cubic-bezier(0.32, 0.72, 0, 1);
 }
 /* contenuti che entrano salendo */
 .anim-rise {
-  animation: a-rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: a-rise 0.52s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 .anim-pop {
-  animation: a-pop 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: a-pop 0.42s cubic-bezier(0.34, 1.32, 0.64, 1);
 }
 
 /* uscita in dissolvenza (Transition name="fade") */
 .fade-enter-active,
 .fade-leave-active {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.28s cubic-bezier(0.2, 0, 0, 1);
 }
 .fade-enter-from,
 .fade-leave-to {
@@ -339,14 +339,14 @@ text {
 
 /* cambio pagina (Transition name="page") */
 .page-enter-active {
-  transition: opacity 0.24s ease-out, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: opacity 0.34s cubic-bezier(0.2, 0, 0, 1), transform 0.48s cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 .page-leave-active {
-  transition: opacity 0.12s ease-in;
+  transition: opacity 0.14s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 .page-enter-from {
   opacity: 0;
-  transform: translateX(18px);
+  transform: translateX(24px) scale(0.985);
 }
 .page-leave-to {
   opacity: 0;

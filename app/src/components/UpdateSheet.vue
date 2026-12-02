@@ -5,7 +5,9 @@ import { safeAreaBottom } from '../config'
 import { usePrefsStore } from '../stores/prefs'
 import { useUpdateStore } from '../stores/update'
 import { ink } from '../utils/tokens'
+import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import { blockSheetDrag } from '../composables/sheetDrag'
 
 /** Foglio «Nuova versione»: novità (changelog) e pulsante Aggiorna. */
 const update = useUpdateStore()
@@ -40,18 +42,22 @@ const hint = computed(() => {
 </script>
 
 <template>
-  <Transition name="fade">
-    <view v-if="update.open && s?.available" class="upd-root">
-      <view class="upd-backdrop anim-fade" @tap="update.close()" />
-      <view class="upd-sheet anim-sheet" :style="{ paddingBottom: `${bottom + 16}px` }">
-        <view class="upd-grabber" />
+  <BottomSheet
+    :open="update.open && !!s?.available"
+    :z="88"
+    panel-class="upd-sheet"
+    :panel-style="{ paddingBottom: `${bottom + 16}px` }"
+    :dismissible="!busy"
+    @close="update.close()"
+  >
+      <view v-if="s" class="upd-inner">
         <view class="upd-badge" :style="{ backgroundColor: prefs.accent.colors[0] }">
           <Icon name="download" :size="26" :color="prefs.onAccent" />
         </view>
         <text class="upd-title">Nuova versione {{ s.version }}</text>
         <text class="upd-sub">Ora hai la {{ s.current }}</text>
 
-        <scroll-view scroll-orientation="vertical" class="upd-notes">
+        <scroll-view scroll-orientation="vertical" class="upd-notes" @touchstart="blockSheetDrag">
           <view v-for="r in s.releases" :key="r.version" class="upd-rel">
             <view class="row upd-rel-head">
               <text class="upd-rel-v">{{ r.version }}</text>
@@ -77,41 +83,17 @@ const hint = computed(() => {
           <text class="upd-later-t" :style="{ color: ink.secondary }">Più tardi</text>
         </view>
       </view>
-    </view>
-  </Transition>
+  </BottomSheet>
 </template>
 
 <style>
-.upd-root {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 88;
-  justify-content: flex-end;
-}
-.upd-backdrop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.62);
-}
 .upd-sheet {
-  align-items: center;
-  padding: 8px 20px 0 20px;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
+  padding-left: 20px;
+  padding-right: 20px;
   background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
 }
-.upd-grabber {
-  width: 38px;
-  height: 5px;
-  border-radius: 3px;
-  background-color: var(--label-4);
-  margin-bottom: 20px;
+.upd-inner {
+  align-items: center;
 }
 .upd-badge {
   width: 60px;

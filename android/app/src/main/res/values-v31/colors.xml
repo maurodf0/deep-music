@@ -1,3 +1,5 @@
 <resources>
     <color name="icon_dot">@android:color/system_accent1_400</color>
+    <!-- forma dell'icona: da Android 12 segue il tema di sistema, come lo splash -->
+    <color name="icon_shape">@android:color/system_accent1_200</color>
 </resources>

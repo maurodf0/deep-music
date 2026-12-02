@@ -262,12 +262,12 @@ onMounted(async () => {
 }
 .np-slide-enter-active,
 .np-slide-leave-active {
-  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease;
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-slide-enter-from,
 .np-slide-leave-to {
   transform: translateY(100%);
-  opacity: 0.6;
+  opacity: 0.85;
 }
 /* con la copertina in volo il player entra ed esce in dissolvenza */
 .np-fade-enter-active {

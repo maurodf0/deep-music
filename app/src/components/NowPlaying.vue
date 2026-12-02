@@ -26,6 +26,7 @@ import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
 import Slider from './Slider.vue'
 import QueuePanel from './QueuePanel.vue'
+import BottomSheet from './BottomSheet.vue'
 
 const player = usePlayerStore()
 const library = useLibraryStore()
@@ -744,9 +745,7 @@ const blobs = computed(() => {
     />
 
     <!-- pannello audio: timer, dissolvenza, equalizzatore -->
-    <view v-if="audioPanel" class="np-pop-dim anim-fade" @tap="audioPanel = false">
-      <view class="np-pop anim-sheet" :style="popStyle" @tap.stop="() => {}">
-        <view class="np-pop-handle" />
+    <BottomSheet :open="!!audioPanel" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="audioPanel = false">
         <text class="np-pop-title">Audio</text>
 
         <view class="row np-au-head">
@@ -782,13 +781,10 @@ const blobs = computed(() => {
         <view class="np-pop-off" :style="panel" @tap="audioPanel = false; ui.closeNowPlaying(); router.push('/settings/appearance')">
           <text class="np-pop-off-text">Colori e stile del player</text>
         </view>
-      </view>
-    </view>
+    </BottomSheet>
 
     <!-- Chromecast: dispositivi in rete -->
-    <view v-if="cast.pickerOpen" class="np-pop-dim anim-fade" @tap="cast.closePicker()">
-      <view class="np-pop anim-sheet" :style="popStyle" @tap.stop="() => {}">
-        <view class="np-pop-handle" />
+    <BottomSheet :open="!!cast.pickerOpen" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="cast.closePicker()">
         <text class="np-pop-title">Trasmetti a</text>
         <text class="np-pop-sub" :style="{ color: tone.text2 }">
           {{ cast.casting ? `Connesso a ${cast.device}` : 'Telefono e Chromecast devono essere sulla stessa Wi‑Fi' }}
@@ -807,13 +803,10 @@ const blobs = computed(() => {
           </view>
           <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">Cerco dispositivi…</text>
         </view>
-      </view>
-    </view>
+    </BottomSheet>
 
     <!-- scelta della lingua di traduzione -->
-    <view v-if="trPicker" class="np-pop-dim anim-fade" @tap="trPicker = false">
-      <view class="np-pop anim-sheet" :style="popStyle" @tap.stop="() => {}">
-        <view class="np-pop-handle" />
+    <BottomSheet :open="!!trPicker" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="trPicker = false">
         <text class="np-pop-title">Traduci il testo</text>
         <text class="np-pop-sub" :style="{ color: tone.text2 }">La traduzione appare sotto ogni verso</text>
         <view class="np-pop-list">
@@ -827,8 +820,7 @@ const blobs = computed(() => {
         <view v-if="prefs.state.lyricsTranslate" class="np-pop-off" :style="panel" @tap="pickLang(null)">
           <text class="np-pop-off-text">Mostra solo il testo originale</text>
         </view>
-      </view>
-    </view>
+    </BottomSheet>
   </view>
 </template>
 
@@ -1269,7 +1261,7 @@ const blobs = computed(() => {
   background-color: var(--scrim);
   justify-content: flex-end;
 }
-.np-pop {
+.np-sheet {
   background-color: #15151c;
   border-top-left-radius: 28px;
   border-top-right-radius: 28px;

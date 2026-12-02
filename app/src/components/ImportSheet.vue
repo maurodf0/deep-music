@@ -11,7 +11,9 @@ import { useUiStore } from '../stores/ui'
 import { artistNames } from '../utils/format'
 import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
+import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import { blockSheetDrag } from '../composables/sheetDrag'
 
 /**
  * Importa una playlist da Spotify (link pubblico, anche da «Condividi → Deep»)
@@ -71,6 +73,18 @@ async function run() {
   }
 }
 
+/** quota di brani trovati, per la barra */
+const foundPct = computed(() => (result.value ? `${Math.round((result.value.tracks.length * 100) / Math.max(1, result.value.total))}%` : '0%'))
+
+/* colori del blocco anteprima (come computed: vue-tsc non risolve bene gli store dentro lo slot) */
+const accentColor = computed(() => prefs.accent.colors[0])
+const onAccentColor = computed(() => prefs.onAccent)
+const iconColor = computed(() => ink.primary)
+
+function reset() {
+  result.value = null
+}
+
 function save() {
   const r = result.value
   if (!r?.tracks.length) return
@@ -91,11 +105,7 @@ function play() {
 </script>
 
 <template>
-  <Transition name="fade">
-    <view v-if="ui.importOpen" class="imp-root">
-      <view class="imp-backdrop anim-fade" @tap="!busy && ui.closeImport()" />
-      <view class="imp-sheet anim-sheet" :style="{ paddingBottom: `${bottom + 16}px` }">
-        <view class="imp-grabber" />
+  <BottomSheet :open="ui.importOpen" :z="86" panel-class="imp-sheet" :panel-style="{ paddingBottom: `${bottom + 16}px` }" @close="ui.closeImport()">
         <view class="row imp-head">
           <view class="imp-logo"><Icon name="addList" :size="20" :color="prefs.onAccent" /></view>
           <view class="fill">
@@ -128,6 +138,7 @@ function play() {
           </template>
           <template v-else>
             <textarea
+              @touchstart="blockSheetDrag"
               class="imp-input imp-area"
               :value="listText"
               placeholder="Un brano per riga, es.&#10;Måneskin - Beggin&#10;The Weeknd - Blinding Lights"
@@ -159,9 +170,9 @@ function play() {
             </view>
           </view>
           <view class="imp-meter">
-            <view class="imp-meter-fill" :style="{ width: `${Math.round((result.tracks.length / Math.max(1, result.total)) * 100)}%`, backgroundColor: prefs.accent.colors[0] }" />
+            <view class="imp-meter-fill" :style="{ width: foundPct, backgroundColor: accentColor }" />
           </view>
-          <scroll-view class="imp-list" scroll-orientation="vertical">
+          <scroll-view class="imp-list" scroll-orientation="vertical" @touchstart="blockSheetDrag">
             <view v-for="(t, k) in result.tracks.slice(0, 60)" :key="t.id" class="row imp-row">
               <text class="imp-row-n">{{ k + 1 }}</text>
               <Artwork :src="t.artwork" :size="40" :seed="t.id" :radius="6" />
@@ -176,17 +187,15 @@ function play() {
             </view>
           </scroll-view>
           <view class="row imp-actions">
-            <view class="imp-go imp-go--half" :style="{ backgroundColor: prefs.accent.colors[0] }" @tap="save">
-              <Icon name="plus" :size="18" :color="prefs.onAccent" />
-              <text class="imp-go-t imp-go-t--icon" :style="{ color: prefs.onAccent }">Salva in Libreria</text>
+            <view class="imp-go imp-go--half" :style="{ backgroundColor: accentColor }" @tap="save">
+              <Icon name="plus" :size="18" :color="onAccentColor" />
+              <text class="imp-go-t imp-go-t--icon" :style="{ color: onAccentColor }">Salva in Libreria</text>
             </view>
-            <view class="imp-round" @tap="play"><Icon name="play" :size="20" :color="ink.primary" /></view>
-            <view class="imp-round" @tap="result = null"><Icon name="close" :size="20" :color="ink.primary" /></view>
+            <view class="imp-round" @tap="play"><Icon name="play" :size="20" :color="iconColor" /></view>
+            <view class="imp-round" @tap="reset"><Icon name="close" :size="20" :color="iconColor" /></view>
           </view>
         </view>
-      </view>
-    </view>
-  </Transition>
+  </BottomSheet>
 </template>
 
 <style>
@@ -194,36 +203,10 @@ function play() {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
 }
-.imp-root {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 86;
-  justify-content: flex-end;
-}
-.imp-backdrop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.62);
-}
 .imp-sheet {
-  padding: 8px 20px 0 20px;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
+  padding-left: 20px;
+  padding-right: 20px;
   background-color: var(--md-surface-container-high);
-}
-.imp-grabber {
-  width: 38px;
-  height: 5px;
-  border-radius: 3px;
-  background-color: var(--label-4);
-  margin-bottom: 14px;
-  align-self: center;
 }
 .imp-logo {
   width: 44px;

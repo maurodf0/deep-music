@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ink, status } from '../utils/tokens'
-import { computed, ref, watch } from 'vue-lynx'
+import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
 import { api } from '../api/client'
 import { useNav } from '../composables/useNav'
@@ -12,7 +12,9 @@ import { useUiStore } from '../stores/ui'
 import { tileGradient } from '../utils/color'
 import { artistNames } from '../utils/format'
 import Artwork from './Artwork.vue'
+import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import { blockSheetDrag } from '../composables/sheetDrag'
 import type { IconName } from './icons'
 
 const ui = useUiStore()
@@ -22,7 +24,12 @@ const nav = useNav()
 const offline = useOfflineStore()
 const bottom = safeAreaBottom()
 
-const track = computed(() => ui.sheetTrack)
+/** resta l'ultimo brano mentre il drawer scende: il contenuto non sparisce a metà animazione */
+const track = shallowRef(ui.sheetTrack)
+watch(
+  () => ui.sheetTrack,
+  (t) => t && (track.value = t),
+)
 
 /** riproduzioni ufficiali del brano (da YouTube Music) */
 const views = ref<string | undefined>()
@@ -118,11 +125,8 @@ function createAndAdd() {
 </script>
 
 <template>
-  <Transition name="fade">
-  <view v-if="track" class="sheet-root">
-    <view class="sheet-backdrop anim-fade" @tap="ui.closeSheet()" />
-    <view class="sheet anim-sheet" :style="{ paddingBottom: `${bottom + 12}px` }">
-      <view class="sheet-grabber" />
+  <BottomSheet :open="!!ui.sheetTrack" :z="80" panel-class="sheet" :panel-style="{ paddingBottom: `${bottom + 12}px` }" @close="ui.closeSheet()">
+    <template v-if="track">
       <view class="sheet-head">
         <Artwork :src="track.artwork" :size="52" :seed="track.id" :radius="8" />
         <view class="sheet-head-text">
@@ -139,7 +143,7 @@ function createAndAdd() {
         </view>
       </view>
 
-      <scroll-view v-else class="sheet-scroll" scroll-orientation="vertical">
+      <scroll-view v-else class="sheet-scroll" scroll-orientation="vertical" @touchstart="blockSheetDrag">
         <view class="sheet-list">
           <view class="sheet-item" @tap="createAndAdd">
             <view class="row">
@@ -158,44 +162,13 @@ function createAndAdd() {
           </view>
         </view>
       </scroll-view>
-    </view>
-  </view>
-  </Transition>
+    </template>
+  </BottomSheet>
 </template>
 
 <style>
-.sheet-root {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 80;
-  justify-content: flex-end;
-}
-.sheet-backdrop {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.6);
-}
 .sheet {
-  background-color: var(--md-surface-container-low);
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  padding-top: 16px;
   max-height: 80%;
-}
-.sheet-grabber {
-  width: 32px;
-  height: 4px;
-  border-radius: 2px;
-  background-color: var(--md-on-surface-variant);
-  opacity: 0.4;
-  align-self: center;
-  margin-bottom: 18px;
 }
 .sheet-head {
   display: flex;
