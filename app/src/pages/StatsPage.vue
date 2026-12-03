@@ -233,8 +233,8 @@ function playTop() {
               </view>
               <text v-if="weekRecap.delta != null" class="st-week-delta">{{ weekRecap.delta >= 0 ? '+' : '−' }}{{ Math.abs(Math.round(weekRecap.delta)) }}% rispetto alla settimana prima</text>
             </view>
-            <view class="st-week-covers" :style="{ width: `${56 + Math.max(0, weekRecap.covers.length - 1) * 22}px` }">
-              <view v-for="(c, i) in weekRecap.covers" :key="c" class="st-week-cover" :style="{ left: `${i * 22}px`, zIndex: 3 - i }">
+            <view class="row st-week-covers">
+              <view v-for="(c, i) in weekRecap.covers" :key="c" class="st-week-cover" :style="i ? { marginLeft: '-26px' } : undefined">
                 <Artwork :src="c" :size="56" :seed="c" :radius="14" />
               </view>
             </view>
@@ -512,13 +512,13 @@ function playTop() {
   color: var(--label-2);
 }
 .st-week-covers {
-  position: relative;
-  height: 56px;
   margin-left: 12px;
 }
 .st-week-cover {
-  position: absolute;
-  top: 0;
+  border-radius: 16px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--md-surface-container-high);
 }
 .st-week-line {
   margin-top: 12px;
