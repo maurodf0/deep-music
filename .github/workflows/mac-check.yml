@@ -1,0 +1,75 @@
+# Compila l'app macOS (Apple Silicon) sui branch di lavoro e prova il motore,
+# senza pubblicare nulla. Il .dmg resta scaricabile tra gli artifact del run.
+name: Mac check
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: [desktop/**, bridge/**, app/src/**, .github/workflows/mac-check.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: mac-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            bridge/pnpm-lock.yaml
+      - name: Motore e interfaccia
+        run: |
+          (cd bridge && pnpm install --frozen-lockfile && pnpm build:mobile)
+          (cd app && pnpm install --frozen-lockfile && pnpm build)
+          bash desktop/build-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-files
+          retention-days: 1
+          path: |
+            bridge/dist/bridge.mjs
+            desktop/web-dist
+
+  mac:
+    needs: web
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-files
+      - name: Node per l'app (arm64)
+        run: |
+          NV=v20.18.1
+          curl -sSL -o /tmp/node.tar.gz "https://nodejs.org/dist/$NV/node-$NV-darwin-arm64.tar.gz"
+          mkdir -p desktop/vendor/node
+          tar -xzf /tmp/node.tar.gz -C desktop/vendor/node --strip-components=1
+      - name: App e dmg
+        run: zsh desktop/mac/build.sh
+      - name: Prova di avvio del motore
+        run: |
+          APP="desktop/build/Deep Music.app/Contents/Resources"
+          D=$(mktemp -d)
+          echo '{"engineKey":"prova","secretKey":"0000000000000000000000000000000000000000000000000000000000000000"}' | \
+            PORT=8799 DEEP_SECRETS=stdin "$APP/node" "$APP/engine/engine-main.mjs" "$D" "$APP/web" > "$D/log.txt" 2>&1 &
+          PID=$!
+          for i in $(seq 1 60); do
+            curl -s http://127.0.0.1:8799/health | grep -q ok && { echo "motore ok"; kill $PID; exit 0; }
+            sleep 1
+          done
+          cat "$D/log.txt"; exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deep-Music-Mac
+          retention-days: 14
+          path: desktop/build/*.dmg

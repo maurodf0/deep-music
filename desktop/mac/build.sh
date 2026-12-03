@@ -3,7 +3,7 @@
 # Prerequisiti: bridge/dist/bridge.mjs (node scripts/build-mobile.mjs) e desktop/web-dist (desktop/build-web.sh).
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-VER=$(grep -o 'versionName = "[^"]*"' $ROOT/android/app/build.gradle.kts | head -1 | cut -d'"' -f2)
+VER=${VER:-$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/version.json" | head -1)}
 NODE_BIN=${NODE_BIN:-$ROOT/desktop/vendor/node/bin/node}
 OUT=$ROOT/desktop/build; APP="$OUT/Deep Music.app"
 [ -x "$NODE_BIN" ] || { echo "manca node arm64 in $NODE_BIN"; exit 1; }

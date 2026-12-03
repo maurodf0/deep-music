@@ -22,16 +22,32 @@ const bottom = safeAreaBottom()
 
 const code = ref('')
 const name = ref('')
-watch(
-  () => ui.togetherOpen,
-  (open) => {
-    if (!open) return
-    name.value = prefs.state.togetherName || together.myName()
-    if (ui.togetherCode) code.value = prettyCode(ui.togetherCode.toUpperCase().replace(/[^A-Z0-9]/g, ''))
-    if (!together.active) void together.resume()
-  },
-)
 const codeOk = computed(() => code.value.replace(/[^a-zA-Z0-9]/g, '').length === 10)
+/** aperto da un link d'invito: si entra da soli, senza scrivere il codice */
+const joining = ref(false)
+watch(
+  () => [ui.togetherOpen, ui.togetherCode] as const,
+  async ([open, invite]) => {
+    if (!open) {
+      joining.value = false
+      return
+    }
+    name.value = prefs.state.togetherName || together.myName()
+    if (!invite) {
+      if (!together.active) void together.resume()
+      return
+    }
+    const clean = invite.toUpperCase().replace(/[^A-Z0-9]/g, '')
+    code.value = prettyCode(clean)
+    ui.togetherCode = ''
+    // già dentro questa sessione: niente da fare
+    if (together.active && together.status.code === clean) return
+    joining.value = true
+    await together.join(clean)
+    if (together.active) joining.value = false
+  },
+  { immediate: true },
+)
 const accent = computed(() => prefs.accent.colors[0])
 const onAccent = computed(() => prefs.onAccent)
 const pretty = computed(() => prettyCode(together.status.code))
@@ -56,9 +72,11 @@ function start() {
   }
   void together.start()
 }
-function join() {
+async function join() {
   saveName()
-  if (codeOk.value) void together.join(code.value)
+  if (!codeOk.value || together.busy) return
+  await together.join(code.value)
+  if (together.active) joining.value = false
 }
 function initial(n: string) {
   return (n.trim()[0] ?? '?').toUpperCase()
@@ -77,23 +95,28 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       </view>
     </view>
 
-    <!-- nessuna sessione: avvia o entra -->
-    <view v-if="!together.active" class="tg-body">
+    <!-- arrivato da un invito: entra da solo -->
+    <view v-if="!together.active && joining" class="tg-body tg-joining">
+      <text class="tg-joining-t">{{ together.busy ? 'Entro nella sessione…' : 'Non sono riuscito a entrare' }}</text>
+      <text v-if="together.error" class="tg-err">{{ together.error }}</text>
+      <view v-if="!together.busy" class="row tg-actions">
+        <view class="tg-act" :style="{ backgroundColor: accent }" @tap="join">
+          <Icon name="refresh" :size="18" :color="onAccent" />
+          <text class="tg-act-t" :style="{ color: onAccent }">Riprova</text>
+        </view>
+        <view class="tg-act tg-act--ghost" @tap="joining = false">
+          <text class="tg-act-t">Indietro</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- nessuna sessione: entra con un codice o avviane una -->
+    <view v-else-if="!together.active" class="tg-body">
       <text class="tg-label">Il tuo nome</text>
       <input class="tg-input" :value="name" placeholder="Come ti vedono gli altri" :maxlength="30" @input="(e: any) => (name = e.detail.value)" @blur="saveName" />
 
-      <view class="tg-cta" :class="{ 'tg-cta--busy': together.busy }" :style="{ backgroundColor: accent }" @tap="!together.busy && start()">
-        <Icon name="together" :size="20" :color="onAccent" />
-        <text class="tg-cta-t" :style="{ color: onAccent }">{{ together.busy ? 'Un attimo…' : 'Avvia una sessione' }}</text>
-      </view>
-
-      <view class="row tg-or">
-        <view class="tg-or-line" />
-        <text class="tg-or-t">oppure entra con un codice</text>
-        <view class="tg-or-line" />
-      </view>
-      <view class="tg-join">
-        <view>
+      <text class="tg-label tg-label--gap">Hai ricevuto un codice?</text>
+      <view>
         <input
           class="tg-input tg-code-in"
           :value="code"
@@ -103,12 +126,22 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
           @input="(e: any) => (code = e.detail.value)"
           @confirm="join"
         />
-        </view>
-        <view class="tg-join-btn" :style="codeOk ? { backgroundColor: accent } : undefined" @tap="join">
-          <Icon name="chevronRight" :size="22" :color="codeOk ? onAccent : 'rgba(255,255,255,0.4)'" />
-        </view>
+      </view>
+      <view class="tg-cta" :class="{ 'tg-cta--busy': together.busy, 'tg-cta--off': !codeOk }" :style="codeOk ? { backgroundColor: accent } : undefined" @tap="join">
+        <Icon name="together" :size="20" :color="codeOk ? onAccent : 'rgba(255,255,255,0.45)'" />
+        <text class="tg-cta-t" :style="{ color: codeOk ? onAccent : 'rgba(255,255,255,0.45)' }">{{ together.busy ? 'Un attimo…' : 'Entra nella sessione' }}</text>
       </view>
       <text v-if="together.error" class="tg-err">{{ together.error }}</text>
+
+      <view class="row tg-or">
+        <view class="tg-or-line" />
+        <text class="tg-or-t">oppure fai ascoltare tu</text>
+        <view class="tg-or-line" />
+      </view>
+      <view class="tg-cta tg-cta--ghost" :class="{ 'tg-cta--busy': together.busy }" @tap="!together.busy && start()">
+        <Icon name="play" :size="20" color="#ffffff" />
+        <text class="tg-cta-t">Avvia una nuova sessione</text>
+      </view>
       <text class="tg-note">I messaggi passano cifrati da un relay pubblico (ntfy.sh): senza il codice nessuno può leggerli o entrare.</text>
     </view>
 
@@ -213,11 +246,32 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   align-items: center;
   justify-content: center;
 }
+.tg-cta--off {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.tg-cta--ghost {
+  border-width: 1px;
+  border-style: solid;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.tg-label--gap {
+  margin-top: 20px;
+}
+.tg-joining {
+  align-items: center;
+  padding: 18px 0 6px 0;
+}
+.tg-joining-t {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+}
 .tg-cta--busy {
   opacity: 0.7;
 }
 .tg-cta-t {
   margin-left: 10px;
+  color: #ffffff;
   font-size: 16px;
   font-weight: 800;
 }
@@ -239,7 +293,6 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   position: relative;
 }
 .tg-code-in {
-  padding-right: 64px;
   font-size: 18px;
   font-weight: 800;
   letter-spacing: 2px;

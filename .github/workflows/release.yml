@@ -165,3 +165,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload "v${{ needs.release.outputs.version }}" dist/*.exe dist/*.blockmap dist/latest.yml --clobber
+
+  # App macOS (Apple Silicon): Deep Music.app in un .dmg, con firma ad hoc
+  mac:
+    needs: release
+    if: needs.release.outputs.skip != 'true'
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-files
+
+      - name: Node per l'app (arm64)
+        run: |
+          NV=v20.18.1
+          curl -sSL -o /tmp/node.tar.gz "https://nodejs.org/dist/$NV/node-$NV-darwin-arm64.tar.gz"
+          mkdir -p desktop/vendor/node
+          tar -xzf /tmp/node.tar.gz -C desktop/vendor/node --strip-components=1
+
+      - name: App e dmg
+        env:
+          VER: ${{ needs.release.outputs.version }}
+        run: zsh desktop/mac/build.sh
+
+      - name: Prova di avvio del motore
+        run: |
+          APP="desktop/build/Deep Music.app/Contents/Resources"
+          D=$(mktemp -d)
+          echo '{"engineKey":"prova","secretKey":"0000000000000000000000000000000000000000000000000000000000000000"}' | \
+            PORT=8799 DEEP_SECRETS=stdin "$APP/node" "$APP/engine/engine-main.mjs" "$D" "$APP/web" > "$D/log.txt" 2>&1 &
+          PID=$!
+          for i in $(seq 1 60); do
+            curl -s http://127.0.0.1:8799/health | grep -q ok && { echo "motore ok"; kill $PID; exit 0; }
+            sleep 1
+          done
+          cat "$D/log.txt"; exit 1
+
+      - name: Carica nella release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.release.outputs.version }}" desktop/build/*.dmg --clobber
