@@ -127,7 +127,7 @@ async function lrclib(q: Query): Promise<ProviderLyrics | null> {
  */
 export async function searchByLyrics(phrase: string): Promise<{ title: string; artist: string; line: string }[]> {
   const list = ((await getJson(`https://lrclib.net/api/search?${qs({ q: phrase })}`, { headers: { 'User-Agent': UA } }).catch(() => null)) ?? []) as LrcRecord[]
-  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[!-/:-@[-`{-~‐-⁯¡-¿　-〿]/g, ' ').replace(/\s+/g, ' ').trim()
   const words = norm(phrase).split(' ').filter((w) => w.length > 1)
   const out: { title: string; artist: string; line: string; score: number }[] = []
   const seen = new Set<string>()
