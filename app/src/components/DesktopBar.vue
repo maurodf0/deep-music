@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue-lynx'
 
 import { useLibraryStore } from '../stores/library'
 import { usePlayerStore } from '../stores/player'
+import { layout, sideQueueFits } from '../config'
 import { usePrefsStore } from '../stores/prefs'
+import { useSyncStore } from '../stores/sync'
 import { useUiStore, type PlayerTab } from '../stores/ui'
 import { mix, rgba } from '../utils/color'
 import { artistNames, formatTime } from '../utils/format'
@@ -21,6 +23,7 @@ import Slider from './Slider.vue'
 const player = usePlayerStore()
 const prefs = usePrefsStore()
 const ui = useUiStore()
+const sync = useSyncStore()
 const library = useLibraryStore()
 
 const ART_ID = 'mini-art'
@@ -49,14 +52,21 @@ function openTab(tab: PlayerTab) {
   }
   ui.openNowPlayingFrom(ART_ID, 8, t.value?.artwork, tab)
 }
+/** coda: con la finestra larga apre e chiude quella fissa a destra, altrimenti la scheda del brano */
+const queueOn = computed(() => tabOn('queue') || (!ui.nowPlayingOpen && layout.sideQueue))
+function queueTap() {
+  if (!ui.nowPlayingOpen && sideQueueFits()) prefs.state.sideQueue = !prefs.state.sideQueue
+  else openTab('queue')
+}
 function toggleOpen() {
   if (ui.nowPlayingOpen) ui.closeNowPlaying()
   else openTab(ui.desktopTab)
 }
 function like() {
   if (!t.value) return
-  const on = library.toggleLike(t.value)
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono')
+  const liked0 = t.value
+  const on = library.toggleLike(liked0)
+  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
 }
 
 /* la barra non si smonta: il volo di ritorno atterra qui quando il brano si chiude */
@@ -125,8 +135,11 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
       <view class="db-icon" :class="{ 'db-icon--on': tabOn('lyrics') }" @tap="openTab('lyrics')">
         <Icon name="lyrics" :size="19" :color="tabOn('lyrics') ? accent : ink.secondary" />
       </view>
-      <view class="db-icon" :class="{ 'db-icon--on': tabOn('queue') }" @tap="openTab('queue')">
-        <Icon name="queue" :size="19" :color="tabOn('queue') ? accent : ink.secondary" />
+      <view class="db-icon" :class="{ 'db-icon--on': queueOn }" @tap="queueTap">
+        <Icon name="queue" :size="19" :color="queueOn ? accent : ink.secondary" />
+      </view>
+      <view v-if="sync.configured" class="db-icon" @tap="ui.devicesOpen = true">
+        <Icon name="devices" :size="19" :color="sync.playingElsewhere ? accent : ink.secondary" />
       </view>
       <view class="db-icon" @tap="t && ui.openTrackSheet(t)"><Icon name="more" :size="18" :color="ink.secondary" /></view>
       <view class="db-icon" @tap="toggleOpen">

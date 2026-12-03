@@ -233,7 +233,7 @@ function copy() {
 .share-card {
   width: 230px;
   padding: 16px 16px 16px 16px;
-  border-radius: 22px;
+  border-radius: 20px;
   align-items: center;
   box-shadow: 0px 16px 36px rgba(0, 0, 0, 0.5);
 }

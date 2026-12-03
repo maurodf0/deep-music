@@ -181,7 +181,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 .lib-import {
   margin: 6px 20px 4px 20px;
   padding: 14px 14px 14px 14px;
-  border-radius: 24px;
+  border-radius: 20px;
   background-color: var(--md-surface-container);
   border-width: 1px;
   border-style: solid;

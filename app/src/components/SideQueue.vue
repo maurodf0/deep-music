@@ -1,0 +1,103 @@
+<script setup lang="ts">
+import { computed } from 'vue-lynx'
+
+import { DESKTOP_BAR_H, SIDE_QUEUE_W } from '../config'
+import { usePlayerStore } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
+import { artistNames, hiRes } from '../utils/format'
+import { ink } from '../utils/tokens'
+import Artwork from './Artwork.vue'
+import Icon from './Icon.vue'
+import QueuePanel from './QueuePanel.vue'
+
+/**
+ * Desktop con finestra larga: coda sempre visibile a destra dei contenuti,
+ * con il brano in corso in cima. Si chiude con la X o con il pulsante della
+ * coda nella barra in basso (preferenza ricordata).
+ */
+const player = usePlayerStore()
+const prefs = usePrefsStore()
+
+const style = computed(() => ({
+  width: `${SIDE_QUEUE_W}px`,
+  bottom: `${DESKTOP_BAR_H}px`,
+  backgroundColor: prefs.cardBg,
+  borderLeftColor: prefs.cardLine,
+}))
+</script>
+
+<template>
+  <view class="sq" :style="style">
+    <view class="row sq-head">
+      <text class="fill sq-title">In coda</text>
+      <view class="sq-x" @tap="prefs.state.sideQueue = false">
+        <Icon name="close" :size="18" :color="ink.secondary" />
+      </view>
+    </view>
+    <view v-if="player.current" class="row sq-now">
+      <Artwork :src="hiRes(player.current.artwork)" :size="56" :seed="player.current.id" :radius="prefs.artRadius(10)" />
+      <view class="fill sq-now-text">
+        <text class="sq-cap">In riproduzione</text>
+        <text class="sq-now-t" text-maxline="1">{{ player.current.title }}</text>
+        <text class="sq-now-s" text-maxline="1">{{ artistNames(player.current.artists, '') }}</text>
+      </view>
+    </view>
+    <QueuePanel class="sq-list" :text2="ink.secondary" :text3="ink.tertiary" :panel="{ borderColor: prefs.cardLine }" />
+  </view>
+</template>
+
+<style>
+.sq {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 40;
+  border-left-width: 1px;
+  border-left-style: solid;
+}
+.sq-head {
+  align-items: center;
+  padding: 18px 12px 8px 20px;
+}
+.sq-title {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 22px;
+  color: var(--label);
+}
+.sq-x {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  align-items: center;
+  justify-content: center;
+}
+.sq-now {
+  align-items: center;
+  margin: 4px 16px 8px 16px;
+  padding: 10px;
+  border-radius: 20px;
+  background-color: var(--md-surface-container-high);
+}
+.sq-now-text {
+  margin-left: 12px;
+}
+.sq-cap {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--md-primary);
+}
+.sq-now-t {
+  margin-top: 1px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--label);
+}
+.sq-now-s {
+  font-size: 13px;
+  color: var(--label-2);
+}
+.sq-list {
+  flex: 1;
+}
+</style>

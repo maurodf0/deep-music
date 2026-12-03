@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ink, surface } from '../utils/tokens'
-import { safeAreaTop, screenWidth } from '../config'
+import { platform, safeAreaTop, screenWidth } from '../config'
 import { computed, ref, watch, watchEffect } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
@@ -24,6 +24,7 @@ import { useUiStore } from '../stores/ui'
 import { useAccountStore } from '../stores/account'
 import { livePos, platformIcon, useSyncStore } from '../stores/sync'
 import M3Shape from '../components/M3Shape.vue'
+import M3Button from '../components/m3/M3Button.vue'
 import { useScheme } from '../composables/useSurface'
 import { shapeFor } from '../utils/shapes'
 
@@ -48,11 +49,22 @@ const resume = computed(() => {
   if (!d?.np) return null
   const key = `${d.id}:${d.np.at}`
   if (resumeHidden.value === key || player.current?.id === d.np.track.id) return null
-  // qui sta già suonando altro e là è fermo: niente invito a riprendere
-  if (player.current && !d.np.playing) return null
+  // qui c'è già un brano: i dispositivi stanno nel mini player (icona con il puntino)
+  if (player.current) return null
   return { d, np: d.np, key }
 })
 const scheme = useScheme()
+
+/* suggerimento una tantum (anche per chi aveva già l'app): collega gli altri dispositivi */
+const devicesTip = computed(() => sync.loaded && !sync.configured && prefs.state.onboarded && !prefs.state.tips.includes('devices'))
+const tipTitle = platform === 'web' ? 'Porta Deep anche sul telefono' : 'Usa Deep anche sul computer'
+function closeTip() {
+  prefs.state.tips = [...prefs.state.tips, 'devices']
+}
+function openTip() {
+  closeTip()
+  void router.push('/settings/devices')
+}
 
 /* ------------------------------------------- movimento */
 const homeUi = useUiStore()
@@ -244,6 +256,22 @@ function openMood(m: MoodChip) {
         </view>
         <view class="resume-play" :style="{ backgroundColor: scheme.primary }"><Icon name="play" :size="20" :color="scheme.onPrimary" /></view>
         <view class="resume-x" @tap.stop="resumeHidden = resume.key"><Icon name="close" :size="16" :color="scheme.onSecondaryContainer" /></view>
+      </view>
+
+      <!-- suggerimento: collega gli altri dispositivi (una volta sola) -->
+      <view v-if="devicesTip && !resume" class="tip" :style="{ backgroundColor: scheme.surfaceContainerHigh }">
+        <view class="row tip-head">
+          <view class="tip-icon" :style="{ backgroundColor: scheme.primaryContainer }"><Icon name="devices" :size="22" :color="scheme.onPrimaryContainer" /></view>
+          <view class="fill">
+            <text class="tip-title">{{ tipTitle }}</text>
+            <text class="tip-sub">Stessa libreria e playlist ovunque, e riprendi il brano dal punto in cui eri</text>
+          </view>
+        </view>
+        <view class="row tip-actions">
+          <M3Button label="Non ora" variant="text" size="sm" @tap="closeTip" />
+          <view class="tip-gap" />
+          <M3Button label="Collega" icon="devices" size="sm" @tap="openTip" />
+        </view>
       </view>
 
       <!-- mood & generi -->
@@ -547,6 +575,41 @@ function openMood(m: MoodChip) {
   border-radius: 22px;
   align-items: center;
   justify-content: center;
+}
+.tip {
+  margin: 4px 16px 14px 16px;
+  padding: 16px 16px 10px 16px;
+  border-radius: 20px;
+}
+.tip-head {
+  align-items: center;
+}
+.tip-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  margin-right: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.tip-title {
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 19px;
+  color: var(--label);
+}
+.tip-sub {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 19px;
+  color: var(--label-2);
+}
+.tip-actions {
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+.tip-gap {
+  width: 8px;
 }
 .resume-x {
   width: 32px;

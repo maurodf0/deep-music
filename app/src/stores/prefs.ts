@@ -86,6 +86,10 @@ interface PrefsState {
   wavyProgress: boolean
   /** guida iniziale già vista */
   onboarded: boolean
+  /** suggerimenti una tantum già chiusi (es. 'devices') */
+  tips: string[]
+  /** desktop: coda sempre visibile a destra quando la finestra è larga */
+  sideQueue: boolean
   /** riepilogo annuale visibile anche fuori da dicembre (anteprima) */
   recapPreview: boolean
   /** aggiornamenti scaricati e installati da soli (anche l'APK), senza chiedere */
@@ -124,6 +128,8 @@ const DEFAULTS: PrefsState = {
   playerMinimal: false,
   wavyProgress: true,
   onboarded: false,
+  tips: [],
+  sideQueue: true,
   recapPreview: false,
   autoUpdate: true,
   v: 5,

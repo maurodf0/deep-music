@@ -507,6 +507,21 @@ export const usePlayerStore = defineStore('player', () => {
     originalQueue.value = null
   }
 
+  /**
+   * Fotografia dei prossimi brani: la funzione restituita li rimette com'erano
+   * (per «Annulla»), solo se nel frattempo il brano in corso non è cambiato.
+   */
+  function snapshotUpNext(): () => void {
+    const id = current.value?.id
+    const next = upNext.value
+    const orig = originalQueue.value
+    return () => {
+      if (current.value?.id !== id || index.value < 0) return
+      queue.value = [...queue.value.slice(0, index.value + 1), ...next]
+      originalQueue.value = orig
+    }
+  }
+
   /** Svuota i prossimi brani: resta solo quello in corso. */
   function clearUpNext() {
     if (index.value < 0) return
@@ -711,6 +726,7 @@ export const usePlayerStore = defineStore('player', () => {
     playNext,
     addToQueue,
     removeFromQueue,
+    snapshotUpNext,
     moveInQueue,
     clearUpNext,
     toggleShuffle,

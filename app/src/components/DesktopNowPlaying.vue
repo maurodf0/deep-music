@@ -15,6 +15,7 @@ import { measure, nextFrame } from '../utils/measure'
 import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
+import LyricsSkeleton from './LyricsSkeleton.vue'
 import QueuePanel from './QueuePanel.vue'
 
 /**
@@ -88,8 +89,9 @@ const langLabel = computed(() => LYRICS_LANGS.find((l) => l.code === prefs.state
 
 function like() {
   if (!player.current) return
-  const on = library.toggleLike(player.current)
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono')
+  const liked0 = player.current
+  const on = library.toggleLike(liked0)
+  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
 }
 function openArtist() {
   const a = player.current?.artists.find((x) => x.id)
@@ -167,7 +169,7 @@ onBeforeUnmount(() => {
           @touchstart="userScrollUntil = Date.now() + 4000"
         >
           <view class="dnp-lyrics">
-            <text v-if="lyrics.loading.value" class="dnp-empty" :style="{ color: tone.text2 }">Carico il testo…</text>
+            <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" :size="30" />
             <template v-else-if="lines.length">
               <view v-for="(l, i) in lines" :id="`dlyr-${i}`" :key="i" class="dnp-line" :style="lineStyle(i)" @tap="l.t != null && player.seek(l.t)">
                 <text v-if="l.text.trim()" class="dnp-line-text">{{ l.text }}</text>

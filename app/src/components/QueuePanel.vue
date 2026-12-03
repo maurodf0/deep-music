@@ -82,14 +82,16 @@ function swipeEnd() {
 }
 
 function remove(i: number) {
+  const undo = player.snapshotUpNext()
   player.removeFromQueue(player.index + 1 + i)
-  ui.showToast('Tolto dalla coda')
+  ui.showToast('Tolto dalla coda', { icon: 'queue', action: { label: 'Annulla', run: undo } })
 }
 
 function clear() {
   if (!player.upNext.length) return
+  const undo = player.snapshotUpNext()
   player.clearUpNext()
-  ui.showToast('Coda svuotata')
+  ui.showToast('Coda svuotata', { icon: 'queue', action: { label: 'Annulla', run: undo } })
 }
 
 function rowStyle(i: number) {

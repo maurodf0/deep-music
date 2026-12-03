@@ -106,7 +106,12 @@ const actions = computed<Action[]>(() => {
   if (artist) list.push({ key: 'artist', label: "Vai all'artista", icon: 'user', run: () => (nav.openArtist(artist), done()) })
   if (ui.sheetPlaylistId) {
     const pid = ui.sheetPlaylistId
-    list.push({ key: 'remove', label: 'Rimuovi dalla playlist', icon: 'trash', danger: true, run: () => (library.removeFromPlaylist(pid, t.id), done('Rimosso dalla playlist')) })
+    list.push({ key: 'remove', label: 'Rimuovi dalla playlist', icon: 'trash', danger: true, run: () => {
+        const undo = library.removeFromPlaylist(pid, t.id)
+        ui.closeSheet()
+        ui.showToast('Rimosso dalla playlist', { icon: 'trash', action: { label: 'Annulla', run: undo } })
+      },
+    })
   }
   return list
 })

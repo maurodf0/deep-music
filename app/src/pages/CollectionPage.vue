@@ -201,7 +201,9 @@ async function toggleDownload() {
 
 function toggleSave() {
   if (!savedCard.value) return
-  ui.showToast(library.toggleSave(savedCard.value) ? 'Aggiunto alla libreria' : 'Rimosso dalla libreria')
+  const card = savedCard.value
+  const on = library.toggleSave(card)
+  ui.showToast(on ? 'Aggiunto alla libreria' : 'Rimosso dalla libreria', { icon: on ? 'check' : 'trash', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleSave(card) } })
 }
 
 /* ------------------------------------------------ playlist locale: modifica */
@@ -221,8 +223,8 @@ function saveEdit() {
 function remove() {
   if (!localPlaylist.value) return
   const name = localPlaylist.value.name
-  library.deletePlaylist(localPlaylist.value.id)
-  ui.showToast(`Eliminata «${name}»`)
+  const undo = library.deletePlaylist(localPlaylist.value.id)
+  ui.showToast(`Eliminata «${name}»`, { icon: 'trash', action: { label: 'Annulla', run: undo } })
   router.back()
 }
 

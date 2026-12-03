@@ -151,7 +151,7 @@ function tap() {
 .upd-rel {
   padding: 14px 16px;
   margin-bottom: 10px;
-  border-radius: 18px;
+  border-radius: 20px;
   background-color: var(--surface-3);
 }
 .upd-rel-head {

@@ -392,7 +392,7 @@ const scheme = useScheme()
 .browse-tile {
   position: relative;
   height: 100px;
-  border-radius: 24px;
+  border-radius: 20px;
   padding: 16px 16px;
   overflow: hidden;
   justify-content: flex-start;

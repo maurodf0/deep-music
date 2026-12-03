@@ -2,9 +2,17 @@ import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue-lynx'
 
 import type { Track } from '../../../shared/music'
+import type { IconName } from '../components/icons'
 import type { ShareTarget } from '../services/share'
 import { measure, type Rect } from '../utils/measure'
 import { isDesktop } from '../config'
+
+export interface Toast {
+  id: number
+  text: string
+  icon?: IconName
+  action?: { label: string; run: () => void }
+}
 
 export type PlayerTab = 'artwork' | 'lyrics' | 'queue'
 
@@ -84,7 +92,7 @@ export const useUiStore = defineStore('ui', () => {
     onboardingOpen.value = true
   }
 
-  const toast = ref<{ id: number; text: string } | null>(null)
+  const toast = shallowRef<Toast | null>(null)
   let toastTimer: ReturnType<typeof setTimeout> | null = null
 
   /* ------------------------------------------------ copertina che vola */
@@ -167,10 +175,21 @@ export const useUiStore = defineStore('ui', () => {
   /** QR di accesso inquadrato: un altro dispositivo chiede l'accesso di questo */
   const giveLogin = ref<{ code: string; pk: string; name: string } | null>(null)
 
-  function showToast(text: string) {
-    toast.value = { id: Date.now(), text }
+  /** dispositivi collegati: un solo foglio, aperto da mini player, player, Home */
+  const devicesOpen = ref(false)
+
+  /**
+   * Avviso in basso. `action` aggiunge un pulsante (es. «Annulla»): l'avviso
+   * resta qualche secondo in più per dare il tempo di toccarlo.
+   */
+  function showToast(text: string, opts: { icon?: IconName; action?: { label: string; run: () => void } } = {}) {
+    toast.value = { id: Date.now(), text, ...opts }
     if (toastTimer) clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => (toast.value = null), 2200)
+    toastTimer = setTimeout(() => (toast.value = null), opts.action ? 4500 : 2400)
+  }
+  function hideToast() {
+    if (toastTimer) clearTimeout(toastTimer)
+    toast.value = null
   }
 
   return {
@@ -209,6 +228,8 @@ export const useUiStore = defineStore('ui', () => {
     onboardingOpen,
     openOnboarding,
     showToast,
+    hideToast,
+    devicesOpen,
     togetherOpen,
     togetherCode,
     giveLogin,

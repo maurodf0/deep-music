@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.4 — 2026-12-03
+
+- Dispositivi in un posto solo: tocca l'icona dei dispositivi nel mini player (o nella barra in basso su PC e Mac) per vedere cosa suona sugli altri, ascoltarlo qui o passare la musica lì. Il puntino colorato ti dice che su un altro dispositivo sta suonando qualcosa
+- In Home, una volta sola, un suggerimento per collegare gli altri dispositivi (anche per chi usa Deep da tempo); «Non ora» lo chiude per sempre
+- Mentre il testo si carica compaiono le sagome delle righe invece della scritta «Carico il testo…»
+- Gli avvisi in basso hanno un'icona e, quando togli qualcosa (Mi piace, un brano da una playlist, una playlist, la coda, un album dalla libreria), il pulsante «Annulla»
+- Angoli delle schede uguali in tutta l'app
+- PC e Mac: con la finestra larga la coda resta sempre visibile a destra (si chiude con la X o con il pulsante della coda); i contenuti non si allargano più oltre una misura comoda da leggere
+
 ## 0.18.3 — 2026-12-03
 
 - Dispositivi più affidabili: «Continua da» e «In riproduzione su» ora si aggiornano davvero in pochi secondi, in entrambe le direzioni (anche il telefono vede cosa suona il PC), e il passaggio della musica da un dispositivo all'altro arriva sempre

@@ -6,6 +6,7 @@ import ColorWave from './components/ColorWave.vue'
 import CoverFlight from './components/CoverFlight.vue'
 import DesktopBar from './components/DesktopBar.vue'
 import DesktopNowPlaying from './components/DesktopNowPlaying.vue'
+import SideQueue from './components/SideQueue.vue'
 import Sidebar from './components/Sidebar.vue'
 import MiniPlayer from './components/MiniPlayer.vue'
 import NowPlaying from './components/NowPlaying.vue'
@@ -18,12 +19,13 @@ import QrLoginSheet from './components/QrLoginSheet.vue'
 import GiveLoginSheet from './components/GiveLoginSheet.vue'
 import { useTogetherStore } from './stores/together'
 import { useSyncStore } from './stores/sync'
+import DevicesSheet from './components/DevicesSheet.vue'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
 import { api, bridgeUrl } from './api/client'
-import { contentWidth, initialLink, isDesktop, platform, safeAreaBottom, safeAreaTop, SIDEBAR_W, viewport } from './config'
+import { contentWidth, initialLink, isDesktop, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
 import { askNotifications, moveToBackground, onNativeEvent } from './services/native'
 import { useAccountStore } from './stores/account'
@@ -127,10 +129,14 @@ onNativeEvent('deepViewport', (p) => {
 const desktop = computed(() => isDesktop())
 /** cambia quando serve ricostruire le misure (modalità o larghezza/altezza di ~24px) */
 const layoutKey = computed(() => `${desktop.value ? 'd' : 'm'}-${Math.round(contentWidth() / 24)}-${Math.round(viewport.h / 24)}`)
+/** coda fissa a destra: finestra larga e brano in corso (la schermata del brano le passa sopra) */
+const sideQueue = computed(() => desktop.value && prefs.state.sideQueue && !!player.current && !fullscreen.value && sideQueueFits())
+watch(sideQueue, (v) => (layout.sideQueue = v), { immediate: true })
 const stageStyle = computed(() => {
   if (!desktop.value) return {}
   const cw = contentWidth()
-  const left = SIDEBAR_W + Math.max(0, Math.floor((viewport.w - SIDEBAR_W - cw) / 2))
+  const free = viewport.w - SIDEBAR_W - (sideQueue.value ? SIDE_QUEUE_W : 0)
+  const left = SIDEBAR_W + Math.max(0, Math.floor((free - cw) / 2))
   return { left: `${left}px`, width: `${cw}px`, right: 'auto' }
 })
 
@@ -231,6 +237,7 @@ onMounted(async () => {
     <ImportSheet />
     <TogetherSheet />
     <SyncRequestSheet />
+    <DevicesSheet />
     <QrLoginSheet />
     <GiveLoginSheet />
     <UpdateSheet />
@@ -243,6 +250,9 @@ onMounted(async () => {
     <!-- Mac: schermata del brano a tutta finestra e barra del player fissa in basso -->
     <Transition name="np-fade">
       <DesktopNowPlaying v-if="desktop && ui.nowPlayingOpen && player.current" />
+    </Transition>
+    <Transition name="fade">
+      <SideQueue v-if="sideQueue" />
     </Transition>
     <DesktopBar v-if="desktop && !fullscreen && player.current" />
     <!-- copertina in volo: sopra tutto, coordinate della finestra -->

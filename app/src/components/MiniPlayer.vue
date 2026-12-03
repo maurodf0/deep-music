@@ -4,6 +4,7 @@ import { computed, onMounted } from 'vue-lynx'
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
 import { usePrefsStore } from '../stores/prefs'
+import { useSyncStore } from '../stores/sync'
 import { artistNames, hiRes } from '../utils/format'
 import { measure, nextFrame } from '../utils/measure'
 import Artwork from './Artwork.vue'
@@ -14,6 +15,7 @@ const props = withDefaults(defineProps<{ /** dentro la barra laterale del Mac */
 const player = usePlayerStore()
 const ui = useUiStore()
 const prefs = usePrefsStore()
+const sync = useSyncStore()
 
 /**
  * Capsula opaca in stile Apple Music, senza vetro né gradienti: un colore
@@ -87,6 +89,11 @@ onMounted(async () => {
         <text class="mini-title" text-maxline="1">{{ player.current.title }}</text>
         <text class="mini-sub" text-maxline="1">{{ subline }}</text>
       </view>
+      <!-- dispositivi: il puntino dice che su un altro sta suonando qualcosa -->
+      <view v-if="sync.configured" class="mini-btn" @tap.stop="ui.devicesOpen = true">
+        <Icon name="devices" :size="22" :color="sync.playingElsewhere ? accent : prefs.scheme.onSurfaceVariant" />
+        <view v-if="sync.playingElsewhere" class="mini-dot" :style="playBtn" />
+      </view>
       <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="player.toggle()">
         <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />
       </view>
@@ -153,6 +160,14 @@ onMounted(async () => {
   height: 48px;
   align-items: center;
   justify-content: center;
+}
+.mini-dot {
+  position: absolute;
+  top: 9px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
 }
 .mini-progress {
   height: 3px;

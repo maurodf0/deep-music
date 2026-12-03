@@ -452,7 +452,7 @@ text {
 .dk-code {
   margin-top: 18px;
   padding: 12px 26px;
-  border-radius: 18px;
+  border-radius: 20px;
   background-color: var(--surface-3);
 }
 .dk-code-t {

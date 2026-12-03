@@ -14,7 +14,7 @@ import { useUiStore, type PlayerTab } from '../stores/ui'
 import { contrast, glow, mix, playerBackground, rgba } from '../utils/color'
 import type { EqPreset } from '../services/audio'
 import { useCastStore } from '../stores/cast'
-import { livePos, platformIcon, useSyncStore } from '../stores/sync'
+import { useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
@@ -24,6 +24,7 @@ import Artwork from './Artwork.vue'
 import ColorWave from './ColorWave.vue'
 import HeroArtwork from './HeroArtwork.vue'
 import Icon from './Icon.vue'
+import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
 import Slider from './Slider.vue'
@@ -165,8 +166,9 @@ const panelOn = computed(() => ({
 
 function like(btnId?: string) {
   if (!player.current) return
-  const on = library.toggleLike(player.current)
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono')
+  const liked0 = player.current
+  const on = library.toggleLike(liked0)
+  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
   if (on && btnId) burst(btnId)
 }
 
@@ -442,7 +444,6 @@ const chipOnText = computed(() => ({ color: surface.value.primaryText }))
 /* ------------------------------------------------ chromecast */
 const cast = useCastStore()
 const sync = useSyncStore()
-const devicesOpen = ref(false)
 
 /* ------------------------------------------- testo sincronizzato */
 let userScrollUntil = 0
@@ -539,7 +540,7 @@ const blobs = computed(() => {
           <text class="np-tg-count-t" :style="{ color: surface.primaryText }">{{ together.people.length }}</text>
         </view>
       </view>
-      <view v-if="sync.configured && sync.online.length" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="topChip" @tap="devicesOpen = true">
+      <view v-if="sync.configured" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="topChip" @tap="ui.devicesOpen = true">
         <Icon name="devices" :size="20" :color="topIcon" />
       </view>
       <view v-if="cast.available" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="cast.casting && !minimal ? chipOn : topChip" @tap="cast.openPicker()">
@@ -625,10 +626,7 @@ const blobs = computed(() => {
               <text v-else-if="prefs.state.lyricsTranslate && sameLanguage" class="np-tr-status" :style="{ color: tone.text3 }">Il testo è già in {{ langLabel.toLowerCase() }}</text>
               <text v-else-if="prefs.state.lyricsTranslate && translation.error.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduzione non disponibile</text>
 
-              <view v-if="lyrics.loading.value" class="np-panel-empty">
-                <M3Shape name="cookie9" :size="72" :color="scheme.secondaryContainer" :spin="ui.reduceMotion ? 0 : 3" />
-                <text class="np-empty-msg" :style="{ color: tone.text2 }">Carico il testo…</text>
-              </view>
+              <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" />
               <view v-else-if="lines.length" class="np-lyrics">
                 <view v-for="(l, i) in lines" :id="`lyr-${i}`" :key="i" class="np-line" :style="lineStyle(i)" @tap="seekLine(l.t)">
                   <text v-if="l.text.trim()" class="np-line-text" :class="{ 'np-line-text--sync': isSynced }" :style="isSynced && i === activeLine ? { color: activeColor } : undefined">{{ l.text }}</text>
@@ -836,31 +834,6 @@ const blobs = computed(() => {
             <view v-if="cast.device === r.name" class="np-pop-check" :style="{ backgroundColor: surface.accent }"><Icon name="check" :size="14" :color="surface.primaryText" /></view>
           </view>
           <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">Cerco dispositivi…</text>
-        </view>
-    </BottomSheet>
-
-    <!-- altri dispositivi collegati -->
-    <BottomSheet :open="!!devicesOpen" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="devicesOpen = false">
-        <text class="np-pop-title">I tuoi dispositivi</text>
-        <text class="np-pop-sub" :style="{ color: tone.text2 }">Passa la musica o riprendi quello che suona altrove</text>
-        <view class="np-pop-list">
-          <view v-for="d in sync.online" :key="d.id" class="np-pop-row np-dev-row">
-            <view class="fill">
-              <view class="row np-dev-name">
-                <Icon :name="platformIcon(d.platform)" :size="18" :color="tone.text1" />
-                <text class="np-pop-lang np-dev-name-t">{{ d.name }}</text>
-              </view>
-              <text class="np-pop-sub" :style="{ color: tone.text3 }" text-maxline="1">
-                {{ d.np ? `${d.np.playing ? 'Suona' : 'In pausa'}: ${d.np.track.title} · ${formatTime(livePos(d.np))}` : 'Niente in riproduzione' }}
-              </text>
-            </view>
-            <view v-if="d.np" class="np-dev-btn" :style="topChip" @tap="sync.takeFrom(d); devicesOpen = false">
-              <text class="np-dev-btn-t" :style="{ color: tone.text1 }">Prendi</text>
-            </view>
-            <view v-if="player.current" class="np-dev-btn" :style="{ backgroundColor: surface.accent }" @tap="sync.sendTo(d); devicesOpen = false">
-              <text class="np-dev-btn-t" :style="{ color: surface.primaryText }">Passa</text>
-            </view>
-          </view>
         </view>
     </BottomSheet>
 
@@ -1579,26 +1552,5 @@ const blobs = computed(() => {
   margin-top: 8px;
   font-size: 11px;
   color: var(--label-2);
-}
-.np-dev-row {
-  align-items: center;
-}
-.np-dev-name {
-  align-items: center;
-}
-.np-dev-name-t {
-  margin-left: 8px;
-}
-.np-dev-btn {
-  height: 34px;
-  padding: 0 14px;
-  margin-left: 8px;
-  border-radius: 17px;
-  align-items: center;
-  justify-content: center;
-}
-.np-dev-btn-t {
-  font-size: 14px;
-  font-weight: 500;
 }
 </style>

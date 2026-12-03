@@ -33,6 +33,8 @@ export const useSyncStore = defineStore('sync', () => {
 
   const status = shallowRef<SyncStatus>({ configured: false })
   const configured = computed(() => status.value.configured)
+  /** primo stato arrivato dal motore (prima non si sa se è attiva) */
+  const loaded = ref(false)
   const devices = computed<SyncDevice[]>(() => status.value.devices ?? [])
   const online = computed(() => devices.value.filter((d) => d.online))
   /** un altro dispositivo che sta suonando adesso */
@@ -52,6 +54,7 @@ export const useSyncStore = defineStore('sync', () => {
       return
     }
     status.value = s
+    loaded.value = true
     if (!s.configured) return
     // dati arrivati dagli altri dispositivi: si ricaricano
     if ((s.changed?.length ?? 0) > 0 && s.rev !== seenRev) {
@@ -226,6 +229,7 @@ export const useSyncStore = defineStore('sync', () => {
     status,
     configured,
     devices,
+    loaded,
     online,
     playingElsewhere,
     resumeFrom,

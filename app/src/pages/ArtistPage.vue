@@ -176,7 +176,7 @@ function mix() {
 .ap-about {
   margin: 0 20px;
   padding: 20px;
-  border-radius: 18px;
+  border-radius: 20px;
 }
 .ap-about-text {
   font-size: 15px;

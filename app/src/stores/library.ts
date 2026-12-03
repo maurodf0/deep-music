@@ -109,8 +109,17 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
-  function deletePlaylist(id: string) {
+  /** @returns la funzione che la rimette dov'era (per «Annulla») */
+  function deletePlaylist(id: string): () => void {
+    const at = state.playlists.findIndex((p) => p.id === id)
+    const pl = state.playlists[at]
     state.playlists = state.playlists.filter((p) => p.id !== id)
+    return () => {
+      if (!pl || getPlaylist(id)) return
+      const next = [...state.playlists]
+      next.splice(Math.min(at, next.length), 0, pl)
+      state.playlists = next
+    }
   }
 
   /** @returns false se il brano era già presente */
@@ -122,11 +131,22 @@ export const useLibraryStore = defineStore('library', () => {
     return true
   }
 
-  function removeFromPlaylist(id: string, trackId: string) {
+  /** @returns la funzione che rimette il brano al suo posto (per «Annulla») */
+  function removeFromPlaylist(id: string, trackId: string): () => void {
     const pl = getPlaylist(id)
-    if (!pl) return
+    if (!pl) return () => {}
+    const at = pl.tracks.findIndex((t) => t.id === trackId)
+    const track = pl.tracks[at]
     pl.tracks = pl.tracks.filter((t) => t.id !== trackId)
     pl.updatedAt = Date.now()
+    return () => {
+      const p = getPlaylist(id)
+      if (!p || !track || p.tracks.some((t) => t.id === trackId)) return
+      const next = [...p.tracks]
+      next.splice(Math.min(at, next.length), 0, track)
+      p.tracks = next
+      p.updatedAt = Date.now()
+    }
   }
 
   return {

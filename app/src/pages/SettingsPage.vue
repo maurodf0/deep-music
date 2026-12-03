@@ -442,7 +442,7 @@ function go(path: string) {
   align-items: center;
   margin: 16px 16px 0 16px;
   padding: 20px;
-  border-radius: 22px;
+  border-radius: 20px;
 }
 .set-guide-t {
   font-size: 17px;

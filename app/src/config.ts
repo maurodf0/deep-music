@@ -45,8 +45,19 @@ export const viewport = reactive({ w: 0, h: 0 })
 export const SIDEBAR_W = 232
 /** Altezza della barra del player in basso nel layout desktop. */
 export const DESKTOP_BAR_H = 88
-/** Larghezza massima della colonna dei contenuti. */
-const MAX_CONTENT = 1400
+/** Larghezza massima della colonna dei contenuti: oltre, righe e griglie si allungano troppo. */
+const MAX_CONTENT = 1200
+/** Larghezza della coda fissa a destra (desktop con finestra larga). */
+export const SIDE_QUEUE_W = 340
+/** Spazio minimo che deve restare ai contenuti per mostrare la coda a destra. */
+const SIDE_QUEUE_MIN_CONTENT = 720
+/** Coda a destra visibile (lo decide App.vue: preferenza, brano in corso, larghezza). */
+export const layout = reactive({ sideQueue: false })
+
+/** C'è spazio per la coda fissa a destra? */
+export function sideQueueFits(): boolean {
+  return isDesktop() && viewport.w - SIDEBAR_W - SIDE_QUEUE_W >= SIDE_QUEUE_MIN_CONTENT
+}
 /** Da questa larghezza di finestra si passa al layout desktop (barra laterale). */
 const DESKTOP_MIN = 900
 
@@ -57,8 +68,8 @@ export function isDesktop(): boolean {
 
 /** Larghezza dell'area dei contenuti (colonna principale). */
 export function contentWidth(): number {
-  // sul Mac i contenuti riempiono la finestra accanto alla barra laterale (fino a 1400 px)
-  if (isDesktop()) return Math.min(MAX_CONTENT, viewport.w - SIDEBAR_W)
+  // sul desktop i contenuti stanno tra la barra laterale e la coda (fino a 1200 px)
+  if (isDesktop()) return Math.min(MAX_CONTENT, viewport.w - SIDEBAR_W - (layout.sideQueue ? SIDE_QUEUE_W : 0))
   return viewport.w > 0 ? viewport.w : 0
 }
 

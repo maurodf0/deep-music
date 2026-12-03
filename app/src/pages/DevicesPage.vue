@@ -258,7 +258,7 @@ function deviceSub(d: SyncDevice) {
 .dv-hero {
   margin: 4px 16px 0 16px;
   padding: 22px 20px;
-  border-radius: 24px;
+  border-radius: 20px;
   background-color: var(--md-surface-container);
 }
 .dv-hero-icon {
@@ -381,7 +381,7 @@ function deviceSub(d: SyncDevice) {
 .dv-code-card {
   align-items: center;
   padding: 16px 0;
-  border-radius: 18px;
+  border-radius: 20px;
   background-color: var(--md-surface-container-highest);
 }
 .dv-code {
