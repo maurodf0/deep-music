@@ -23,7 +23,7 @@ import type { Track } from '../../shared/music.js'
 import { getCookieInfo, setCookie } from './auth.js'
 import { answerRequest, cancelJoin, joinState, pendingRequests, startJoin, watchAccount } from './accountlink.js'
 import { merge, same } from './merge.js'
-import { derive, publish, subscribe, type Subscription } from './relay.js'
+import { derive, publish, relayErrorText, subscribe, type Subscription } from './relay.js'
 import { seal, unseal } from './secret.js'
 import { readState, writeState } from './store.js'
 import { newCode, normalizeCode } from './together.js'
@@ -54,6 +54,8 @@ interface Config {
   platform: string
   /** sincronizza anche l'accesso a YouTube Music */
   account: boolean
+  /** Gist leggero «in tempo reale» (presenza, brano in corso, comandi) */
+  liveId?: string
 }
 
 export interface NowPlaying {
@@ -75,6 +77,8 @@ interface Device {
 
 interface Meta {
   devices: Record<string, Device>
+  /** id del Gist «in tempo reale», condiviso da tutti i dispositivi */
+  liveId?: string
 }
 
 export interface Command {
@@ -85,10 +89,18 @@ export interface Command {
   np?: NowPlaying
 }
 
-type LiveMsg =
-  | { k: 'here'; dev: string; name: string; platform: string; np?: NowPlaying | null }
-  | { k: 'cmd'; dev: string; name: string; to: string; id: string; action: Command['action']; np?: NowPlaying }
-  | { k: 'changed'; dev: string }
+/** file di un dispositivo nel Gist «in tempo reale» (d-<id>.deep, cifrato) */
+interface LiveFile {
+  name: string
+  platform: string
+  /** ultimo battito (ms) */
+  seen: number
+  np: NowPlaying | null
+  /** ultima modifica dei dati: gli altri sincronizzano subito */
+  drev: number
+  /** comandi per gli altri dispositivi (restano un paio di minuti) */
+  cmds: { id: string; to: string; action: Command['action']; np?: NowPlaying; at: number }[]
+}
 
 /* ------------------------------------------------------------ stato */
 
@@ -103,7 +115,18 @@ let lastSync = 0
 let lastError = ''
 let running: Promise<void> | null = null
 let timer: NodeJS.Timeout | null = null
-let live: Subscription | null = null
+/* tempo reale: stato degli altri letto dal Gist leggero */
+let liveOk = false
+let liveTimer: NodeJS.Timeout | null = null
+let liveEtag = ''
+let lastPush = 0
+let pushTimer: NodeJS.Timeout | null = null
+let myDrev = 0
+const seenDrev = new Map<string, number>()
+const handledCmds = new Set<string>()
+let myCmds: LiveFile['cmds'] = []
+/** l'app è aperta (chiede lo stato): si legge più spesso */
+let appSeen = 0
 /** dispositivi visti in tempo reale (id → ultimo messaggio) */
 const presence = new Map<string, { name: string; platform: string; seen: number; np?: NowPlaying | null }>()
 const commands: Command[] = []
@@ -236,6 +259,7 @@ async function runSync() {
     const local = getCookieInfo()
     if (remote?.cookie && (!local || remote.at > local.at)) {
       setCookie(remote.cookie, remote.at)
+      cookieChanged()
       changedKeys.add('account')
       touched = true
     } else if (local && (!remote || local.at > remote.at)) upload['account.deep'] = { content: seal64(key, local) }
@@ -243,10 +267,29 @@ async function runSync() {
 
   // dispositivi e ultimo brano di ognuno
   const m = (files['meta.deep'] ? open64<Meta>(key, files['meta.deep']) : undefined) ?? { devices: {} }
+  // Gist «in tempo reale»: lo crea il primo dispositivo, gli altri lo leggono da qui
+  let liveChanged = false
+  if (m.liveId && m.liveId !== c.liveId) {
+    c.liveId = m.liveId
+    saveConfig(c)
+    liveEtag = ''
+  } else if (!m.liveId) {
+    if (!c.liveId) {
+      const g = await gh(c.token, 'POST', '/gists', {
+        description: LIVE_DESC,
+        public: false,
+        files: { 'LEGGIMI.md': { content: '# Deep Music\n\nStato in tempo reale dei tuoi dispositivi (cifrato).\n' } },
+      })
+      c.liveId = String(g.id)
+      saveConfig(c)
+    }
+    m.liveId = c.liveId
+    liveChanged = true
+  }
   const prev = m.devices[c.deviceId]
   const mine: Device = { name: c.deviceName, platform: c.platform, seen: Date.now(), np: myNp ?? prev?.np }
   const npChanged = myNp && (!prev?.np || prev.np.track.id !== myNp.track.id || Math.abs(prev.np.pos - myNp.pos) > 20)
-  if (!prev || prev.name !== mine.name || Date.now() - prev.seen > 30 * 60_000 || npChanged || Object.keys(upload).length) {
+  if (!prev || liveChanged || prev.name !== mine.name || Date.now() - prev.seen > 30 * 60_000 || npChanged || Object.keys(upload).length) {
     m.devices[c.deviceId] = mine
     upload['meta.deep'] = { content: seal64(key, m) }
   }
@@ -255,12 +298,16 @@ async function runSync() {
   if (Object.keys(upload).length) {
     await gh(c.token, 'PATCH', `/gists/${c.gistId}`, { files: upload })
     // avvisa gli altri dispositivi: sincronizzano subito invece di aspettare il giro
-    void liveSend({ k: 'changed', dev: c.deviceId })
+    if (Object.keys(upload).some((n) => n !== 'meta.deep')) {
+      myDrev = Date.now()
+      pushLive()
+    }
   }
   saveBase()
   if (touched) rev++
   lastSync = Date.now()
   lastError = ''
+  startLive()
 }
 
 export function syncNow(): Promise<void> {
@@ -318,47 +365,155 @@ export function ackSync(r: number) {
 }
 
 /* ------------------------------------------------------ tempo reale */
+/*
+ * Ogni dispositivo scrive il suo stato (brano in corso, battito, comandi per
+ * gli altri) in un proprio file del Gist «in tempo reale» e legge quelli degli
+ * altri ogni pochi secondi. Le letture usano l'ETag: se nulla è cambiato
+ * GitHub risponde 304, senza contenuto e senza consumare il limite.
+ */
+const LIVE_DESC = 'Deep Music · in tempo reale (cifrato)'
+const LIVE_FAST_MS = 4000
+const LIVE_SLOW_MS = 45_000
+const PUSH_MIN_MS = 4000
+const HEARTBEAT_MS = 2 * 60_000
+const CMD_TTL_MS = 2 * 60_000
 
-function liveTopic(c: Config) {
-  return { topic: `deep-${derive('sync-topic', c.key).toString('hex').slice(0, 32)}`, key: derive('sync-key', c.key) }
-}
+const liveFileName = (id: string) => `d-${id}.deep`
+const appActive = () => Date.now() - appSeen < 25_000
 
-async function liveSend(m: LiveMsg) {
-  if (!config) return false
-  const { topic, key } = liveTopic(config)
-  return publish(topic, key, m)
+/** l'app ha chiesto lo stato: è aperta */
+export function touchApp() {
+  const wasIdle = !appActive()
+  appSeen = Date.now()
+  // appena riaperta: si legge subito e si dice «ci sono»
+  if (wasIdle && config?.liveId) {
+    scheduleLive(200)
+    pushLive()
+  }
 }
 
 function startLive() {
-  live?.close()
-  live = null
-  const c = config
-  if (!c) return
-  const { topic, key } = liveTopic(c)
-  live = subscribe<LiveMsg>(topic, key, String(Math.floor(Date.now() / 1000) - 600), (m, at) => {
-    if (!config || m.dev === config.deviceId) return
-    if (m.k === 'here') presence.set(m.dev, { name: m.name, platform: m.platform, seen: at, np: m.np })
-    else if (m.k === 'changed') schedule(1500)
-    else if (m.k === 'cmd' && m.to === config.deviceId && Date.now() - at < 60_000) {
-      if (!commands.some((x) => x.id === m.id)) commands.push({ id: m.id, from: m.dev, fromName: m.name, action: m.action, np: m.np })
-      if (commands.length > 10) commands.shift()
-    }
-  })
-  void announce()
+  if (!config?.liveId || liveTimer) return
+  scheduleLive(300)
+  pushLive()
 }
 
-/** «Ci sono» con quello che sto suonando. */
-function announce() {
+function stopLive() {
+  if (liveTimer) clearTimeout(liveTimer)
+  if (pushTimer) clearTimeout(pushTimer)
+  liveTimer = null
+  pushTimer = null
+  liveOk = false
+  liveEtag = ''
+  presence.clear()
+}
+
+function scheduleLive(ms: number) {
+  if (liveTimer) clearTimeout(liveTimer)
+  liveTimer = setTimeout(() => {
+    liveTimer = null
+    void pollLive().finally(() => {
+      if (config?.liveId) scheduleLive(appActive() ? LIVE_FAST_MS : LIVE_SLOW_MS)
+    })
+  }, ms)
+  liveTimer.unref?.()
+}
+
+/** Legge lo stato degli altri dispositivi. */
+async function pollLive() {
   const c = config
-  if (!c) return Promise.resolve(false)
+  if (!c?.liveId) return
+  try {
+    const res = await fetch(`${API}/gists/${c.liveId}`, {
+      headers: {
+        Authorization: `Bearer ${c.token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'Deep-Music',
+        ...(liveEtag ? { 'If-None-Match': liveEtag } : {}),
+      },
+    })
+    if (res.status === 304) {
+      liveOk = true
+      return
+    }
+    if (res.status === 404 && config === c) {
+      // Gist cancellato: al prossimo giro se ne crea un altro
+      c.liveId = undefined
+      saveConfig(c)
+      stopLive()
+      return
+    }
+    if (!res.ok) throw new Error(`GitHub ${res.status}`)
+    liveEtag = res.headers.get('etag') ?? ''
+    const g = (await res.json()) as { files?: Record<string, { content?: string; truncated?: boolean; raw_url?: string }> }
+    const key = Buffer.from(c.key, 'base64')
+    for (const [name, f] of Object.entries(g.files ?? {})) {
+      const m = name.match(/^d-(\w+)\.deep$/)
+      if (!m || m[1] === c.deviceId) continue
+      const text = f.truncated && f.raw_url ? String(await gh(c.token, 'GET', f.raw_url)) : String(f.content ?? '')
+      let d: LiveFile | undefined
+      try {
+        d = open64<LiveFile>(key, text)
+      } catch {
+        d = undefined
+      }
+      if (!d) continue
+      const dev = m[1]
+      presence.set(dev, { name: d.name, platform: d.platform, seen: d.seen, np: d.np })
+      // dati cambiati su quel dispositivo: si sincronizza subito
+      const before = seenDrev.get(dev)
+      seenDrev.set(dev, d.drev)
+      if (before !== undefined && d.drev > before) schedule(1000)
+      for (const cmd of d.cmds ?? []) {
+        if (cmd.to !== c.deviceId || handledCmds.has(cmd.id) || Date.now() - cmd.at > 90_000) continue
+        handledCmds.add(cmd.id)
+        commands.push({ id: cmd.id, from: dev, fromName: d.name, action: cmd.action, np: cmd.np })
+        if (commands.length > 10) commands.shift()
+      }
+    }
+    liveOk = true
+  } catch {
+    liveOk = false
+  }
+}
+
+/** Scrive lo stato di questo dispositivo (al massimo ogni pochi secondi). */
+function pushLive(): Promise<boolean> {
+  const c = config
+  if (!c?.liveId) return Promise.resolve(false)
+  const wait = Math.max(0, lastPush + PUSH_MIN_MS - Date.now())
+  return new Promise((resolve) => {
+    if (pushTimer) clearTimeout(pushTimer)
+    pushTimer = setTimeout(async () => {
+      pushTimer = null
+      lastPush = Date.now()
+      resolve(await writeLive())
+    }, wait)
+    pushTimer.unref?.()
+  })
+}
+
+async function writeLive(): Promise<boolean> {
+  const c = config
+  if (!c?.liveId) return false
+  myCmds = myCmds.filter((x) => Date.now() - x.at < CMD_TTL_MS)
+  const file: LiveFile = { name: c.deviceName, platform: c.platform, seen: Date.now(), np: myNp, drev: myDrev, cmds: myCmds }
   lastPublished = { id: myNp?.track.id, playing: myNp?.playing, pos: myNp?.pos, at: Date.now() }
-  return liveSend({ k: 'here', dev: c.deviceId, name: c.deviceName, platform: c.platform, np: myNp })
+  try {
+    await gh(c.token, 'PATCH', `/gists/${c.liveId}`, { files: { [liveFileName(c.deviceId)]: { content: seal64(Buffer.from(c.key, 'base64'), file) } } })
+    return true
+  } catch {
+    return false
+  }
 }
 
 setInterval(() => {
-  // battito ogni 4 minuti: si resta «online» per gli altri
-  if (config && Date.now() - lastPublished.at > 4 * 60_000) void announce()
-}, 60_000).unref?.()
+  // battito: si resta «online» per gli altri (più di rado se l'app è chiusa)
+  if (!config?.liveId) return
+  const every = appActive() ? HEARTBEAT_MS : 10 * 60_000
+  if (Date.now() - lastPublished.at > every) void pushLive()
+}, 30_000).unref?.()
 
 const slimTrack = (t: Track): Track =>
   ({
@@ -391,7 +546,7 @@ export function setNowPlaying(np: { track?: Track; pos?: number; playing?: boole
   const p = lastPublished
   const expected = (p.pos ?? 0) + (p.playing ? (Date.now() - p.at) / 1000 : 0)
   // si pubblica solo quando cambia qualcosa: brano, play/pausa o un salto
-  if (p.id !== myNp.track.id || p.playing !== myNp.playing || Math.abs(expected - myNp.pos) > 8) void announce()
+  if (p.id !== myNp.track.id || p.playing !== myNp.playing || Math.abs(expected - myNp.pos) > 8) void pushLive()
   return { ok: true }
 }
 
@@ -399,14 +554,12 @@ export function setNowPlaying(np: { track?: Track; pos?: number; playing?: boole
 export async function sendCommand(to: string, action: Command['action'], np?: { track: Track; pos: number; playing: boolean; queue?: Track[] }) {
   const c = config
   if (!c) return { ok: false, error: 'sincronizzazione non attiva' }
-  const id = randomBytes(6).toString('hex')
-  // la coda si accorcia finché il messaggio non sta nel relay
-  for (const q of [6, 3, 0]) {
-    const ok = await liveSend({ k: 'cmd', dev: c.deviceId, name: c.deviceName, to, id, action, np: np ? slimNp(np, q) : undefined })
-    if (ok) return { ok: true }
-    if (!np) break
-  }
-  return { ok: false, error: 'Il comando non è partito: sei online?' }
+  if (!c.liveId) await syncNow()
+  myCmds.push({ id: randomBytes(6).toString('hex'), to, action, np: np ? slimNp(np, 20) : undefined, at: Date.now() })
+  if (action === 'play') myNp = null // la musica passa all'altro dispositivo
+  lastPush = 0
+  const ok = await pushLive()
+  return ok ? { ok: true } : { ok: false, error: 'Il comando non è partito: sei online?' }
 }
 
 export function takeCommands(ids: string[]) {
@@ -420,6 +573,7 @@ export function takeCommands(ids: string[]) {
 /* ------------------------------------------------- stato per l'app */
 
 export function syncStatus() {
+  touchApp()
   const c = config
   if (!c) return { configured: false, suggestedName: defaultDeviceName(), join: joinState() }
   const now = Date.now()
@@ -438,7 +592,7 @@ export function syncStatus() {
     requests: pendingRequests(),
     device: { id: c.deviceId, name: c.deviceName, platform: c.platform },
     account: c.account,
-    live: live?.connected ?? false,
+    live: liveOk,
     syncing: !!running,
     lastSync,
     lastError,
@@ -558,7 +712,7 @@ export async function pairJoin(raw: string, deviceName: string) {
       resolve(null)
     }, 40_000)
   })
-  if (!creds) throw new Error('Nessuna risposta: il codice è giusto e l\'altro dispositivo ha la pagina aperta?')
+  if (!creds) throw new Error(relayErrorText() || 'Nessuna risposta: il codice è giusto e sull\'altro dispositivo la pagina Dispositivi è aperta?')
   activate({
     token: creds.token,
     gistId: creds.gistId,
@@ -583,8 +737,7 @@ export function updateSync(p: { deviceName?: string; account?: boolean }) {
 /** Spegne la sincronizzazione su questo dispositivo (i dati restano qui e sugli altri). */
 export function leaveSync() {
   watchAccount(null)
-  live?.close()
-  live = null
+  stopLive()
   config = null
   saveConfig(null)
   rmSync(BASE_FILE, { force: true })
@@ -594,6 +747,12 @@ export function leaveSync() {
 }
 
 /* ------------------------------------- collegamento con l'account Google */
+
+/** accesso arrivato da un altro dispositivo: index.ts rinnova la sessione YouTube */
+let cookieChanged: () => void = () => {}
+export function onCookieFromSync(fn: () => void) {
+  cookieChanged = fn
+}
 
 /** Identità dell'account Google collegato (fornita da index.ts), null se non c'è. */
 let accountIdOf: () => Promise<string | null> = async () => null

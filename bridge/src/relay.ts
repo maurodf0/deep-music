@@ -5,7 +5,21 @@
  */
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto'
 
-export const RELAY = (process.env.DEEP_RELAY ?? 'https://ntfy.sh').replace(/\/$/, '')
+/**
+ * Relay in ordine di preferenza: si pubblica sul primo che accetta e si
+ * ascoltano tutti. Il secondo è un'istanza ntfy indipendente, di riserva per
+ * quando ntfy.sh rifiuta (limite giornaliero di messaggi per connessione).
+ */
+export const RELAYS = (process.env.DEEP_RELAY ?? 'https://ntfy.sh,https://ntfy.envs.net').split(',').map((r) => r.trim().replace(/\/$/, '')).filter(Boolean)
+export const RELAY = RELAYS[0]
+
+/** perché l'ultimo invio non è partito (per i messaggi all'utente) */
+export let lastRelayError: '' | 'limit' | 'network' | 'size' = ''
+export function relayErrorText(): string {
+  if (lastRelayError === 'limit') return 'Il servizio di collegamento ha raggiunto il limite per oggi: riprova più tardi o usa un\'altra rete (es. dati mobili)'
+  if (lastRelayError === 'network') return 'Il servizio di collegamento non risponde: controlla la connessione e riprova'
+  return ''
+}
 /** il relay accetta messaggi fino a 4 KB (oltre diventano allegati) */
 export const MAX_MESSAGE = 4000
 
@@ -29,20 +43,33 @@ export function decrypt<T>(key: Buffer, b64: string): T | null {
   }
 }
 
-/** Pubblica un messaggio cifrato (riprova un paio di volte). @returns false se troppo grande o non riuscito */
+/** Pubblica un messaggio cifrato (primo relay che accetta). @returns false se troppo grande o non riuscito */
 export async function publish(topic: string, key: Buffer, obj: unknown): Promise<boolean> {
   const body = encrypt(key, obj)
-  if (body.length > MAX_MESSAGE) return false
-  for (let i = 0; i < 3; i++) {
-    try {
-      const r = await fetch(`${RELAY}/${topic}`, { method: 'POST', body, headers: { 'User-Agent': 'Deep-Music' } })
-      if (r.ok) return true
-      if (r.status === 429) return false // troppi messaggi: il prossimo battito rimette tutto in pari
-    } catch {
-      /* riprova */
-    }
-    await new Promise((res) => setTimeout(res, 800 * (i + 1)))
+  if (body.length > MAX_MESSAGE) {
+    lastRelayError = 'size'
+    return false
   }
+  let limited = false
+  for (const relay of RELAYS) {
+    for (let i = 0; i < 2; i++) {
+      try {
+        const r = await fetch(`${relay}/${topic}`, { method: 'POST', body, headers: { 'User-Agent': 'Deep-Music' }, signal: AbortSignal.timeout(10_000) })
+        if (r.ok) {
+          lastRelayError = ''
+          return true
+        }
+        if (r.status === 429) {
+          limited = true
+          break // limite raggiunto: si passa al relay successivo
+        }
+      } catch {
+        /* riprova */
+      }
+      await new Promise((res) => setTimeout(res, 700 * (i + 1)))
+    }
+  }
+  lastRelayError = limited ? 'limit' : 'network'
   return false
 }
 
@@ -57,13 +84,23 @@ export interface Subscription {
  * `onMessage` riceve il messaggio decifrato e l'ora (ms) in cui il relay l'ha ricevuto.
  */
 export function subscribe<T>(topic: string, key: Buffer, since: string, onMessage: (m: T, sentAt: number) => void): Subscription {
+  const subs = RELAYS.map((r) => subscribeOne<T>(r, topic, key, since, onMessage))
+  return {
+    get connected() {
+      return subs.some((x) => x.connected)
+    },
+    close: () => subs.forEach((x) => x.close()),
+  }
+}
+
+function subscribeOne<T>(relay: string, topic: string, key: Buffer, since: string, onMessage: (m: T, sentAt: number) => void): Subscription {
   const ctrl = new AbortController()
   const state = { connected: false }
   void (async () => {
     let wait = 1000
     while (!ctrl.signal.aborted) {
       try {
-        const res = await fetch(`${RELAY}/${topic}/json?since=${since}`, { signal: ctrl.signal, headers: { 'User-Agent': 'Deep-Music' } })
+        const res = await fetch(`${relay}/${topic}/json?since=${since}`, { signal: ctrl.signal, headers: { 'User-Agent': 'Deep-Music' } })
         if (!res.ok || !res.body) throw new Error(`relay ${res.status}`)
         state.connected = true
         wait = 1000

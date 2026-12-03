@@ -14,7 +14,7 @@ import { useUiStore, type PlayerTab } from '../stores/ui'
 import { contrast, glow, mix, playerBackground, rgba } from '../utils/color'
 import type { EqPreset } from '../services/audio'
 import { useCastStore } from '../stores/cast'
-import { livePos, PLATFORM_ICON, useSyncStore } from '../stores/sync'
+import { livePos, platformIcon, useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
@@ -846,7 +846,10 @@ const blobs = computed(() => {
         <view class="np-pop-list">
           <view v-for="d in sync.online" :key="d.id" class="np-pop-row np-dev-row">
             <view class="fill">
-              <text class="np-pop-lang">{{ PLATFORM_ICON[d.platform] ?? '📱' }}  {{ d.name }}</text>
+              <view class="row np-dev-name">
+                <Icon :name="platformIcon(d.platform)" :size="18" :color="tone.text1" />
+                <text class="np-pop-lang np-dev-name-t">{{ d.name }}</text>
+              </view>
               <text class="np-pop-sub" :style="{ color: tone.text3 }" text-maxline="1">
                 {{ d.np ? `${d.np.playing ? 'Suona' : 'In pausa'}: ${d.np.track.title} · ${formatTime(livePos(d.np))}` : 'Niente in riproduzione' }}
               </text>
@@ -1580,6 +1583,12 @@ const blobs = computed(() => {
 .np-dev-row {
   align-items: center;
 }
+.np-dev-name {
+  align-items: center;
+}
+.np-dev-name-t {
+  margin-left: 8px;
+}
 .np-dev-btn {
   height: 34px;
   padding: 0 14px;
@@ -1589,7 +1598,7 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-dev-btn-t {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 500;
 }
 </style>

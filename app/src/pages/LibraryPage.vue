@@ -167,7 +167,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         kind="empty"
         icon="library"
         title="La tua libreria è vuota"
-        message="Metti ♥ ai brani, salva album e artisti o crea una playlist con il pulsante +"
+        message="Metti Mi piace ai brani, salva album e artisti o crea una playlist con il pulsante +"
         action="Cerca musica"
         @action="router.push('/search')"
       />

@@ -8,6 +8,8 @@ import { usePrefsStore } from '../stores/prefs'
 import { useSyncStore } from '../stores/sync'
 import { useUiStore } from '../stores/ui'
 import BottomSheet from './BottomSheet.vue'
+import Icon from './Icon.vue'
+import M3Button from './m3/M3Button.vue'
 
 /**
  * Accesso sul computer con il telefono (come WhatsApp Web): QR da inquadrare
@@ -88,18 +90,23 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
 </script>
 
 <template>
-  <BottomSheet :open="account.qrOpen" :z="92" panel-class="ql-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="close">
-    <text class="ql-title">Accedi con il telefono</text>
-    <text class="ql-sub">Il computer riceve il tuo account YouTube Music e la tua musica, senza password.</text>
+  <BottomSheet :open="account.qrOpen" :z="92" panel-class="dk-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="close">
+    <view class="row ql-head">
+      <view class="dk-badge" :style="{ backgroundColor: prefs.accent.colors[0] }">
+        <Icon name="qr" :size="28" :color="prefs.onAccent" />
+      </view>
+      <view class="fill ql-head-text">
+        <text class="dk-title ql-title">Accedi con il telefono</text>
+        <text class="dk-sub">Il computer riceve il tuo account YouTube Music e la tua musica, senza password.</text>
+      </view>
+    </view>
 
     <view class="ql-body">
       <view class="ql-qr">
         <image v-if="qr && state === 'waiting'" :src="qr" class="ql-qr-img" mode="aspectFit" />
-        <view v-else-if="state === 'timeout' || state === 'error'" class="ql-qr-msg" @tap="newQr">
+        <view v-else-if="state === 'timeout' || state === 'error'" class="ql-qr-msg">
           <text class="ql-qr-msg-t">{{ state === 'timeout' ? 'Codice scaduto' : 'Non riesco a creare il codice' }}</text>
-          <view class="ql-btn ql-btn--small" :style="{ backgroundColor: prefs.accent.colors[0] }">
-            <text class="ql-btn-t" :style="{ color: prefs.onAccent }">Nuovo codice</text>
-          </view>
+          <M3Button class="ql-retry" label="Nuovo codice" icon="refresh" size="sm" @tap="newQr" />
         </view>
         <text v-else class="ql-qr-msg-t">Preparo il codice…</text>
       </view>
@@ -113,33 +120,25 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
       </view>
     </view>
 
-    <text class="ql-note">Non hai ancora Deep sul telefono? Scaricala, accedi con Google e torna qui.</text>
-    <view v-if="windowLogin" class="ql-btn ql-btn--ghost" @tap="withWindow">
-      <text class="ql-btn-t">Accedi con Google in una finestra</text>
+    <text class="set-help">Non hai ancora Deep sul telefono? Scaricala, accedi con Google e torna qui.</text>
+    <view v-if="windowLogin" class="dk-actions">
+      <M3Button label="Accedi con Google in una finestra" variant="tonal" size="md" @tap="withWindow" />
     </view>
   </BottomSheet>
 </template>
 
 <style>
-.ql-sheet {
-  padding-left: 24px;
-  padding-right: 24px;
-  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+.ql-head {
+  align-items: center;
+}
+.ql-head-text {
+  margin-left: 16px;
 }
 .ql-title {
-  margin-top: 4px;
-  font-size: 24px;
-  font-weight: 800;
-  color: #ffffff;
-}
-.ql-sub {
-  margin-top: 6px;
-  font-size: 14px;
-  line-height: 20px;
-  color: rgba(255, 255, 255, 0.7);
+  margin-top: 0;
 }
 .ql-body {
-  margin-top: 20px;
+  margin-top: 22px;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -147,7 +146,7 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
 .ql-qr {
   width: 236px;
   height: 236px;
-  margin-right: 24px;
+  margin-right: 28px;
   margin-bottom: 12px;
   border-radius: 22px;
   background-color: #ffffff;
@@ -163,59 +162,37 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
 }
 .ql-qr-msg-t {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: #20202a;
   text-align: center;
+}
+.ql-retry {
+  margin-top: 12px;
 }
 .ql-steps {
   flex: 1;
   min-width: 220px;
 }
 .ql-step {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   align-items: center;
 }
 .ql-num {
-  width: 28px;
-  height: 28px;
-  border-radius: 14px;
-  margin-right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  margin-right: 14px;
   align-items: center;
   justify-content: center;
 }
 .ql-num-t {
-  font-size: 14px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 500;
 }
 .ql-step-t {
   flex: 1;
-  font-size: 15px;
-  line-height: 21px;
-  color: #ffffff;
-}
-.ql-note {
-  margin-top: 6px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.55);
-}
-.ql-btn {
-  margin-top: 14px;
-  height: 48px;
-  border-radius: 24px;
-  align-items: center;
-  justify-content: center;
-}
-.ql-btn--small {
-  height: 40px;
-  margin-top: 12px;
-  padding: 0 18px;
-}
-.ql-btn--ghost {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-.ql-btn-t {
-  font-size: 15px;
-  font-weight: 800;
-  color: #ffffff;
+  font-size: 16px;
+  line-height: 22px;
+  color: var(--label);
 }
 </style>

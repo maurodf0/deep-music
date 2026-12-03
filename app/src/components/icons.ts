@@ -12,6 +12,19 @@ export const ICONS = {
     `<rect x="2.5" y="5" width="14" height="9.5" rx="1.6" fill="none" stroke="C" stroke-width="2"/>` +
     S('M1.5 18h11', 2) +
     `<rect x="15" y="9" width="7" height="11.5" rx="1.6" fill="C"/>`,
+  /** telefono */
+  phone: `<rect x="6.5" y="2.5" width="11" height="19" rx="2.6" fill="none" stroke="C" stroke-width="2"/>` + S('M10.5 18.2h3'),
+  /** portatile (Mac) */
+  laptop: `<rect x="4" y="5" width="16" height="10.5" rx="1.8" fill="none" stroke="C" stroke-width="2"/>` + S('M2 19h20'),
+  /** computer fisso (Windows) */
+  desktop: `<rect x="2.5" y="3.5" width="19" height="13" rx="2" fill="none" stroke="C" stroke-width="2"/>` + S('M12 16.5v4M8 20.5h8'),
+  /** browser */
+  globe:
+    `<circle cx="12" cy="12" r="9" fill="none" stroke="C" stroke-width="2"/>` + S('M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z'),
+  /** QR: accesso con il telefono */
+  qr:
+    S('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z') +
+    F('M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 17.5h2v2.5h-2zM17.5 14H20v2h-2.5z'),
   /** due persone: Ascolta insieme */
   together:
     `<circle cx="9" cy="8" r="3.4" fill="C"/><circle cx="16.6" cy="9.2" r="2.7" fill="C" opacity="0.75"/>` +

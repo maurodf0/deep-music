@@ -22,7 +22,7 @@ import type { IconName } from '../components/icons'
 import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
 import { useAccountStore } from '../stores/account'
-import { livePos, PLATFORM_ICON, useSyncStore } from '../stores/sync'
+import { livePos, platformIcon, useSyncStore } from '../stores/sync'
 import M3Shape from '../components/M3Shape.vue'
 import { useScheme } from '../composables/useSurface'
 import { shapeFor } from '../utils/shapes'
@@ -48,6 +48,8 @@ const resume = computed(() => {
   if (!d?.np) return null
   const key = `${d.id}:${d.np.at}`
   if (resumeHidden.value === key || player.current?.id === d.np.track.id) return null
+  // qui sta già suonando altro e là è fermo: niente invito a riprendere
+  if (player.current && !d.np.playing) return null
   return { d, np: d.np, key }
 })
 const scheme = useScheme()
@@ -233,7 +235,10 @@ function openMood(m: MoodChip) {
       <view v-if="resume" class="row resume pressable" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="sync.takeFrom(resume.d)">
         <Artwork :src="resume.np.track.artwork" :size="52" :seed="resume.np.track.id" :radius="10" />
         <view class="fill resume-text">
-          <text class="resume-cap" :style="{ color: scheme.onSecondaryContainer }">{{ PLATFORM_ICON[resume.d.platform] ?? '📱' }} Continua da {{ resume.d.name }}</text>
+          <view class="row resume-cap-row">
+            <Icon :name="platformIcon(resume.d.platform)" :size="14" :color="scheme.onSecondaryContainer" />
+            <text class="resume-cap" :style="{ color: scheme.onSecondaryContainer }">{{ resume.np.playing ? 'In riproduzione su' : 'Continua da' }} {{ resume.d.name }}</text>
+          </view>
           <text class="resume-title" :style="{ color: scheme.onSecondaryContainer }" text-maxline="1">{{ resume.np.track.title }}</text>
           <text class="resume-sub" :style="{ color: scheme.onSecondaryContainer }" text-maxline="1">{{ artistNames(resume.np.track.artists, '') }} · {{ formatTime(livePos(resume.np)) }}</text>
         </view>
@@ -518,15 +523,19 @@ function openMood(m: MoodChip) {
 .resume-text {
   margin: 0 12px;
 }
+.resume-cap-row {
+  align-items: center;
+}
 .resume-cap {
+  margin-left: 6px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   opacity: 0.8;
 }
 .resume-title {
   margin-top: 2px;
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 500;
 }
 .resume-sub {
   font-size: 13px;

@@ -99,7 +99,7 @@ export const useTogetherStore = defineStore('together', () => {
     const t = player.current
     // apre Deep direttamente; chi non ce l'ha può scaricarla o ascoltare il brano su YouTube Music
     const url = deepLink('together', code, { track: t?.id, n: t?.title })
-    const text = `Ascolta con me su Deep Music 🎧\nCodice: ${prettyCode(code)}\n${url}`
+    const text = `Ascolta con me su Deep Music\nCodice: ${prettyCode(code)}\n${url}`
     if (!shareRawText('Ascolta insieme', text)) copyCode()
   }
 

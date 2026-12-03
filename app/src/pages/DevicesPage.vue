@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue-lynx'
 import type { SyncDevice } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
+import M3Button from '../components/m3/M3Button.vue'
 import M3Switch from '../components/m3/M3Switch.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { openExternal } from '../services/native'
@@ -13,7 +14,7 @@ import { useAccountStore } from '../stores/account'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { prettyCode } from '../stores/together'
-import { livePos, PLATFORM_ICON, useSyncStore } from '../stores/sync'
+import { livePos, platformIcon, useSyncStore } from '../stores/sync'
 import { useUiStore } from '../stores/ui'
 import { artistNames, formatTime } from '../utils/format'
 
@@ -118,30 +119,33 @@ function deviceSub(d: SyncDevice) {
             <input class="set-input" :value="name" placeholder="Es. Telefono di Mauro" :maxlength="40" @input="(e: any) => (name = e.detail.value)" />
           </view>
 
+          <!-- computer: il modo più semplice è il QR inquadrato dal telefono -->
+          <template v-if="platform === 'web'">
+            <text class="set-label">Con il telefono</text>
+            <view class="set-card">
+              <text class="set-help dv-help-top">Hai Deep sul telefono? Inquadra un codice con la fotocamera e tocca «Consenti»: arrivano il tuo account e la tua musica.</text>
+              <M3Button label="Collega con il telefono" icon="qr" size="md" block @tap="account.login()" />
+            </view>
+          </template>
+
           <text class="set-label">Con il tuo account Google</text>
           <view class="set-card">
             <template v-if="joinReq?.state === 'waiting'">
               <text class="set-row-title">Conferma sull'altro dispositivo</text>
               <text class="set-help">Apri Deep su un dispositivo già collegato con lo stesso account Google e tocca «Consenti». Controlla che il codice sia questo:</text>
               <view class="dv-code-card"><text class="dv-code">{{ joinReq.code }}</text></view>
-              <view class="dv-btn dv-btn--ghost" @tap="sync.cancelAccountJoin()">
-                <text class="dv-btn-t">Annulla</text>
-              </view>
+              <M3Button class="dv-mt" label="Annulla" variant="tonal" size="md" block @tap="sync.cancelAccountJoin()" />
             </template>
             <template v-else-if="account.loggedIn">
               <text class="set-help dv-help-top">
                 Hai già Deep su un altro dispositivo con {{ account.info.email || 'lo stesso account' }}? Collegati da qui: lì ti chiederà solo di confermare.
               </text>
-              <text v-if="joinReq && JOIN_MSG[joinReq.state]" class="dv-err dv-err--in">{{ JOIN_MSG[joinReq.state] }}</text>
-              <view class="dv-btn" :style="{ backgroundColor: accent }" @tap="!sync.busy && sync.joinWithAccount(name)">
-                <text class="dv-btn-t" :style="{ color: onAccent }">Collega con l'account Google</text>
-              </view>
+              <text v-if="joinReq && (joinReq.error || JOIN_MSG[joinReq.state])" class="dv-err dv-err--in">{{ joinReq.error || JOIN_MSG[joinReq.state] }}</text>
+              <M3Button label="Collega con l'account Google" icon="user" size="md" block :disabled="sync.busy" @tap="sync.joinWithAccount(name)" />
             </template>
             <template v-else>
-              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco. Sul computer basta inquadrare un codice con il telefono: arrivano l'account e la tua musica.</text>
-              <view class="dv-btn dv-btn--ghost" @tap="!account.busy && account.login()">
-                <text class="dv-btn-t">{{ account.busy ? 'Accesso…' : platform === 'web' ? 'Accedi con il telefono' : 'Accedi con Google' }}</text>
-              </view>
+              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco.</text>
+              <M3Button :label="account.busy ? 'Accesso…' : 'Accedi con Google'" variant="tonal" size="md" block @tap="!account.busy && account.login()" />
             </template>
           </view>
 
@@ -149,9 +153,7 @@ function deviceSub(d: SyncDevice) {
           <view class="set-card">
             <text class="set-help dv-help-top">Lì apri Impostazioni → Dispositivi → «Collega un dispositivo» e scrivi qui il codice che compare.</text>
             <input class="set-input dv-code-in" :value="code" placeholder="ABCDE-FGHJK" :maxlength="11" @input="(e: any) => (code = e.detail.value)" @confirm="join" />
-            <view class="dv-btn" :style="{ backgroundColor: accent }" @tap="!sync.busy && join()">
-              <text class="dv-btn-t" :style="{ color: onAccent }">{{ sync.busy ? 'Collego…' : 'Collega' }}</text>
-            </view>
+            <M3Button class="dv-mt" :label="sync.busy ? 'Collego… (fino a 40 secondi)' : 'Collega'" size="md" block :disabled="sync.busy" @tap="join" />
           </view>
 
           <text class="set-label">Oppure è il primo dispositivo</text>
@@ -164,12 +166,8 @@ function deviceSub(d: SyncDevice) {
               <text class="dv-link-t" :style="{ color: accent }">Crea il token su GitHub</text>
             </view>
             <input class="set-input" :value="token" placeholder="ghp_…" password @input="(e: any) => (token = e.detail.value)" />
-            <view class="dv-btn" :style="{ backgroundColor: accent }" @tap="!sync.busy && activate()">
-              <text class="dv-btn-t" :style="{ color: onAccent }">{{ sync.busy ? 'Attivo…' : 'Attiva la sincronizzazione' }}</text>
-            </view>
-            <view v-if="existing" class="dv-btn dv-btn--ghost" @tap="!sync.busy && activate(true)">
-              <text class="dv-btn-t">Crea comunque una sincronizzazione nuova</text>
-            </view>
+            <M3Button class="dv-mt" :label="sync.busy ? 'Attivo…' : 'Attiva la sincronizzazione'" size="md" block :disabled="sync.busy" @tap="activate()" />
+            <M3Button v-if="existing" class="dv-mt" label="Crea comunque una sincronizzazione nuova" variant="tonal" size="md" block @tap="activate(true)" />
           </view>
           <text v-if="sync.error" class="dv-err">{{ sync.error }}</text>
         </template>
@@ -179,7 +177,7 @@ function deviceSub(d: SyncDevice) {
           <text class="set-label">Questo dispositivo</text>
           <view class="set-card">
             <view class="row dv-me">
-              <text class="dv-emoji">{{ PLATFORM_ICON[sync.status.device?.platform ?? ''] ?? '📱' }}</text>
+              <view class="dv-dev-icon"><Icon :name="platformIcon(sync.status.device?.platform)" :size="22" :color="accent" /></view>
               <input class="set-input fill" :value="name" :maxlength="40" @input="(e: any) => (name = e.detail.value)" @blur="saveName" @confirm="saveName" />
             </view>
             <view class="row dv-sync-row">
@@ -187,9 +185,7 @@ function deviceSub(d: SyncDevice) {
                 <text class="set-row-title">{{ sync.status.syncing ? 'Sincronizzo…' : `Sincronizzato ${ago(sync.status.lastSync)}` }}</text>
                 <text class="set-row-sub" :class="{ 'dv-err-t': !!sync.status.lastError }">{{ sync.status.lastError || 'Libreria, ascolti, preferenze' }}</text>
               </view>
-              <view class="dv-small-btn" @tap="!sync.busy && sync.syncNow()">
-                <Icon name="refresh" :size="18" :color="accent" />
-              </view>
+              <M3Button icon="refresh" variant="tonal" size="sm" @tap="!sync.busy && sync.syncNow()" />
             </view>
           </view>
 
@@ -198,7 +194,7 @@ function deviceSub(d: SyncDevice) {
             <text v-if="!sync.devices.length" class="set-help dv-help-top">Nessun altro dispositivo ancora: collegane uno con il codice qui sotto.</text>
             <view v-for="(d, i) in sync.devices" :key="d.id" class="dv-dev" :class="{ 'hairline-top': i > 0 }">
               <view class="row dv-dev-head">
-                <text class="dv-emoji">{{ PLATFORM_ICON[d.platform] ?? '📱' }}</text>
+                <view class="dv-dev-icon"><Icon :name="platformIcon(d.platform)" :size="22" :color="accent" /></view>
                 <view class="fill">
                   <text class="set-row-title">{{ d.name }}</text>
                   <view class="row dv-state">
@@ -213,15 +209,9 @@ function deviceSub(d: SyncDevice) {
                   <text class="dv-np-t" text-maxline="1">{{ d.np.track.title }}</text>
                   <text class="set-row-sub" text-maxline="1">{{ artistNames(d.np.track.artists, '') }}</text>
                 </view>
-                <view class="dv-pill" :style="{ backgroundColor: accent }" @tap="sync.takeFrom(d)">
-                  <Icon name="play" :size="14" :color="onAccent" />
-                  <text class="dv-pill-t" :style="{ color: onAccent }">Riprendi qui</text>
-                </view>
+                <M3Button label="Riprendi qui" icon="play" size="xs" @tap="sync.takeFrom(d)" />
               </view>
-              <view v-if="d.online && player.current" class="dv-pill dv-pill--ghost" @tap="sync.sendTo(d)">
-                <Icon name="devices" :size="14" color="#ffffff" />
-                <text class="dv-pill-t">Passa la musica a {{ d.name }}</text>
-              </view>
+              <M3Button v-if="d.online && player.current" class="dv-mt-s" :label="`Passa la musica a ${d.name}`" icon="devices" variant="tonal" size="xs" @tap="sync.sendTo(d)" />
             </view>
           </view>
 
@@ -233,9 +223,10 @@ function deviceSub(d: SyncDevice) {
               </view>
               <text class="set-help">Sull'altro dispositivo: Impostazioni → Dispositivi → scrivi questo codice. Vale 10 minuti, tieni aperta questa pagina.</text>
             </template>
-            <view v-else class="dv-btn" :style="{ backgroundColor: accent }" @tap="!sync.busy && sync.pair()">
-              <text class="dv-btn-t" :style="{ color: onAccent }">Mostra il codice</text>
-            </view>
+            <template v-else>
+              <text class="set-help dv-help-top">Su un computer basta toccare «Collega con il telefono» e inquadrare il codice che compare. Per un altro telefono usa il codice qui sotto.</text>
+              <M3Button label="Mostra il codice" size="md" block :disabled="sync.busy" @tap="sync.pair()" />
+            </template>
           </view>
 
           <text class="set-label">Opzioni</text>
@@ -280,9 +271,27 @@ function deviceSub(d: SyncDevice) {
 .dv-hero-t {
   margin-top: 14px;
   margin-bottom: 8px;
-  font-size: 20px;
-  font-weight: 800;
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 26px;
+  letter-spacing: 0.3px;
   color: var(--md-on-surface);
+}
+.dv-mt {
+  margin-top: 12px;
+}
+.dv-mt-s {
+  margin-top: 8px;
+  align-self: flex-start;
+}
+.dv-dev-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  margin-right: 12px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-surface-container-highest);
 }
 .dv-point {
   margin-top: 8px;
@@ -307,23 +316,8 @@ function deviceSub(d: SyncDevice) {
 }
 .dv-code-in {
   font-size: 18px;
-  font-weight: 800;
+  font-weight: 500;
   letter-spacing: 2px;
-}
-.dv-btn {
-  margin-top: 12px;
-  height: 48px;
-  border-radius: 24px;
-  align-items: center;
-  justify-content: center;
-}
-.dv-btn--ghost {
-  background-color: var(--md-surface-container-highest);
-}
-.dv-btn-t {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--md-on-surface);
 }
 .dv-link {
   align-items: center;
@@ -332,7 +326,7 @@ function deviceSub(d: SyncDevice) {
 .dv-link-t {
   margin-left: 6px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .dv-err {
   margin: 12px 28px 0 28px;
@@ -348,21 +342,9 @@ function deviceSub(d: SyncDevice) {
 .dv-me {
   align-items: center;
 }
-.dv-emoji {
-  width: 40px;
-  font-size: 24px;
-}
 .dv-sync-row {
   margin-top: 12px;
   align-items: center;
-}
-.dv-small-btn {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--md-surface-container-highest);
 }
 .dv-dev {
   padding: 10px 0;
@@ -393,26 +375,8 @@ function deviceSub(d: SyncDevice) {
 }
 .dv-np-t {
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--md-on-surface);
-}
-.dv-pill {
-  height: 34px;
-  padding: 0 12px;
-  border-radius: 17px;
-  flex-direction: row;
-  align-items: center;
-}
-.dv-pill--ghost {
-  margin-top: 8px;
-  align-self: flex-start;
-  background-color: var(--md-surface-container-highest);
-}
-.dv-pill-t {
-  margin-left: 6px;
-  font-size: 13px;
-  font-weight: 800;
-  color: #ffffff;
 }
 .dv-code-card {
   align-items: center;
@@ -421,9 +385,9 @@ function deviceSub(d: SyncDevice) {
   background-color: var(--md-surface-container-highest);
 }
 .dv-code {
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 3px;
+  font-family: 'Deep Display';
+  font-size: 32px;
+  letter-spacing: 4px;
   color: var(--md-on-surface);
 }
 .dv-danger {

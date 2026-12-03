@@ -1,3 +1,4 @@
+import type { IconName } from '../components/icons'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
@@ -17,7 +18,9 @@ export function livePos(np: RemoteNowPlaying) {
   return np.track.duration ? Math.min(p, Math.max(0, np.track.duration - 2)) : p
 }
 
-export const PLATFORM_ICON: Record<string, string> = { android: '📱', iphone: '📱', mac: '💻', windows: '🖥️', web: '🌐' }
+/** icona di ogni piattaforma (nomi di components/icons.ts) */
+export const PLATFORM_ICON: Record<string, IconName> = { android: 'phone', iphone: 'phone', mac: 'laptop', windows: 'desktop', web: 'globe' }
+export const platformIcon = (p?: string): IconName => PLATFORM_ICON[p ?? ''] ?? 'devices'
 
 /**
  * Sincronizzazione tra dispositivi (vedi bridge/src/sync.ts): ricarica i

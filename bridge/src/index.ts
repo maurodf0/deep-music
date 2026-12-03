@@ -22,6 +22,7 @@ import type {
 import { cached, clearCache, HOUR, MIN } from './cache.js'
 import { getCookie, getCookieInfo, setCookie } from './auth.js'
 import { cancelLogin, giveLogin, loginState, startLogin } from './loginlink.js'
+import { relayErrorText } from './relay.js'
 import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
 import { artworkOf, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
@@ -31,7 +32,7 @@ import { getPalette, loadPalette } from './palette.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
-import { accountJoin, accountJoinCancel, ackSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
+import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
@@ -811,7 +812,7 @@ app.post('/api/login/give', async (c) => {
   const info = getCookieInfo()
   if (!info) return c.json({ ok: false, error: 'Prima accedi a YouTube Music su questo telefono' })
   const ok = await giveLogin(b.code ?? '', b.pk ?? '', { cookie: info.cookie, at: info.at, sync: currentCreds(), from: myDeviceName() })
-  return c.json(ok ? { ok: true } : { ok: false, error: 'QR non valido o scaduto: inquadrane uno nuovo' })
+  return c.json(ok ? { ok: true } : { ok: false, error: relayErrorText() || 'QR non valido o scaduto: inquadrane uno nuovo' })
 })
 
 app.post('/api/account/logout', (c) => {
@@ -852,6 +853,11 @@ app.get('/api/account/me', async (c) => c.json(await accountInfo()))
  * Identità stabile dell'account Google per collegare i dispositivi (vedi
  * accountlink.ts): l'email, o in mancanza l'handle del canale.
  */
+onCookieFromSync(() => {
+  resetYT()
+  clearCache()
+  void refreshAccount()
+})
 useAccountId(async () => {
   if (!getCookie()) return null
   const info = (await accountInfo()) as { email?: string; handle?: string; stale?: boolean }

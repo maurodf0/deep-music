@@ -19,15 +19,16 @@
     body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
     .glow { position: fixed; inset: -20% -20% auto; height: 70vh; background: radial-gradient(closest-side, rgba(120, 200, 255, 0.22), transparent); pointer-events: none; }
     main { position: relative; width: 100%; max-width: 380px; text-align: center; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; margin-bottom: 26px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; margin-bottom: 26px; }
     .brand img { width: 34px; height: 34px; border-radius: 10px; }
     .art { width: 220px; height: 220px; margin: 0 auto 20px; border-radius: 26px; background: var(--card) center / cover no-repeat; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
     .art.round { border-radius: 50%; }
-    .art.empty { display: grid; place-items: center; font-size: 64px; }
+    .art.empty { display: grid; place-items: center; }
+    .art.empty img { width: 96px; height: 96px; border-radius: 24px; opacity: 0.9; }
     .kind { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
     h1 { margin: 6px 0 4px; font-size: 26px; line-height: 1.15; word-break: break-word; }
     .sub { color: var(--text2); margin: 0 0 26px; }
-    .btn { display: flex; align-items: center; justify-content: center; height: 54px; margin-top: 10px; border-radius: 27px; font-weight: 800; font-size: 16px; text-decoration: none; color: var(--text); background: var(--ghost); }
+    .btn { display: flex; align-items: center; justify-content: center; height: 54px; margin-top: 10px; border-radius: 27px; font-weight: 600; font-size: 16px; text-decoration: none; color: var(--text); background: var(--ghost); }
     .btn.primary { background: var(--accent); color: var(--on-accent); }
     .note { margin-top: 18px; font-size: 13px; color: var(--text2); }
     .hidden { display: none; }
@@ -37,7 +38,7 @@
   <div class="glow"></div>
   <main>
     <div class="brand"><img src="icon.png" alt="" />Deep Music</div>
-    <div id="art" class="art empty">🎧</div>
+    <div id="art" class="art empty"><img src="icon.png" alt="" /></div>
     <div id="kind" class="kind"></div>
     <h1 id="title">Deep Music</h1>
     <p id="sub" class="sub"></p>
@@ -90,7 +91,6 @@
         art.style.backgroundImage = `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)`
       }
       if (kind === 'artist') $('art').classList.add('round')
-      if (kind === 'login') $('art').textContent = '💻'
     }
     if (yt) { $('yt').href = yt; $('yt').classList.remove('hidden') }
 

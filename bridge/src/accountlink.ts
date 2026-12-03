@@ -11,7 +11,7 @@
  */
 import { createHash, createPublicKey, diffieHellman, generateKeyPairSync, randomBytes, type KeyObject } from 'node:crypto'
 
-import { decrypt, derive, encrypt, publish, subscribe, type Subscription } from './relay.js'
+import { decrypt, derive, encrypt, publish, relayErrorText, subscribe, type Subscription } from './relay.js'
 
 export interface Creds {
   token: string
@@ -153,7 +153,10 @@ export function startJoin(accountId: string, name: string, platform: string, onC
   const again = setInterval(ask, ASK_EVERY_MS)
   setTimeout(ask, 800)
   const timeout = setTimeout(() => {
-    if (state.state === 'waiting') state.state = 'timeout'
+    if (state.state === 'waiting') {
+      state.state = 'timeout'
+      state.error = relayErrorText() || undefined
+    }
     stop()
   }, WAIT_MS)
   function stop() {

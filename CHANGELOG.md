@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.3 — 2026-12-03
+
+- Dispositivi più affidabili: «Continua da» e «In riproduzione su» ora si aggiornano davvero in pochi secondi, in entrambe le direzioni (anche il telefono vede cosa suona il PC), e il passaggio della musica da un dispositivo all'altro arriva sempre
+- Le modifiche alla libreria fatte su un dispositivo arrivano sugli altri in pochi secondi, senza aspettare
+- Collegamento con il PIN e con il codice QR più solido: se il servizio di collegamento è occupato Deep ne usa un altro, e se qualcosa non va lo dice chiaramente invece di restare in attesa
+- Collegando un dispositivo con il QR o con la sincronizzazione, le richieste «Consenti?» dell'account Google compaiono subito
+- Dispositivi, accesso con il telefono e richieste di collegamento hanno una grafica nuova, con lo stesso carattere e le stesse icone del resto dell'app, senza emoji
+- Il banner «Continua da» non compare più se stai già ascoltando qualcosa e l'altro dispositivo è in pausa
+
 ## 0.18.2 — 2026-12-03
 
 - Accedi sul computer con il telefono, come WhatsApp Web: su Windows o Mac tocca «Accedi con Google», compare un codice QR; inquadralo con la fotocamera del telefono dove usi Deep e tocca «Consenti». Il computer riceve il tuo account YouTube Music e, se è attiva, anche la sincronizzazione: niente password né codici da scrivere

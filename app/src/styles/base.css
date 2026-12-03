@@ -411,3 +411,64 @@ text {
   border-radius: 16px;
   transform: scale(0.96);
 }
+
+/* ---------------------------------------------------------------------------
+ * Fogli di collegamento tra dispositivi (accesso con QR, richieste, consenso):
+ * stessa grafica degli altri fogli dell'app.
+ */
+.dk-sheet {
+  padding-left: 24px;
+  padding-right: 24px;
+  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+}
+.dk-center {
+  align-items: center;
+}
+.dk-badge {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.dk-title {
+  margin-top: 14px;
+  font-family: 'Deep Display';
+  font-weight: normal;
+  font-size: 28px;
+  letter-spacing: 0.3px;
+  color: var(--label);
+}
+.dk-center .dk-title,
+.dk-center .dk-sub {
+  text-align: center;
+}
+.dk-sub {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 21px;
+  color: var(--label-2);
+}
+.dk-code {
+  margin-top: 18px;
+  padding: 12px 26px;
+  border-radius: 18px;
+  background-color: var(--surface-3);
+}
+.dk-code-t {
+  font-family: 'Deep Display';
+  font-size: 34px;
+  letter-spacing: 6px;
+  color: var(--label);
+}
+.dk-actions {
+  margin-top: 22px;
+  align-self: stretch;
+  flex-direction: row;
+}
+.dk-actions .m3-button {
+  flex: 1;
+}
+.dk-gap {
+  width: 10px;
+}
