@@ -4,6 +4,12 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.6 — 2026-12-03
+
+- Ascolta insieme: chi tocca il link d'invito entra da solo nella sessione, senza scrivere il codice
+- Ascolta insieme: con un codice inserito il pulsante principale è «Entra nella sessione»; prima era facile toccare «Avvia una sessione» e ritrovarsi in una sessione nuova invece che in quella dell'amico
+- Deep Music per Mac (Apple Silicon): il file .dmg è tra i file della release. Al primo avvio, se il Mac lo blocca, apri Impostazioni di Sistema → Privacy e sicurezza e tocca «Apri comunque»
+
 ## 0.18.5 — 2026-12-03
 
 - Statistiche: nella scheda «La tua settimana» le copertine non restano più ferme mentre scorri; ora c'è una copertina piccola accanto all'artista e al brano della settimana
