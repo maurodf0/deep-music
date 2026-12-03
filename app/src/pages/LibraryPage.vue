@@ -15,6 +15,8 @@ import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
+import { playContext, usePlayerStore } from '../stores/player'
+import { artistNames } from '../utils/format'
 import { tileGradient } from '../utils/color'
 
 defineOptions({ name: 'LibraryPage' })
@@ -59,6 +61,13 @@ function newPlaylist() {
   const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`)
   ui.showToast(`Creata «${pl.name}»`)
   router.push(`/local/${pl.id}`)
+}
+
+/* nuovi episodi dei podcast seguiti */
+const player = usePlayerStore()
+const newEpisodes = computed(() => library.state.newEpisodes.slice(0, 12))
+function playEpisode(i: number) {
+  player.playQueue(newEpisodes.value, i, { context: playContext('library', 'Nuovi episodi'), shuffle: false })
 }
 
 const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as const
@@ -112,6 +121,23 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           </view>
         </scroll-view>
 
+        <!-- nuovi episodi dei podcast che segui -->
+        <template v-if="filter === 'all' && newEpisodes.length">
+          <view class="row lib-ep-head">
+            <text class="fill lib-ep-title">Nuovi episodi</text>
+            <text class="t-sub">{{ library.state.newEpisodes.length }}</text>
+          </view>
+          <scroll-view class="h-scroll lib-smart" scroll-orientation="horizontal">
+            <view class="h-scroll-inner">
+              <view v-for="(t, i) in newEpisodes" :key="t.id" class="lib-smart-card" @tap="playEpisode(i)" @longpress="ui.openTrackSheet(t)">
+                <Artwork :src="t.artwork" :size="136" :seed="t.id" :radius="16" />
+                <text class="lib-ep-t" text-maxline="2">{{ t.title }}</text>
+                <text class="lib-smart-sub" text-maxline="1">{{ artistNames(t.artists, '') }}</text>
+              </view>
+            </view>
+          </scroll-view>
+        </template>
+
         <!-- scaricati -->
         <view v-if="filter === 'all' && (offline.list.tracks.length || offline.list.pending.length)" class="lib-row" @tap="router.push('/offline')">
           <view class="lib-cover" :style="tileGradient(status.success)">
@@ -132,6 +158,18 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <view class="lib-text">
             <text class="lib-title">Brani che ti piacciono</text>
             <text class="t-sub">Playlist · {{ library.state.liked.length }} brani</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
+        <!-- mix con un amico -->
+        <view v-if="filter === 'all'" class="lib-row" @tap="ui.blendOpen = true">
+          <view class="lib-cover" :style="tileGradient(prefs.accent.colors[1] ?? prefs.accent.colors[0])">
+            <Icon name="together" :size="26" />
+          </view>
+          <view class="lib-text">
+            <text class="lib-title">Mix con un amico</text>
+            <text class="t-sub">Una playlist con i gusti di tutti e due</text>
           </view>
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
@@ -236,6 +274,21 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   font-size: 17px;
   font-weight: 600;
   margin-bottom: 4px;
+}
+.lib-ep-head {
+  align-items: center;
+  padding: 4px 20px 10px 20px;
+}
+.lib-ep-title {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--label);
+}
+.lib-ep-t {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--label);
 }
 .lib-smart {
   margin-bottom: 12px;

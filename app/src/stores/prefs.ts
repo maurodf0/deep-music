@@ -90,6 +90,10 @@ interface PrefsState {
   tips: string[]
   /** desktop: coda sempre visibile a destra quando la finestra è larga */
   sideQueue: boolean
+  /** podcast: velocità per programma (chiave: nome del programma) */
+  podcastSpeed: Record<string, number>
+  /** podcast: salta le pause silenziose */
+  skipSilence: boolean
   /** modalità comodino automatica: telefono in carica e girato in orizzontale */
   bedsideAuto: boolean
   /** riepilogo annuale visibile anche fuori da dicembre (anteprima) */
@@ -133,6 +137,8 @@ const DEFAULTS: PrefsState = {
   tips: [],
   sideQueue: true,
   bedsideAuto: true,
+  podcastSpeed: {},
+  skipSilence: false,
   recapPreview: false,
   autoUpdate: true,
   v: 5,

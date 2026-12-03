@@ -15,6 +15,8 @@ export type LinkTarget =
   | { type: 'spotify'; id: string }
   /** invito ad «Ascolta insieme» (id = codice della sessione) */
   | { type: 'together'; id: string }
+  /** invito a un mix in comune (id = codice) */
+  | { type: 'blend'; id: string }
   /** QR di accesso mostrato da un altro dispositivo (id = codice, pk = sua chiave pubblica) */
   | { type: 'login'; id: string; pk: string; name: string }
 
@@ -25,6 +27,8 @@ export function parseLink(raw: string): LinkTarget | null {
   // invito: deepmusic://together/CODICE oppure un link di YouTube Music con &deeptogether=CODICE
   const invite = url.match(/^deepmusic:\/\/together\/([\w-]+)/i) ?? url.match(/[?&]deeptogether=([\w-]+)/i)
   if (invite) return { type: 'together', id: invite[1] }
+  const blend = url.match(/^deepmusic:\/\/blend\/([\w-]+)/i)
+  if (blend) return { type: 'blend', id: blend[1] }
 
   // pagina dei link di Deep: …/deep-music/?track=ID, ?together=CODICE…
   if (url.startsWith(LINK_BASE) || url.startsWith(LINK_BASE.replace(/\/$/, '?'))) {
@@ -32,6 +36,8 @@ export function parseLink(raw: string): LinkTarget | null {
     const p = (k: string) => query.match(new RegExp(`(?:^|&)${k}=([\\w-]+)`))?.[1]
     const code = p('together')
     if (code) return { type: 'together', id: code }
+    const blendCode = p('blend')
+    if (blendCode) return { type: 'blend', id: blendCode }
     const login = p('login')
     const pk = p('pk')
     if (login && pk) return { type: 'login', id: login, pk, name: decodeParam(query, 'n') }

@@ -16,6 +16,12 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Chromecast più affidabile: Deep usa sempre l'indirizzo del Wi-Fi (prima, con dati mobili o VPN attivi, il Chromecast non riceveva l'audio), il telefono resta collegato anche a schermo spento e, se il Chromecast non si trova, l'app spiega cosa controllare
 - Modalità comodino: metti il telefono in carica e giralo in orizzontale mentre ascolti: compaiono orologio grande, copertina e la riga del testo che sta suonando. Lo schermo resta acceso e dopo poco si attenua; si chiude staccando la carica o rimettendo il telefono in verticale. Si apre anche a mano dal player (Audio → Modalità comodino)
 - Vibrazioni leggere su play e pausa, Mi piace, trascinamento dei brani nella coda e barre di avanzamento (seguono l'impostazione «Vibrazione al tocco» del telefono)
+- Salva la coda come playlist: nella coda tocca «Salva» e il brano in corso con i prossimi diventano una playlist in Libreria
+- «Non propormi»: dal menu ⋯ di un brano puoi nascondere quel brano o il suo artista, che non compariranno più in radio, mix e riproduzione casuale. L'elenco si gestisce in Impostazioni → Ascolto, dove con la X li fai tornare
+- La Home cambia colore con l'ora del giorno (alba, mattino, pomeriggio, tramonto, sera, notte); se hai scelto i colori dalla copertina e sta suonando qualcosa, usa quelli della copertina
+- Statistiche: la scheda «La tua settimana» (tempo di ascolto, artista e brano più ascoltati, giorno con più musica, scoperte) da condividere come immagine, e i Traguardi, con l'avviso quando ne raggiungi uno nuovo
+- Podcast: velocità per ogni programma (Deep la ricorda) e «Salta i silenzi», dal player → Audio. Puoi seguire un programma con «Segui»: i nuovi episodi compaiono in Libreria e, se vuoi, si scaricano da soli
+- Mix con un amico: da Libreria crea un codice e mandalo (o inserisci quello ricevuto). Deep unisce i brani più ascoltati di tutti e due in una playlist «Mix con …», con la vostra affinità
 
 ## 0.18.3 — 2026-12-03
 

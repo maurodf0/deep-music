@@ -104,6 +104,14 @@ export const bridgeUrl = () => base
  * del runtime Lynx è globale oppure solo un metodo dell'oggetto `lynx`
  * (es. thread background di Lynx for Web).
  */
+/** mix con un amico: [id, titolo, artista] */
+export type TasteTrack = [string, string, string]
+export interface BlendTaste {
+  name: string
+  tracks: TasteTrack[]
+  artists: string[]
+}
+
 function getFetch(): typeof fetch {
   const g = globalThis as { fetch?: typeof fetch }
   if (typeof g.fetch === 'function') return g.fetch.bind(globalThis)
@@ -242,6 +250,11 @@ export const api = {
     accountCancel: () => post<{ ok: boolean }>('/api/sync/account/cancel', {}),
     answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),
     commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
+  },
+  blend: {
+    start: (b: { name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ code?: string; error?: string }>('/api/blend/start', b, 30000),
+    join: (b: { code: string; name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ partner?: BlendTaste; error?: string }>('/api/blend/join', b, 30000),
+    status: (code: string) => get<{ partner?: BlendTaste | null; error?: string }>(`/api/blend/${encodeURIComponent(code)}`, 20000),
   },
   together: {
     status: (after = 0) => get<TogetherStatus>(`/api/together?after=${after}`, 5000),

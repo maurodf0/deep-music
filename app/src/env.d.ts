@@ -32,6 +32,8 @@ declare global {
           setVolume?(v: number): void
           setCrossfade?(sec: number): void
           setEq?(preset: string): void
+          /** velocità e salto dei silenzi (podcast) */
+          setPlayback?(rate: number, skipSilence: boolean): void
           fadeOutAndPause?(sec: number): void
           /** brani che seguono quello in corso (JSON), per proseguire se l'interfaccia viene chiusa */
           setUpcoming?(tracks: string, radio: boolean): void

@@ -24,6 +24,7 @@ import { useStatsStore } from '../stores/stats'
 import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
+import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
 import { artistNames, formatDuration, fitFont } from '../utils/format'
@@ -199,7 +200,26 @@ async function toggleDownload() {
   }
 }
 
+/* ------------------------------------------------------ podcast: segui */
+const podcasts = usePodcastsStore()
+const isShow = computed(() => props.kind === 'playlist' && props.id.startsWith('MPSP'))
+const following = computed(() => podcasts.isSubscribed(props.id))
+const followSub = computed(() => podcasts.sub(props.id))
+function toggleFollow() {
+  const d = remote.data.value
+  if (!d) return
+  if (following.value) {
+    podcasts.unsubscribe(props.id)
+    ui.showToast('Non segui più il programma', { icon: 'trash', action: { label: 'Annulla', run: () => podcasts.subscribe(d) } })
+  } else {
+    podcasts.subscribe(d)
+    if (!library.isSaved(props.id) && savedCard.value) library.toggleSave(savedCard.value)
+    ui.showToast('Segui il programma: i nuovi episodi arrivano in Libreria', { icon: 'check' })
+  }
+}
+
 function toggleSave() {
+  if (isShow.value) return toggleFollow()
   if (!savedCard.value) return
   const card = savedCard.value
   const on = library.toggleSave(card)
@@ -316,13 +336,20 @@ function openShare() {
             <IconButton
               v-if="kind !== 'smart' && kind !== 'offline'"
               class="cp-gap"
-              :icon="kind === 'local' ? 'edit' : kind === 'liked' ? 'heartFill' : isSaved ? 'check' : 'plus'"
+              :icon="kind === 'local' ? 'edit' : kind === 'liked' ? 'heartFill' : (isShow ? following : isSaved) ? 'check' : 'plus'"
               variant="tonal"
               size="md"
-              :selected="kind === 'local' || kind === 'liked' ? undefined : isSaved"
-              :label="kind === 'local' ? 'Modifica' : 'Salva'"
+              :selected="kind === 'local' || kind === 'liked' ? undefined : isShow ? following : isSaved"
+              :label="kind === 'local' ? 'Modifica' : isShow ? (following ? 'Segui già' : 'Segui') : 'Salva'"
               @tap="kind === 'local' ? startEdit() : toggleSave()"
             />
+          </view>
+
+          <view v-if="isShow && followSub" class="row cp-follow">
+            <view class="cp-follow-chip" :style="followSub.autoDownload ? { backgroundColor: surface.chipBg } : { borderColor: surface.hairline, borderWidth: '1px' }" @tap="podcasts.setAutoDownload(props.id, !followSub.autoDownload)">
+              <Icon :name="followSub.autoDownload ? 'check' : 'download'" :size="16" :color="followSub.autoDownload ? surface.chipText : surface.text2" />
+              <text class="cp-follow-t" :style="{ color: followSub.autoDownload ? surface.chipText : surface.text2 }">Scarica da solo i nuovi episodi</text>
+            </view>
           </view>
 
           <view v-if="view.description" class="cp-desc" @tap="descOpen = !descOpen">
@@ -450,5 +477,22 @@ function openShare() {
   border-radius: 22px;
   align-items: center;
   justify-content: center;
+}
+.cp-follow {
+  padding: 0 20px 12px 20px;
+}
+.cp-follow-chip {
+  flex-direction: row;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 17px;
+  border-style: solid;
+  border-width: 0;
+}
+.cp-follow-t {
+  margin-left: 8px;
+  font-size: 14px;
+  font-weight: 500;
 }
 </style>

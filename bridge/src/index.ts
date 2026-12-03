@@ -26,6 +26,7 @@ import { relayErrorText } from './relay.js'
 import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
 import { podcastShow } from './podcast.js'
+import { blendStatus, joinBlend, startBlend, type Taste } from './blend.js'
 import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
 import { artistGenres } from './genre.js'
@@ -626,6 +627,19 @@ app.get('/api/lyrics/:videoId', async (c) => {
   }
   return c.json({ text: pick.plain ?? '', source: pick.credit || `Testo: ${name}`, provider: pick.provider, providers })
 })
+
+/* ------------------------------------------------------ mix con un amico */
+app.post('/api/blend/start', async (c) => {
+  const body = await c.req.json<Omit<Taste, 'role'>>().catch(() => null)
+  if (!body || !Array.isArray(body.tracks)) return c.json({ error: 'Richiesta non valida' }, 400)
+  return c.json(await startBlend({ name: String(body.name ?? ''), tracks: body.tracks, artists: body.artists ?? [] }))
+})
+app.post('/api/blend/join', async (c) => {
+  const body = await c.req.json<Omit<Taste, 'role'> & { code?: string }>().catch(() => null)
+  if (!body || !Array.isArray(body.tracks)) return c.json({ error: 'Richiesta non valida' }, 400)
+  return c.json(await joinBlend(body.code ?? '', { name: String(body.name ?? ''), tracks: body.tracks, artists: body.artists ?? [] }))
+})
+app.get('/api/blend/:code', async (c) => c.json(await blendStatus(c.req.param('code'))))
 
 /* ------------------------------------------------------ ascolta insieme */
 app.post('/api/together/start', async (c) => {

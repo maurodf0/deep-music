@@ -32,6 +32,7 @@ import type { IconName } from './icons'
 import Slider from './Slider.vue'
 import QueuePanel from './QueuePanel.vue'
 import BottomSheet from './BottomSheet.vue'
+import M3Button from './m3/M3Button.vue'
 
 const player = usePlayerStore()
 const library = useLibraryStore()
@@ -414,6 +415,8 @@ const showHero = computed(() => fullbleed.value && ui.playerTab === 'artwork')
 
 /* ------------------------------------------------ pannello audio */
 const audioPanel = ref(false)
+const SPEEDS = [0.8, 1, 1.2, 1.5, 1.8, 2]
+const speedLabel = (r: number) => `${String(r).replace('.', ',')}×`
 const SLEEP: Array<{ label: string; value: number | 'track' | null }> = [
   { label: 'No', value: null },
   { label: '15 min', value: 15 },
@@ -646,6 +649,9 @@ const blobs = computed(() => {
                 </view>
                 <text class="np-empty-title">{{ player.current?.podcast ? "Episodio di un podcast" : "Niente testo, solo musica" }}</text>
                 <text class="np-empty-msg" :style="{ color: tone.text2 }">{{ player.current?.podcast ? "Per gli episodi non c'è un testo da seguire." : "Per questo brano il testo non è disponibile." }}</text>
+                <view v-if="player.current?.podcast" class="np-empty-btn">
+                  <M3Button :label="`Velocità ${speedLabel(player.speed)}`" icon="clock" variant="tonal" size="sm" @tap="audioPanel = true" />
+                </view>
               </view>
               <text v-if="lyrics.data.value?.source" class="np-lyrics-src" :style="{ color: tone.text3 }">
                 {{ lyrics.data.value.source }}{{ prefs.state.lyricsTranslate && translation.data.value && !sameLanguage ? ' · Traduzione automatica (Google)' : '' }}
@@ -783,6 +789,23 @@ const blobs = computed(() => {
     <!-- pannello audio: timer, dissolvenza, equalizzatore -->
     <BottomSheet :open="!!audioPanel" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="audioPanel = false">
         <text class="np-pop-title">Audio</text>
+
+        <template v-if="player.current?.podcast">
+          <view class="row np-au-head">
+            <Icon name="clock" :size="18" :color="tone.text2" />
+            <text class="np-au-label" :style="{ color: tone.text2 }">Velocità di questo programma</text>
+          </view>
+          <view class="row np-chips">
+            <view v-for="r in SPEEDS" :key="r" class="np-chip" :style="player.speed === r ? chipOn : panel" @tap="player.setSpeed(r)">
+              <text class="np-chip-text" :style="player.speed === r ? chipOnText : undefined">{{ speedLabel(r) }}</text>
+            </view>
+          </view>
+          <view class="row np-chips">
+            <view class="np-chip" :style="prefs.state.skipSilence ? chipOn : panel" @tap="prefs.state.skipSilence = !prefs.state.skipSilence">
+              <text class="np-chip-text" :style="prefs.state.skipSilence ? chipOnText : undefined">{{ prefs.state.skipSilence ? 'Salta i silenzi: sì' : 'Salta i silenzi: no' }}</text>
+            </view>
+          </view>
+        </template>
 
         <view class="row np-au-head">
           <Icon name="timer" :size="18" :color="tone.text2" />
@@ -1571,5 +1594,8 @@ const blobs = computed(() => {
   margin-top: 8px;
   font-size: 11px;
   color: var(--label-2);
+}
+.np-empty-btn {
+  margin-top: 16px;
 }
 </style>

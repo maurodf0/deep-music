@@ -172,6 +172,9 @@ export const useUiStore = defineStore('ui', () => {
   const togetherOpen = ref(false)
   /** codice da un link d'invito, da proporre nel foglio */
   const togetherCode = ref('')
+  /** foglio «Mix con un amico» (con il codice ricevuto da un link) */
+  const blendOpen = ref(false)
+  const blendCode = ref('')
   /** QR di accesso inquadrato: un altro dispositivo chiede l'accesso di questo */
   const giveLogin = ref<{ code: string; pk: string; name: string } | null>(null)
 
@@ -232,6 +235,8 @@ export const useUiStore = defineStore('ui', () => {
     devicesOpen,
     togetherOpen,
     togetherCode,
+    blendOpen,
+    blendCode,
     giveLogin,
   }
 })

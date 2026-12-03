@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader.vue'
 import { appVersion, isStandalone, platform } from '../config'
 import { useAccountStore } from '../stores/account'
 import { useOfflineStore } from '../stores/offline'
+import { useLibraryStore } from '../stores/library'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useStatsStore } from '../stores/stats'
@@ -34,6 +35,7 @@ const GROUPS: Record<SettingsGroup, SettingsSection[]> = {
 const has = (s: SettingsSection) => GROUPS[props.section].includes(s)
 
 const prefs = usePrefsStore()
+const library = useLibraryStore()
 const stats = useStatsStore()
 const player = usePlayerStore()
 const ui = useUiStore()
@@ -359,6 +361,29 @@ const SERVICES = [
                 <text class="set-row-sub">{{ engineLabel }}</text>
               </view>
               <text class="set-badge">{{ platform }}</text>
+            </view>
+          </view>
+        </template>
+
+        <template v-if="has('playback')">
+          <text class="set-label">Non propormi</text>
+          <view class="set-card">
+            <text v-if="!library.state.hiddenTracks.length && !library.state.hiddenArtists.length" class="set-row-sub">Nessun brano o artista nascosto. Dal menu ⋯ di un brano scegli «Non propormi…»: non comparirà più in radio, mix e riproduzione casuale.</text>
+            <view v-for="(h, i) in library.state.hiddenArtists" :key="'a' + h.id" class="row set-row" :class="{ 'hairline-top': i > 0 }">
+              <view class="set-hid-icon"><Icon name="user" :size="20" :color="ink.secondary" /></view>
+              <view class="fill">
+                <text class="set-row-title" text-maxline="1">{{ h.name }}</text>
+                <text class="set-row-sub">Artista</text>
+              </view>
+              <view class="set-hid-x" @tap="library.unhideArtist(h.id)"><Icon name="close" :size="20" :color="ink.secondary" /></view>
+            </view>
+            <view v-for="(h, i) in library.state.hiddenTracks" :key="'t' + h.id" class="row set-row" :class="{ 'hairline-top': i > 0 || library.state.hiddenArtists.length > 0 }">
+              <Artwork :src="h.artwork" :size="40" :seed="h.id" :radius="8" />
+              <view class="fill set-hid-text">
+                <text class="set-row-title" text-maxline="1">{{ h.name }}</text>
+                <text class="set-row-sub" text-maxline="1">{{ h.sub || 'Brano' }}</text>
+              </view>
+              <view class="set-hid-x" @tap="library.unhideTrack(h.id)"><Icon name="close" :size="20" :color="ink.secondary" /></view>
             </view>
           </view>
         </template>

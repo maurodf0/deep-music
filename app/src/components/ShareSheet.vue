@@ -44,7 +44,7 @@ const cardStyle = computed(() => ({
   backgroundImage: `linear-gradient(180deg, ${surface.value.bg} 0%, ${surface.value.bg} 50%, ${surface.value.deep} 100%)`,
 }))
 
-const KIND = { track: 'BRANO', album: 'ALBUM', playlist: 'PLAYLIST', artist: 'ARTISTA', local: 'PLAYLIST', recap: 'RIEPILOGO' } as const
+const KIND = { track: 'BRANO', album: 'ALBUM', playlist: 'PLAYLIST', artist: 'ARTISTA', local: 'PLAYLIST', recap: 'RIEPILOGO', week: 'SETTIMANA' } as const
 
 /** card animata (video per le storie) o immagine fissa */
 const videoOk = computed(() => canShareVideo() && !!t.value && t.value.kind !== 'local' && t.value.kind !== 'recap')

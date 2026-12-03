@@ -26,6 +26,9 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     @LynxMethod fun setCrossfade(sec: Double) { PlayerHub.crossfade = sec.toInt().coerceIn(0, 12) }
     /** flat | bass | vocal | treble | loud */
     @LynxMethod fun setEq(preset: String) = PlayerHub.setEq(preset)
+
+    /** velocità (0,5–3) e salto dei silenzi, usati dai podcast */
+    @LynxMethod fun setPlayback(rate: Double, skipSilence: Boolean) = PlayerHub.setPlayback(rate.toFloat(), skipSilence)
     /** timer di spegnimento: sfuma e mette in pausa */
     @LynxMethod fun fadeOutAndPause(sec: Double) = PlayerHub.fadeOutAndPause(sec)
     /** brani che seguono quello in corso (JSON): servono se l'interfaccia viene chiusa */

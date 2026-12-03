@@ -15,10 +15,37 @@ export interface LocalPlaylist {
   updatedAt: number
 }
 
+/** brani e artisti che non si vogliono sentire in radio, mix e casuale */
+export interface HiddenItem {
+  id: string
+  name: string
+  /** per i brani: nome dell'artista, mostrato nelle Impostazioni */
+  sub?: string
+  artwork?: string
+}
+
+/** programma podcast a cui sei iscritto */
+export interface PodcastSub {
+  id: string
+  title: string
+  artwork?: string
+  author?: string
+  /** episodi già visti (per riconoscere i nuovi) */
+  known: string[]
+  /** scarica da solo i nuovi episodi */
+  autoDownload: boolean
+  addedAt: number
+}
+
 interface LibraryState {
   liked: Track[]
   saved: CollectionCard[]
   playlists: LocalPlaylist[]
+  hiddenTracks: HiddenItem[]
+  hiddenArtists: HiddenItem[]
+  podcasts: PodcastSub[]
+  /** nuovi episodi dei programmi seguiti, dal più recente */
+  newEpisodes: Track[]
 }
 
 const PLAYLIST_COLORS = ['#7f5af0', '#fa2d48', '#2cb67d', '#ff8906', '#3da9fc', '#e85d9f', '#00b4d8', '#f4a261']
@@ -26,7 +53,7 @@ const PLAYLIST_COLORS = ['#7f5af0', '#fa2d48', '#2cb67d', '#ff8906', '#3da9fc', 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 export const useLibraryStore = defineStore('library', () => {
-  const state = reactive<LibraryState>({ liked: [], saved: [], playlists: [] })
+  const state = reactive<LibraryState>({ liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
   const loaded = ref(false)
 
   async function load() {
@@ -35,6 +62,10 @@ export const useLibraryStore = defineStore('library', () => {
       state.liked = saved.liked ?? []
       state.saved = saved.saved ?? []
       state.playlists = saved.playlists ?? []
+      state.hiddenTracks = saved.hiddenTracks ?? []
+      state.hiddenArtists = saved.hiddenArtists ?? []
+      state.podcasts = saved.podcasts ?? []
+      state.newEpisodes = saved.newEpisodes ?? []
     }
     loaded.value = true
   }
@@ -70,6 +101,36 @@ export const useLibraryStore = defineStore('library', () => {
     const have = new Set(state.liked.map((t) => t.id))
     const extra = tracks.filter((t) => !have.has(t.id))
     if (extra.length) state.liked = [...state.liked, ...extra]
+  }
+
+  /* ------------------------------------------------------------- nascosti */
+  /** chiave di un artista: l'id se c'è, altrimenti il nome in minuscolo */
+  const artistKey = (a: { id?: string; name: string }) => a.id || `n:${a.name.trim().toLowerCase()}`
+
+  function isHidden(t: Track): boolean {
+    if (state.hiddenTracks.some((h) => h.id === t.id)) return true
+    if (!state.hiddenArtists.length) return false
+    const keys = new Set(state.hiddenArtists.map((h) => h.id))
+    return t.artists.some((a) => keys.has(artistKey(a)))
+  }
+  const isTrackHidden = (id: string) => state.hiddenTracks.some((h) => h.id === id)
+  const isArtistHidden = (a: { id?: string; name: string }) => state.hiddenArtists.some((h) => h.id === artistKey(a))
+
+  /** nasconde il brano; restituisce la funzione che annulla */
+  function hideTrack(t: Track): () => void {
+    if (!isTrackHidden(t.id)) state.hiddenTracks = [{ id: t.id, name: t.title, sub: t.artists.map((a) => a.name).join(', '), artwork: t.artwork }, ...state.hiddenTracks]
+    return () => unhideTrack(t.id)
+  }
+  function unhideTrack(id: string) {
+    state.hiddenTracks = state.hiddenTracks.filter((h) => h.id !== id)
+  }
+  function hideArtist(a: { id?: string; name: string }): () => void {
+    const id = artistKey(a)
+    if (!isArtistHidden(a)) state.hiddenArtists = [{ id, name: a.name }, ...state.hiddenArtists]
+    return () => unhideArtist(id)
+  }
+  function unhideArtist(id: string) {
+    state.hiddenArtists = state.hiddenArtists.filter((h) => h.id !== id)
   }
 
   /* -------------------------------------------------------------- raccolte */
@@ -165,5 +226,12 @@ export const useLibraryStore = defineStore('library', () => {
     deletePlaylist,
     addToPlaylist,
     removeFromPlaylist,
+    isHidden,
+    isTrackHidden,
+    isArtistHidden,
+    hideTrack,
+    unhideTrack,
+    hideArtist,
+    unhideArtist,
   }
 })

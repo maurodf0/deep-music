@@ -7,7 +7,7 @@
 import type { Track } from '../../../shared/music'
 import { artistNames } from '../utils/format'
 
-export type ShareKind = 'track' | 'album' | 'playlist' | 'artist' | 'local' | 'recap'
+export type ShareKind = 'track' | 'album' | 'playlist' | 'artist' | 'local' | 'recap' | 'week'
 
 export interface ShareTarget {
   kind: ShareKind
@@ -74,6 +74,7 @@ const KIND_LABEL: Record<ShareKind, string> = {
   artist: 'Scopri',
   local: 'La mia playlist',
   recap: 'Il mio anno in musica',
+  week: 'La mia settimana in musica',
 }
 
 /** Etichetta sulla card */
@@ -84,6 +85,7 @@ export const CARD_LABEL: Record<ShareKind, string> = {
   artist: 'Artista',
   local: 'Playlist',
   recap: 'Riepilogo',
+  week: 'La mia settimana',
 }
 
 export function shareText(t: ShareTarget): string {

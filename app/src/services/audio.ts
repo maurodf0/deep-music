@@ -48,6 +48,8 @@ export interface AudioEngine {
    * player nativo prosegue con questi (e con la radio solo se `radio`).
    */
   setUpcoming?(tracks: unknown[], radio: boolean): void
+  /** velocità (1 = normale) e salto dei silenzi; se manca il supporto restituisce false */
+  setPlayback?(rate: number, skipSilence: boolean): boolean
   /** volume del player (0–1): serve alle dissolvenze della colonna sonora del riepilogo */
   setVolume?(v: number): void
 }
@@ -114,6 +116,11 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   setVolume(v: number) {
     this.mod.setVolume?.(Math.max(0, Math.min(1, v)))
   }
+  setPlayback(rate: number, skipSilence: boolean) {
+    if (!this.mod.setPlayback) return false
+    this.mod.setPlayback(rate, skipSilence)
+    return true
+  }
 }
 
 /* --------------------------------------------------------------- simulato */
@@ -159,6 +166,11 @@ class SimulatedAudioEngine extends Emitter implements AudioEngine {
     this.emit({ type: 'state', state: 'idle' })
   }
 
+  private rate = 1
+  setPlayback(rate: number) {
+    this.rate = rate
+    return true
+  }
   setCrossfade() {}
   setEq() {}
   fadeOutAndPause() {
@@ -167,7 +179,7 @@ class SimulatedAudioEngine extends Emitter implements AudioEngine {
 
   private tick() {
     const now = Date.now()
-    this.position += (now - this.last) / 1000
+    this.position += ((now - this.last) / 1000) * this.rate
     this.last = now
     if (this.position >= this.duration) {
       this.position = this.duration

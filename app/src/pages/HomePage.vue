@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ink, surface } from '../utils/tokens'
 import { platform, safeAreaTop, screenWidth } from '../config'
-import { computed, ref, watch, watchEffect } from 'vue-lynx'
+import { computed, onUnmounted, ref, watch, watchEffect } from 'vue-lynx'
+import { nowPlayingTint } from '../services/tint'
 import { useRouter } from 'vue-router'
 
 import type { MoodChip, Track } from '../../../shared/music'
@@ -95,11 +96,33 @@ watch(
   (v, old) => v !== old && home.reload(),
 )
 
-/** Alone colorato in cima alla Home, tinto con l'accento scelto. */
+/**
+ * Colori del momento della giornata: alba, mattino, pomeriggio, tramonto,
+ * sera e notte. Con il colore dalla copertina attivo e un brano in corso
+ * vince la copertina.
+ */
+const SKY: { from: number; colors: [string, string] }[] = [
+  { from: 0, colors: ['#3b4cca', '#1b2a6b'] }, // notte
+  { from: 5, colors: ['#ff8a80', '#ffb74d'] }, // alba
+  { from: 8, colors: ['#ffc94d', '#4fc3f7'] }, // mattino
+  { from: 12, colors: ['#29b6f6', '#26c6a6'] }, // pomeriggio
+  { from: 17, colors: ['#ff7043', '#ec407a'] }, // tramonto
+  { from: 20, colors: ['#7e57c2', '#3f51b5'] }, // sera
+  { from: 23, colors: ['#3b4cca', '#1b2a6b'] }, // notte
+]
+const hour = ref(new Date().getHours())
+const hourTimer = setInterval(() => (hour.value = new Date().getHours()), 5 * 60_000)
+onUnmounted(() => clearInterval(hourTimer))
+const skyColors = computed(() => [...SKY].reverse().find((s) => hour.value >= s.from)!.colors)
+
+/** Alone colorato in cima alla Home: copertina in corso, altrimenti l'ora del giorno (o l'accento scelto). */
 const topGlow = computed(() => {
-  const [a, b] = prefs.accent.colors
+  const fromCover = prefs.state.accentMode === 'artwork' && !!nowPlayingTint.value
+  const timed = prefs.state.accentMode === 'artwork' && !fromCover
+  const [a, b] = timed ? skyColors.value : prefs.accent.colors
+  const k = timed ? 1.4 : 1
   return {
-    backgroundImage: `radial-gradient(circle at 15% 0%, ${rgba(a, 0.16)} 0%, ${rgba(a, 0.05)} 35%, ${rgba(a, 0)} 62%), radial-gradient(circle at 95% 10%, ${rgba(b, 0.08)} 0%, ${rgba(b, 0)} 50%)`,
+    backgroundImage: `radial-gradient(circle at 15% 0%, ${rgba(a, 0.16 * k)} 0%, ${rgba(a, 0.05 * k)} 35%, ${rgba(a, 0)} 62%), radial-gradient(circle at 95% 10%, ${rgba(b, 0.08 * k)} 0%, ${rgba(b, 0)} 50%)`,
   }
 })
 

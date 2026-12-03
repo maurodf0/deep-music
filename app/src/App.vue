@@ -14,6 +14,8 @@ import TabBar from './components/TabBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
+import BlendSheet from './components/BlendSheet.vue'
+import { useBlendStore } from './stores/blend'
 import SyncRequestSheet from './components/SyncRequestSheet.vue'
 import QrLoginSheet from './components/QrLoginSheet.vue'
 import GiveLoginSheet from './components/GiveLoginSheet.vue'
@@ -36,6 +38,7 @@ import { useLibraryStore } from './stores/library'
 import { usePlayerStore } from './stores/player'
 import { usePrefsStore } from './stores/prefs'
 import { useStatsStore } from './stores/stats'
+import { usePodcastsStore } from './stores/podcasts'
 import { useUiStore } from './stores/ui'
 import { useUpdateStore } from './stores/update'
 import { rgba } from './utils/color'
@@ -86,6 +89,9 @@ async function openLink(raw: string) {
   } else if (target.type === 'together') {
     ui.togetherCode = target.id
     ui.togetherOpen = true
+  } else if (target.type === 'blend') {
+    ui.blendCode = target.id
+    ui.blendOpen = true
   } else if (target.type === 'login') {
     // QR di accesso di un computer inquadrato con la fotocamera
     ui.giveLogin = { code: target.id, pk: target.pk, name: target.name }
@@ -136,6 +142,16 @@ const layoutKey = computed(() => `${desktop.value ? 'd' : 'm'}-${Math.round(cont
 /** coda fissa a destra: finestra larga e brano in corso (la schermata del brano le passa sopra) */
 const sideQueue = computed(() => desktop.value && prefs.state.sideQueue && !!player.current && !fullscreen.value && sideQueueFits())
 watch(sideQueue, (v) => (layout.sideQueue = v), { immediate: true })
+
+/* traguardo appena raggiunto: un avviso con il link alle statistiche */
+watch(
+  () => stats.newBadge,
+  (b) => {
+    if (!b) return
+    ui.showToast(`Traguardo: ${b.title}`, { icon: 'sparkle', action: { label: 'Vedi', run: () => void router.push('/stats') } })
+    stats.newBadge = null
+  },
+)
 const stageStyle = computed(() => {
   if (!desktop.value) return {}
   const cw = contentWidth()
@@ -211,6 +227,10 @@ onMounted(async () => {
   useSyncStore().start()
   // modalità comodino: carica e inclinazione del telefono
   bedside.start()
+  // podcast seguiti: nuovi episodi in Libreria
+  usePodcastsStore().start()
+  // mix con un amico in attesa di risposta
+  void useBlendStore().load()
 })
 </script>
 
@@ -242,6 +262,7 @@ onMounted(async () => {
     <ShareSheet />
     <ImportSheet />
     <TogetherSheet />
+    <BlendSheet />
     <SyncRequestSheet />
     <DevicesSheet />
     <QrLoginSheet />

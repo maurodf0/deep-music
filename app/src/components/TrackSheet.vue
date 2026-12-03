@@ -104,6 +104,32 @@ const actions = computed<Action[]>(() => {
   if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })
   const artist = t.artists.find((a) => a.id)
   if (artist) list.push({ key: 'artist', label: "Vai all'artista", icon: 'user', run: () => (nav.openArtist(artist), done()) })
+  if (!t.podcast) {
+    const hiddenT = library.isTrackHidden(t.id)
+    list.push({
+      key: 'hide',
+      label: hiddenT ? 'Mostra di nuovo il brano' : 'Non propormi questo brano',
+      icon: hiddenT ? 'eye' : 'eyeOff',
+      run: () => {
+        if (hiddenT) return (library.unhideTrack(t.id), done('Il brano torna in radio e mix'))
+        const undo = library.hideTrack(t)
+        ui.closeSheet()
+        ui.showToast('Niente più questo brano in radio, mix e casuale', { icon: 'eyeOff', action: { label: 'Annulla', run: undo } })
+      },
+    })
+    const main = t.artists[0]
+    if (main?.name && !library.isArtistHidden(main))
+      list.push({
+        key: 'hideArtist',
+        label: `Non propormi ${main.name}`,
+        icon: 'eyeOff',
+        run: () => {
+          const undo = library.hideArtist(main)
+          ui.closeSheet()
+          ui.showToast(`Niente più ${main.name} in radio, mix e casuale`, { icon: 'eyeOff', action: { label: 'Annulla', run: undo } })
+        },
+      })
+  }
   if (ui.sheetPlaylistId) {
     const pid = ui.sheetPlaylistId
     list.push({ key: 'remove', label: 'Rimuovi dalla playlist', icon: 'trash', danger: true, run: () => {

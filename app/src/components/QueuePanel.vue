@@ -8,6 +8,8 @@ import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
 import { haptic } from '../services/native'
+import { useRouter } from 'vue-router'
+import { useLibraryStore } from '../stores/library'
 
 /**
  * Coda del player: brano in corso, prossimi brani (trascina la maniglia per
@@ -22,6 +24,8 @@ const props = defineProps<{
 
 const player = usePlayerStore()
 const ui = useUiStore()
+const library = useLibraryStore()
+const router = useRouter()
 
 /** altezza fissa delle righe: serve a calcolare dove cade il brano trascinato */
 const ROW = 64
@@ -94,6 +98,23 @@ function remove(i: number) {
   ui.showToast('Tolto dalla coda', { icon: 'queue', action: { label: 'Annulla', run: undo } })
 }
 
+/** brano in corso e prossimi in una nuova playlist della Libreria */
+function saveAsPlaylist() {
+  const tracks = [player.current, ...player.upNext].filter(Boolean) as typeof player.upNext
+  if (!tracks.length) return
+  const d = new Date()
+  const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+  const base = player.source && player.source.length < 40 ? player.source : 'Coda'
+  const pl = library.createPlaylist(`${base} · ${d.getDate()} ${MONTHS[d.getMonth()]}`)
+  pl.tracks = [...new Map(tracks.map((t) => [t.id, t])).values()]
+  pl.updatedAt = Date.now()
+  haptic('like')
+  ui.showToast(`Salvata «${pl.name}» in Libreria`, {
+    icon: 'addList',
+    action: { label: 'Apri', run: () => (ui.closeNowPlaying(), void router.push(`/local/${pl.id}`)) },
+  })
+}
+
 function clear() {
   if (!player.upNext.length) return
   const undo = player.snapshotUpNext()
@@ -132,6 +153,8 @@ const endNote = computed(() => {
       <!-- prossimi -->
       <view class="q-head">
         <text class="q-label q-label--head">Prossimi · {{ player.upNext.length }}</text>
+        <M3Button v-if="player.current" label="Salva" icon="addList" variant="outlined" size="xs" @tap="saveAsPlaylist" />
+        <view v-if="player.current && player.upNext.length" class="q-gap" />
         <M3Button v-if="player.upNext.length" label="Svuota" icon="trash" variant="outlined" size="xs" @tap="clear" />
       </view>
 
@@ -203,6 +226,9 @@ const endNote = computed(() => {
 .q-from {
   font-size: 13px;
   padding: 0 4px 4px 4px;
+}
+.q-gap {
+  width: 8px;
 }
 .q-head {
   display: flex;

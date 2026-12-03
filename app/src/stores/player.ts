@@ -11,6 +11,7 @@ import { artistNames } from '../utils/format'
 import { loadState, saveState } from '../services/storage'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
+import { useLibraryStore } from './library'
 
 export type RepeatMode = 'off' | 'all' | 'one'
 
@@ -42,6 +43,9 @@ export interface PlayContext {
 }
 
 export const playContext = (kind: PlayContextKind, label: string, id?: string): PlayContext => ({ kind, label, id })
+
+/** contesti in cui la scelta dei brani non è dell'utente: lì si saltano quelli nascosti */
+const AUTO_KINDS: PlayContextKind[] = ['radio', 'shelf', 'mood']
 
 function shuffled<T>(list: T[]): T[] {
   const a = [...list]
@@ -296,6 +300,11 @@ export const usePlayerStore = defineStore('player', () => {
     duration.value = t.duration ?? 0
     lastError.value = ''
     session = { track: t, startedAt: Date.now(), listenedMs: 0 }
+    applyPlayback(t)
+    if (t.podcast) {
+      const lib = useLibraryStore()
+      if (lib.state.newEpisodes.some((x) => x.id === t.id)) lib.state.newEpisodes = lib.state.newEpisodes.filter((x) => x.id !== t.id)
+    }
     engine.load(
       streamUrl(t.id),
       {
@@ -320,6 +329,37 @@ export const usePlayerStore = defineStore('player', () => {
     }
   }
 
+  /* -------------------------------------------- velocità dei podcast */
+  /** i podcast ricordano la velocità per programma; la musica va sempre a 1× */
+  const showKey = (t: Track) => t.artists[0]?.name?.trim().toLowerCase() || t.album?.id || ''
+  const speed = computed(() => {
+    const t = current.value
+    return t?.podcast ? prefs.state.podcastSpeed[showKey(t)] ?? 1 : 1
+  })
+  function applyPlayback(t: Track | null | undefined = current.value) {
+    const rate = t?.podcast ? prefs.state.podcastSpeed[showKey(t)] ?? 1 : 1
+    engine.setPlayback?.(rate, !!t?.podcast && prefs.state.skipSilence)
+  }
+  function setSpeed(rate: number) {
+    const t = current.value
+    if (!t?.podcast) return
+    const key = showKey(t)
+    const map = { ...prefs.state.podcastSpeed }
+    if (rate === 1) delete map[key]
+    else map[key] = rate
+    prefs.state.podcastSpeed = map
+    applyPlayback(t)
+  }
+  watch(() => prefs.state.skipSilence, () => applyPlayback())
+
+  /** toglie i brani nascosti; `keep` resta comunque. Se resterebbe vuoto, non toglie nulla. */
+  function withoutHidden(list: Track[], keep?: Track): Track[] {
+    const lib = useLibraryStore()
+    if (!lib.state.hiddenTracks.length && !lib.state.hiddenArtists.length) return list
+    const out = list.filter((t) => t === keep || !lib.isHidden(t))
+    return out.length ? out : list
+  }
+
   /* ------------------------------------------------------------------ radio */
   let radioSeed = ''
   /**
@@ -337,7 +377,7 @@ export const usePlayerStore = defineStore('player', () => {
       const { tracks } = await api.radio(t.id)
       if (context.value !== ctx) return false // nel frattempo è partito altro
       const have = new Set(queue.value.map((x) => x.id))
-      const extra = tracks.filter((x) => !have.has(x.id))
+      const extra = withoutHidden(tracks.filter((x) => !have.has(x.id)))
       if (!extra.length) return false
       queue.value = [...queue.value, ...extra]
       if (originalQueue.value) originalQueue.value = [...originalQueue.value, ...extra]
@@ -377,6 +417,8 @@ export const usePlayerStore = defineStore('player', () => {
     if (!tracks.length) return
     dropSoundtrack()
     const startTrack = tracks[Math.max(0, Math.min(start, tracks.length - 1))]
+    // radio, mix e casuale saltano brani e artisti nascosti (non quello toccato)
+    if (AUTO_KINDS.includes(opts.context.kind) || (opts.shuffle ?? shuffle.value)) tracks = withoutHidden(tracks, opts.shuffle && start === 0 ? undefined : startTrack)
     context.value = opts.context
     radioSeed = ''
     const doShuffle = opts.shuffle ?? shuffle.value
@@ -561,7 +603,7 @@ export const usePlayerStore = defineStore('player', () => {
     if (!shuffle.value) {
       shuffle.value = true
       originalQueue.value = queue.value
-      const rest = shuffled(queue.value.filter((_, i) => i !== index.value))
+      const rest = shuffled(withoutHidden(queue.value.filter((_, i) => i !== index.value)))
       queue.value = cur ? [cur, ...rest] : rest
       index.value = cur ? 0 : -1
     } else {
@@ -712,6 +754,8 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   return {
+    speed,
+    setSpeed,
     soundtrack,
     soundtrackMuted,
     startSoundtrack,

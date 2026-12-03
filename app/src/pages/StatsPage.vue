@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
-import { nPlays } from '../utils/format'
+import { artistNames, nPlays } from '../utils/format'
 import { computed, ref, watch } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
@@ -24,6 +24,9 @@ import { usePrefsStore } from '../stores/prefs'
 import { useStatsStore, type StatsRange } from '../stores/stats'
 import { mix, rgba } from '../utils/color'
 import { surfaceFrom } from '../utils/surface'
+import M3Button from '../components/m3/M3Button.vue'
+import { shareCard } from '../services/share'
+import { useUiStore } from '../stores/ui'
 
 defineOptions({ name: 'StatsPage' })
 
@@ -134,6 +137,48 @@ const firstDate = computed(() => {
   return `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`
 })
 
+/* ------------------------------------------------------- la tua settimana */
+const ui = useUiStore()
+const weekRecap = computed(() => stats.week())
+const weekTime = computed(() => duration(Math.round(weekRecap.value.minutes)))
+const weekLines = computed(() => {
+  const w = weekRecap.value
+  return [
+    w.topArtist ? { k: 'Artista', v: w.topArtist.name } : null,
+    w.topTrack ? { k: 'Brano', v: `${w.topTrack.title} · ${artistNames(w.topTrack.artists, '')}` } : null,
+    w.bestDay ? { k: 'Giorno con più musica', v: w.bestDay } : null,
+    w.newArtists ? { k: 'Scoperte', v: w.newArtists === 1 ? '1 artista nuovo' : `${w.newArtists} artisti nuovi` } : null,
+  ].filter(Boolean) as { k: string; v: string }[]
+})
+const weekCard = computed(() => {
+  const [a, b] = prefs.accent.colors
+  return { backgroundImage: `linear-gradient(135deg, ${rgba(a, 0.38)} 0%, ${rgba(b ?? a, 0.14)} 55%, ${rgba(b ?? a, 0.06)} 100%)`, backgroundColor: prefs.scheme.surfaceContainerHigh }
+})
+function shareWeek() {
+  const w = weekRecap.value
+  const t = weekTime.value
+  const ok = shareCard(
+    {
+      kind: 'week',
+      id: 'week',
+      title: `${t.value} ${t.unit} di musica`,
+      subtitle: undefined,
+      artwork: w.topArtistArt ?? w.covers[0],
+      lines: weekLines.value.map((l) => `${l.k}: ${l.v}`),
+    },
+    { bg: mix(accent.value, '#000000', 0.55), deep: mix(accent.value, '#000000', 0.85), accent: accent.value },
+  )
+  if (!ok) ui.showToast('Condivisione non disponibile qui')
+}
+
+/* -------------------------------------------------------------- traguardi */
+const badgeList = computed(() => {
+  const list = stats.badges()
+  // prima quelli raggiunti, poi i più vicini
+  return [...list].sort((a, b) => Number(b.progress >= 1) - Number(a.progress >= 1) || b.progress - a.progress)
+})
+const badgesDone = computed(() => badgeList.value.filter((b) => b.progress >= 1).length)
+
 function playTop() {
   const list = tracks.value.map((r) => r.track)
   if (list.length) player.playQueue(list, 0, { context: playContext('stats', 'I tuoi più ascoltati') })
@@ -174,6 +219,32 @@ function playTop() {
               <text class="fill st-wrapped-s">Dieci storie, con la colonna sonora dei tuoi brani</text>
               <view class="st-wrapped-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="20" :color="prefs.onAccent" /></view>
             </view>
+          </view>
+        </view>
+
+        <!-- la tua settimana -->
+        <view v-if="weekRecap.plays" class="st-week" :style="weekCard">
+          <view class="row">
+            <view class="fill">
+              <text class="st-cap">LA TUA SETTIMANA</text>
+              <view class="row st-hero-num-row">
+                <text class="st-week-num">{{ weekTime.value }}</text>
+                <text class="st-hero-unit">{{ weekTime.unit }}</text>
+              </view>
+              <text v-if="weekRecap.delta != null" class="st-week-delta">{{ weekRecap.delta >= 0 ? '+' : '−' }}{{ Math.abs(Math.round(weekRecap.delta)) }}% rispetto alla settimana prima</text>
+            </view>
+            <view class="st-week-covers" :style="{ width: `${56 + Math.max(0, weekRecap.covers.length - 1) * 22}px` }">
+              <view v-for="(c, i) in weekRecap.covers" :key="c" class="st-week-cover" :style="{ left: `${i * 22}px`, zIndex: 3 - i }">
+                <Artwork :src="c" :size="56" :seed="c" :radius="14" />
+              </view>
+            </view>
+          </view>
+          <view v-for="l in weekLines" :key="l.k" class="st-week-line">
+            <text class="st-week-k">{{ l.k }}</text>
+            <text class="st-week-v" text-maxline="1">{{ l.v }}</text>
+          </view>
+          <view class="row st-week-foot">
+            <M3Button label="Condividi" icon="share" variant="tonal" size="sm" @tap="shareWeek" />
           </view>
         </view>
 
@@ -371,6 +442,22 @@ function playTop() {
           </scroll-view>
         </view>
 
+        <!-- traguardi -->
+        <view class="section">
+          <SectionHeader :title="`Traguardi · ${badgesDone} su ${badgeList.length}`" />
+          <view class="st-tiles st-tiles--flush">
+            <view v-for="b in badgeList" :key="b.key" class="st-tile st-badge" :class="{ 'st-badge--off': b.progress < 1 }">
+              <view class="st-badge-icon" :style="{ backgroundColor: b.progress >= 1 ? accent : prefs.scheme.surfaceContainerHighest }">
+                <Icon :name="b.icon" :size="20" :color="b.progress >= 1 ? prefs.onAccent : ink.secondary" />
+              </view>
+              <text class="st-badge-t" text-maxline="2">{{ b.title }}</text>
+              <text class="st-tile-sub" text-maxline="2">{{ b.desc }}</text>
+              <view class="st-badge-bar"><view class="st-badge-fill" :style="{ width: `${Math.round(b.progress * 100)}%`, backgroundColor: accent }" /></view>
+              <text class="st-badge-l">{{ b.label }}</text>
+            </view>
+          </view>
+        </view>
+
         <!-- curiosità -->
         <view class="section">
           <SectionHeader title="Curiosità" />
@@ -407,6 +494,82 @@ function playTop() {
 </template>
 
 <style>
+.st-week {
+  margin: 20px 20px 0 20px;
+  padding: 20px;
+  border-radius: 28px;
+}
+.st-week-num {
+  font-size: 48px;
+  font-weight: normal;
+  letter-spacing: -1px;
+  color: var(--label);
+  font-family: 'Deep Display';
+}
+.st-week-delta {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.st-week-covers {
+  position: relative;
+  height: 56px;
+  margin-left: 12px;
+}
+.st-week-cover {
+  position: absolute;
+  top: 0;
+}
+.st-week-line {
+  margin-top: 12px;
+}
+.st-week-k {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-2);
+}
+.st-week-v {
+  margin-top: 1px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--label);
+}
+.st-week-foot {
+  margin-top: 16px;
+}
+.st-badge-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.st-badge--off .st-badge-t {
+  color: var(--label-2);
+}
+.st-badge-t {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--label);
+}
+.st-badge-bar {
+  height: 4px;
+  border-radius: 2px;
+  margin-top: 10px;
+  background-color: var(--md-surface-container-highest);
+  overflow: hidden;
+}
+.st-badge-fill {
+  height: 4px;
+  border-radius: 2px;
+}
+.st-badge-l {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-2);
+}
 .st-range {
   padding: 16px 20px 0 20px;
 }

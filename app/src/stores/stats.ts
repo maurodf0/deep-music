@@ -69,6 +69,30 @@ export interface RankedAlbum {
   minutes: number
 }
 
+/** Traguardo: qualcosa da raggiungere ascoltando (progress da 0 a 1). */
+export interface Badge {
+  key: string
+  title: string
+  desc: string
+  icon: 'clock' | 'flame' | 'user' | 'note' | 'heart' | 'sparkle' | 'disc' | 'stats'
+  progress: number
+  /** a che punto sei, già formattato ("7 / 10 ore") */
+  label: string
+}
+
+/** Riepilogo degli ultimi 7 giorni, per la scheda «La tua settimana». */
+export interface WeekRecap {
+  minutes: number
+  plays: number
+  delta: number | null
+  topArtist?: ArtistRef
+  topArtistArt?: string
+  topTrack?: Track
+  covers: string[]
+  bestDay?: string
+  newArtists: number
+}
+
 const artistKey = (a: ArtistRef) => a.id ?? a.name.toLowerCase()
 
 export const useStatsStore = defineStore('stats', () => {
@@ -83,6 +107,7 @@ export const useStatsStore = defineStore('stats', () => {
     if (Array.isArray(saved)) plays.value = saved
     if (g) genres.value = g
     loaded.value = true
+    void checkBadges()
   }
 
   function record(track: Track, listenedMs: number, startedAt: number) {
@@ -104,6 +129,7 @@ export const useStatsStore = defineStore('stats', () => {
     const next = [...plays.value, ev]
     plays.value = next.length > MAX_EVENTS ? next.slice(next.length - MAX_EVENTS) : next
     saveState('history', plays.value, 2000)
+    void checkBadges()
   }
 
   /**
@@ -370,6 +396,79 @@ export const useStatsStore = defineStore('stats', () => {
     return best && best.n >= 2 ? { track: toTrack(best.p), plays: best.n, day: best.p.at } : null
   }
 
+  /* ------------------------------------------------------- la tua settimana */
+  function week(): WeekRecap {
+    const sum = summary('7d')
+    const tracks = topTracks('7d', 4)
+    const artists = topArtists('7d', 1)
+    const days = weekdays('7d')
+    const best = [...days].sort((a, b) => b.minutes - a.minutes)[0]
+    return {
+      minutes: sum.minutes,
+      plays: sum.plays,
+      delta: sum.delta,
+      topArtist: artists[0]?.artist,
+      topArtistArt: artists[0]?.artwork,
+      topTrack: tracks[0]?.track,
+      covers: [...new Set(tracks.map((t) => t.track.artwork).filter(Boolean) as string[])].slice(0, 3),
+      bestDay: best && best.minutes > 0 ? best.label.toLowerCase() : undefined,
+      newArtists: discoveries('7d').length,
+    }
+  }
+
+  /* -------------------------------------------------------------- traguardi */
+  function badges(): Badge[] {
+    const all = plays.value
+    const hours = minutesOf(all) / 60
+    const artists = new Set(all.flatMap((p) => p.artists[0] ? [artistKey(p.artists[0])] : [])).size
+    const best = bestStreak()
+    const byHour = (from: number, to: number) => all.filter((p) => {
+      const h = new Date(p.at).getHours()
+      return h >= from && h < to
+    }).length
+    const perTrack = new Map<string, number>()
+    for (const p of all) perTrack.set(p.id, (perTrack.get(p.id) ?? 0) + 1)
+    const topTrackPlays = Math.max(0, ...perTrack.values())
+    const fmt = (n: number) => String(Math.floor(n))
+    const b = (key: string, title: string, desc: string, icon: Badge['icon'], have: number, goal: number, unit: string): Badge => ({
+      key, title, desc, icon,
+      progress: Math.min(1, have / goal),
+      label: have >= goal ? 'Raggiunto' : `${fmt(have)} / ${goal} ${unit}`,
+    })
+    return [
+      b('h10', 'Prime 10 ore', '10 ore di musica su Deep', 'clock', hours, 10, 'ore'),
+      b('h100', 'Cento ore', '100 ore di musica su Deep', 'clock', hours, 100, 'ore'),
+      b('p1000', 'Mille ascolti', '1000 brani ascoltati', 'note', all.length, 1000, 'ascolti'),
+      b('s7', 'Una settimana di fila', 'Musica ogni giorno per 7 giorni', 'flame', best, 7, 'giorni'),
+      b('s30', 'Un mese di fila', 'Musica ogni giorno per 30 giorni', 'flame', best, 30, 'giorni'),
+      b('a50', 'Esploratore', '50 artisti diversi', 'user', artists, 50, 'artisti'),
+      b('a250', 'Giramondo', '250 artisti diversi', 'user', artists, 250, 'artisti'),
+      b('loop', 'Fedelissimo', 'Lo stesso brano ascoltato 50 volte', 'heart', topTrackPlays, 50, 'volte'),
+      b('night', 'Nottambulo', '30 ascolti tra mezzanotte e le 4', 'sparkle', byHour(0, 4), 30, 'ascolti'),
+      b('early', 'Mattiniero', '30 ascolti tra le 5 e le 8', 'sparkle', byHour(5, 8), 30, 'ascolti'),
+    ]
+  }
+
+  /** traguardi già festeggiati (per avvisare solo di quelli nuovi) */
+  const seenBadges = ref<string[] | null>(null)
+  /** ultimo traguardo appena raggiunto: App mostra un avviso */
+  const newBadge = ref<Badge | null>(null)
+  async function checkBadges() {
+    if (seenBadges.value == null) seenBadges.value = (await loadState<string[]>('badges')) ?? null
+    const reached = badges().filter((x) => x.progress >= 1)
+    // la prima volta si segnano senza avvisi (chi aggiorna l'app non riceve dieci avvisi insieme)
+    if (seenBadges.value == null) {
+      seenBadges.value = reached.map((x) => x.key)
+      saveState('badges', seenBadges.value)
+      return
+    }
+    const fresh = reached.filter((x) => !seenBadges.value!.includes(x.key))
+    if (!fresh.length) return
+    seenBadges.value = [...seenBadges.value, ...fresh.map((x) => x.key)]
+    saveState('badges', seenBadges.value)
+    newBadge.value = fresh[0]
+  }
+
   /** Brani unici più recenti. */
   /* ----------------------------------------------- playlist automatiche */
   /**
@@ -465,6 +564,10 @@ export const useStatsStore = defineStore('stats', () => {
     bestStreak,
     discoveries,
     loopTrack,
+    week,
+    badges,
+    newBadge,
+    checkBadges,
     recentTracks,
     clear,
   }

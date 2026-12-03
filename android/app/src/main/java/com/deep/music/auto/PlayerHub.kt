@@ -13,6 +13,7 @@ import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
@@ -91,7 +92,7 @@ object PlayerHub {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
-            .also { it.audioSessionId = audioSession }
+            .also { it.audioSessionId = audioSession; it.playbackParameters = PlaybackParameters(speed); it.skipSilenceEnabled = skipSilence }
     }
 
     fun init(context: Context) {
@@ -257,6 +258,20 @@ object PlayerHub {
     fun pause() = main.post { active?.pause() }
     fun seek(sec: Double) = main.post { active?.seekTo((sec * 1000).toLong()) }
     fun stop() = main.post { active?.stop() }
+    /** velocità di riproduzione e salto dei silenzi (podcast): valgono per entrambi i player della dissolvenza */
+    private var speed = 1f
+    private var skipSilence = false
+    fun setPlayback(rate: Float, skip: Boolean) = main.post {
+        speed = rate.coerceIn(0.5f, 3f)
+        skipSilence = skip
+        if (!ready) return@post
+        for (p in listOf(exo, standby)) applyPlayback(p)
+    }
+    private fun applyPlayback(p: ExoPlayer) {
+        p.playbackParameters = PlaybackParameters(speed)
+        p.skipSilenceEnabled = skipSilence
+    }
+
     fun setVolume(v: Float) = main.post { if (active === exo) exo.volume = v.coerceIn(0f, 1f) else active?.volume = v }
 
     /** Timer di spegnimento: abbassa il volume in `sec` secondi, poi mette in pausa. */
