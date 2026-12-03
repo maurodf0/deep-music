@@ -137,7 +137,7 @@ function deviceSub(d: SyncDevice) {
               </view>
             </template>
             <template v-else>
-              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco.</text>
+              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco. Sul PC Google può bloccare l'accesso: collegalo con il codice qui sotto e l'accesso arriva dal telefono.</text>
               <view class="dv-btn dv-btn--ghost" @tap="!account.busy && account.login()">
                 <text class="dv-btn-t">{{ account.busy ? 'Accesso…' : 'Accedi con Google' }}</text>
               </view>
