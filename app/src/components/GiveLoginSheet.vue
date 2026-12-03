@@ -56,7 +56,7 @@ async function allow() {
       </view>
     </template>
     <template v-else>
-      <text class="gl-sub">Prima accedi a YouTube Music su questo telefono, poi inquadra di nuovo il codice.</text>
+      <text class="gl-sub">Prima accedi a YouTube Music su questo telefono: subito dopo qui compare «Consenti», senza inquadrare di nuovo il codice.</text>
       <view class="row gl-actions">
         <view class="gl-btn" :style="{ backgroundColor: prefs.accent.colors[0] }" @tap="account.login()">
           <text class="gl-btn-t" :style="{ color: prefs.onAccent }">Accedi con Google</text>
