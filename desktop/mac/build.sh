@@ -8,7 +8,7 @@ NODE_BIN=${NODE_BIN:-$ROOT/desktop/vendor/node/bin/node}
 OUT=$ROOT/desktop/build; APP="$OUT/Deep Music.app"
 [ -x "$NODE_BIN" ] || { echo "manca node arm64 in $NODE_BIN"; exit 1; }
 rm -rf "$APP" && mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/engine"
-swiftc -O -target arm64-apple-macos12.0 "$ROOT/desktop/mac/main.swift" -o "$APP/Contents/MacOS/DeepMusic" -framework Cocoa -framework WebKit
+swiftc -O -target arm64-apple-macos12.0 "$ROOT/desktop/mac/main.swift" "$ROOT/desktop/mac/Updater.swift" -o "$APP/Contents/MacOS/DeepMusic" -framework Cocoa -framework WebKit
 cp "$NODE_BIN" "$APP/Contents/Resources/node"
 cp "$ROOT/bridge/dist/bridge.mjs" "$ROOT/desktop/engine-main.mjs" "$ROOT/desktop/ios-fetch.mjs" "$APP/Contents/Resources/engine/"
 cp -R "$ROOT/desktop/web-dist" "$APP/Contents/Resources/web"

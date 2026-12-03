@@ -85,7 +85,7 @@ export interface TogetherStatus {
   connected?: boolean
   ended?: boolean
   members?: { id: string; name: string; role: 'host' | 'guest' }[]
-  state?: { track: Track; pos: number; playing: boolean } | null
+  state?: { track: Track; pos: number; playing: boolean; next?: { id: string; title: string; artist: string }[] } | null
   events?: TogetherEvent[]
   lastEvent?: number
 }
@@ -251,6 +251,9 @@ export const api = {
     answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),
     commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
   },
+  searchLyrics: (q: string) => get<{ results: { track: Track; line: string }[] }>(`/api/search/lyrics${qs({ q })}`, 60000),
+  releases: (artists: { id: string; name: string }[]) =>
+    post<{ items: (CollectionCard & { artist: string })[] }>('/api/releases', { artists }, 60000),
   blend: {
     start: (b: { name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ code?: string; error?: string }>('/api/blend/start', b, 30000),
     join: (b: { code: string; name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ partner?: BlendTaste; error?: string }>('/api/blend/join', b, 30000),
@@ -261,7 +264,7 @@ export const api = {
     start: (name: string) => post<{ code: string }>('/api/together/start', { name }),
     join: (code: string, name: string) => post<{ code?: string; error?: string }>('/api/together/join', { code, name }),
     leave: () => post<{ ok: boolean }>('/api/together/leave', {}),
-    state: (track: Track, pos: number, playing: boolean) => post<{ ok: boolean }>('/api/together/state', { track, pos, playing }, 5000),
+    state: (track: Track, pos: number, playing: boolean, next: Track[] = []) => post<{ ok: boolean }>('/api/together/state', { track, pos, playing, next }, 5000),
     react: (emoji: string) => post<{ ok: boolean }>('/api/together/send', { kind: 'react', emoji }),
     suggest: (track: Track) => post<{ ok: boolean }>('/api/together/send', { kind: 'suggest', track }),
   },

@@ -25,6 +25,7 @@ import ColorWave from './ColorWave.vue'
 import HeroArtwork from './HeroArtwork.vue'
 import Icon from './Icon.vue'
 import { hasBedsideNative, haptic } from '../services/native'
+import { copyText, shareCard } from '../services/share'
 import { useBedsideStore } from '../stores/bedside'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
@@ -264,7 +265,7 @@ const stackCards = computed(() => {
   }
   return out
 })
-type TouchEv = { touches?: Array<{ pageX?: number; clientX?: number; x?: number }> }
+type TouchEv = { touches?: Array<{ pageX?: number; clientX?: number; clientY?: number; x?: number; y?: number }> }
 const touchX = (e: TouchEv) => {
   const t = e.touches?.[0]
   return t?.pageX ?? t?.clientX ?? t?.x ?? 0
@@ -483,6 +484,73 @@ function seekLine(t?: number) {
   if (t != null) player.seek(t)
 }
 
+/* ------------------------------------------- card dai testi */
+/** righe scelte per la card (pressione lunga su una riga per iniziare) */
+const MAX_PICK = 4
+const picked = ref<number[] | null>(null)
+/* pressione lunga fatta a mano: mezzo secondo fermi sulla riga */
+let holdTimer: ReturnType<typeof setTimeout> | null = null
+let holdAt = { x: 0, y: 0 }
+let held = false
+function holdStart(e: TouchEv, i: number) {
+  const tch = e.touches?.[0]
+  holdAt = { x: tch?.x ?? tch?.clientX ?? 0, y: tch?.y ?? tch?.clientY ?? 0 }
+  held = false
+  if (holdTimer) clearTimeout(holdTimer)
+  holdTimer = setTimeout(() => {
+    holdTimer = null
+    held = true
+    lineHold(i)
+  }, 500)
+}
+function holdMove(e: TouchEv) {
+  const tch = e.touches?.[0]
+  const x = tch?.x ?? tch?.clientX ?? 0
+  const y = tch?.y ?? tch?.clientY ?? 0
+  if (holdTimer && Math.hypot(x - holdAt.x, y - holdAt.y) > 10) {
+    clearTimeout(holdTimer)
+    holdTimer = null
+  }
+}
+function holdEnd() {
+  if (holdTimer) clearTimeout(holdTimer)
+  holdTimer = null
+}
+function lineTap(i: number, t?: number) {
+  // il tocco che chiude la pressione lunga non conta
+  if (held) {
+    held = false
+    return
+  }
+  if (!picked.value) return seekLine(t)
+  const list = picked.value
+  if (list.includes(i)) picked.value = list.filter((x) => x !== i)
+  else if (list.length < MAX_PICK) picked.value = [...list, i].sort((a, b) => a - b)
+  else ui.showToast(`Al massimo ${MAX_PICK} righe`)
+  haptic('tick')
+}
+function lineHold(i: number) {
+  if (!lines.value[i]?.text.trim()) return
+  picked.value = [i]
+  haptic('like')
+}
+function sharePicked() {
+  const t = player.current
+  const sel = (picked.value ?? []).map((i) => lines.value[i]?.text.trim()).filter(Boolean) as string[]
+  if (!t || !sel.length) return
+  const s = surface.value
+  const ok = shareCard(
+    { kind: 'lyrics', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork, lines: sel },
+    { bg: s.bg, deep: s.deep, accent: s.accent },
+  )
+  if (!ok) ui.showToast(copyText(`«${sel.join(' / ')}»`) ? 'Righe copiate' : 'Condivisione non disponibile qui')
+  picked.value = null
+}
+watch(
+  () => [player.current?.id, ui.playerTab] as const,
+  () => (picked.value = null),
+)
+
 /* ------------------------------------------- colori animati */
 /**
  * Il livello delle macchie copre tutto lo schermo (nessun bordo che le
@@ -635,7 +703,19 @@ const blobs = computed(() => {
 
               <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" />
               <view v-else-if="lines.length" class="np-lyrics">
-                <view v-for="(l, i) in lines" :id="`lyr-${i}`" :key="i" class="np-line" :style="lineStyle(i)" @tap="seekLine(l.t)">
+                <view
+                  v-for="(l, i) in lines"
+                  :id="`lyr-${i}`"
+                  :key="i"
+                  class="np-line"
+                  :class="{ 'np-line--picked': picked?.includes(i) }"
+                  :style="picked ? { opacity: picked.includes(i) ? 1 : 0.38 } : lineStyle(i)"
+                  @tap="lineTap(i, l.t)"
+                  @touchstart="(e: TouchEv) => holdStart(e, i)"
+                  @touchmove="holdMove"
+                  @touchend="holdEnd"
+                  @touchcancel="holdEnd"
+                >
                   <text v-if="l.text.trim()" class="np-line-text" :class="{ 'np-line-text--sync': isSynced }" :style="isSynced && i === activeLine ? { color: activeColor } : undefined">{{ l.text }}</text>
                   <view v-else class="np-line-gap" />
                   <text v-if="l.translation" class="np-line-tr" :style="{ color: tone.text2 }">{{ l.translation }}</text>
@@ -653,11 +733,18 @@ const blobs = computed(() => {
                   <M3Button :label="`Velocità ${speedLabel(player.speed)}`" icon="clock" variant="tonal" size="sm" @tap="audioPanel = true" />
                 </view>
               </view>
+              <text v-if="lines.length && !picked" class="np-lyrics-tip" :style="{ color: tone.text3 }">Tieni premuta una riga per condividerla</text>
               <text v-if="lyrics.data.value?.source" class="np-lyrics-src" :style="{ color: tone.text3 }">
                 {{ lyrics.data.value.source }}{{ prefs.state.lyricsTranslate && translation.data.value && !sameLanguage ? ' · Traduzione automatica (Google)' : '' }}
               </text>
             </view>
           </scroll-view>
+          <!-- righe scelte: condividi come immagine -->
+          <view v-if="ui.playerTab === 'lyrics' && picked" class="row np-pick-bar" :style="{ backgroundColor: scheme.inverseSurface }">
+            <text class="fill np-pick-t" :style="{ color: scheme.inverseOnSurface }">{{ picked.length ? `${picked.length} ${picked.length === 1 ? 'riga' : 'righe'} · tocca per aggiungere` : 'Tocca le righe da condividere' }}</text>
+            <view class="np-pick-x" @tap="picked = null"><Icon name="close" :size="20" :color="scheme.inverseOnSurface" /></view>
+            <M3Button label="Condividi" icon="share" size="sm" @tap="sharePicked" />
+          </view>
 
           <QueuePanel v-else class="anim-rise" :text2="tone.text2" :text3="tone.text3" :panel="panel" />
         </template>
@@ -1597,5 +1684,34 @@ const blobs = computed(() => {
 }
 .np-empty-btn {
   margin-top: 16px;
+}
+.np-line--picked {
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.np-lyrics-tip {
+  margin-top: 18px;
+  font-size: 13px;
+  text-align: center;
+}
+.np-pick-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  padding: 8px 8px 8px 18px;
+  border-radius: 24px;
+  align-items: center;
+}
+.np-pick-t {
+  font-size: 14px;
+  font-weight: 500;
+}
+.np-pick-x {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
 }
 </style>

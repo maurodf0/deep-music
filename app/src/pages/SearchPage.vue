@@ -25,10 +25,11 @@ import { artistNames } from '../utils/format'
 
 defineOptions({ name: 'SearchPage' })
 
-type Filter = 'all' | 'songs' | 'albums' | 'artists' | 'playlists' | 'videos'
+type Filter = 'all' | 'songs' | 'lyrics' | 'albums' | 'artists' | 'playlists' | 'videos'
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'all', label: 'Tutto' },
   { key: 'songs', label: 'Brani' },
+  { key: 'lyrics', label: 'Nei testi' },
   { key: 'albums', label: 'Album' },
   { key: 'artists', label: 'Artisti' },
   { key: 'playlists', label: 'Playlist' },
@@ -50,6 +51,18 @@ const results = useResource<SearchResults>(
   () => (submitted.value ? `search:${submitted.value}` : null),
   (k) => api.search(k.slice('search:'.length)),
 )
+
+/** frase di almeno 3 parole: si cerca anche nei testi delle canzoni */
+const lyricsQuery = computed(() => (submitted.value.split(/\s+/).filter(Boolean).length >= 3 ? submitted.value : ''))
+const lyricsHits = useResource(
+  () => (lyricsQuery.value ? `lyricsearch:${lyricsQuery.value}` : null),
+  (k) => api.searchLyrics(k.slice('lyricsearch:'.length)),
+)
+const lyricResults = computed(() => lyricsHits.data.value?.results ?? [])
+function playLyricHit(i: number) {
+  const list = lyricResults.value.map((r) => r.track)
+  player.playQueue(list, i, { context: playContext('search', `Nei testi · ${submitted.value}`) })
+}
 
 // suggerimenti con debounce mentre si digita
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -191,6 +204,22 @@ const scheme = useScheme()
               :track="t"
               @play="player.playQueue(r.songs, i, { context: playContext('search', `Ricerca · ${r.query}`) })"
             />
+          </view>
+
+          <!-- canzoni che contengono la frase -->
+          <view v-if="(filter === 'all' || filter === 'lyrics') && lyricResults.length" class="section">
+            <SectionHeader title="Nei testi" :action="filter === 'all' && lyricResults.length > 3 ? 'Tutti' : undefined" @action="filter = 'lyrics'" />
+            <view v-for="(h, i) in filter === 'all' ? lyricResults.slice(0, 3) : lyricResults" :key="h.track.id" class="row lyr-hit pressable" @tap="playLyricHit(i)">
+              <Artwork :src="h.track.artwork" :size="52" :seed="h.track.id" :radius="10" />
+              <view class="fill lyr-hit-text">
+                <text class="lyr-hit-line" text-maxline="2">«{{ h.line }}»</text>
+                <text class="lyr-hit-sub" text-maxline="1">{{ h.track.title }} · {{ artistNames(h.track.artists, '') }}</text>
+              </view>
+            </view>
+          </view>
+          <view v-if="filter === 'lyrics' && !lyricResults.length" class="section">
+            <StateView v-if="!lyricsHits.loading.value" kind="empty" title="Nessun testo trovato" :message="lyricsQuery ? 'Prova con un\'altra frase della canzone' : 'Scrivi almeno tre parole del testo'" />
+            <Skeleton v-else variant="list" />
           </view>
 
           <template v-for="kind in (['albums', 'artists', 'playlists'] as const)" :key="kind">
@@ -412,5 +441,23 @@ const scheme = useScheme()
   font-weight: 700;
   padding-right: 0px;
   color: var(--label);
+}
+.lyr-hit {
+  align-items: center;
+  padding: 8px 20px;
+}
+.lyr-hit-text {
+  margin-left: 14px;
+}
+.lyr-hit-line {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--label);
+}
+.lyr-hit-sub {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--label-2);
 }
 </style>

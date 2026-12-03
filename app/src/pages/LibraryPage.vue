@@ -129,7 +129,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           </view>
           <scroll-view class="h-scroll lib-smart" scroll-orientation="horizontal">
             <view class="h-scroll-inner">
-              <view v-for="(t, i) in newEpisodes" :key="t.id" class="lib-smart-card" @tap="playEpisode(i)" @longpress="ui.openTrackSheet(t)">
+              <view v-for="(t, i) in newEpisodes" :key="t.id" class="lib-smart-card" @tap="playEpisode(i)">
                 <Artwork :src="t.artwork" :size="136" :seed="t.id" :radius="16" />
                 <text class="lib-ep-t" text-maxline="2">{{ t.title }}</text>
                 <text class="lib-smart-sub" text-maxline="1">{{ artistNames(t.artists, '') }}</text>

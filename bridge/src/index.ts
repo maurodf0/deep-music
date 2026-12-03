@@ -36,7 +36,7 @@ import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type 
 import { translate } from './translate.js'
 import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
-import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
+import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
 import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
 import { getYT, resetYT } from './yt.js'
@@ -280,6 +280,66 @@ app.get('/api/explore', async (c) => {
   return c.json(data)
 })
 
+/**
+ * Nuove uscite degli artisti indicati: album e singoli di quest'anno (o
+ * dell'anno scorso, a gennaio) dalle loro pagine, più quelli delle «Nuove
+ * uscite» di YouTube Music che li citano. Dal più recente.
+ */
+app.post('/api/releases', async (c) => {
+  const body = await c.req.json<{ artists?: { id?: string; name?: string }[] }>().catch(() => ({ artists: [] }))
+  const artists = (body.artists ?? []).filter((a) => a?.id?.startsWith('UC')).slice(0, 12) as { id: string; name: string }[]
+  if (!artists.length) return c.json({ items: [] })
+  const key = artists.map((a) => a.id).sort().join(',')
+  const data = await cached(`releases:${key}`, 6 * HOUR, async () => {
+    const yt = await getYT()
+    const year = new Date().getFullYear()
+    const years = new Set([String(year), ...(new Date().getMonth() === 0 ? [String(year - 1)] : [])])
+    const out: (CollectionCard & { artist: string; fresh: number })[] = []
+    // 1) «Nuove uscite» di YouTube Music che citano i tuoi artisti
+    try {
+      const ex: Node = await yt.music.getExplore()
+      const names = artists.map((a) => a.name.toLowerCase())
+      for (const s of ex.sections ?? []) {
+        for (const n of s.contents ?? []) {
+          const card = toCollection(n)
+          if (!card || card.kind !== 'album') continue
+          const sub = (card.subtitle ?? '').toLowerCase()
+          const who = names.findIndex((x) => x && sub.includes(x))
+          if (who >= 0) out.push({ ...card, artist: artists[who].name, fresh: 2 })
+        }
+      }
+    } catch {
+      /* facoltativo */
+    }
+    // 2) pagine degli artisti: album e singoli dell'anno
+    await Promise.all(
+      artists.map(async (a) => {
+        try {
+          const artist: Node = await yt.music.getArtist(a.id)
+          const name = text(artist.header?.title) || a.name
+          for (const sh of shelvesOf(artist.sections ?? [])) {
+            for (const it of sh.items) {
+              if (it.type !== 'collection' || it.collection.kind !== 'album') continue
+              const yrs = (it.collection.subtitle ?? '').match(/\b(19|20)\d{2}\b/g) ?? []
+              if (yrs.some((y) => years.has(y))) out.push({ ...it.collection, subtitle: `${it.collection.subtitle?.replace(/\s*•?\s*(19|20)\d{2}\s*$/, '') || 'Album'} · ${name}`, artist: name, fresh: 1 })
+            }
+          }
+        } catch {
+          /* artista non disponibile */
+        }
+      }),
+    )
+    const seen = new Set<string>()
+    const items = out
+      .sort((x, y) => y.fresh - x.fresh)
+      .filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true)))
+      .slice(0, 20)
+      .map(({ fresh: _f, ...card }) => card)
+    return { items }
+  })
+  return c.json(data)
+})
+
 app.get('/api/mood/:id', async (c) => {
   const browseId = c.req.param('id')
   const params = c.req.query('params')
@@ -314,6 +374,35 @@ app.get('/api/suggest', async (c) => {
       }
     }
     return { queries: queries.filter(Boolean).slice(0, 8), items: items.slice(0, 5) }
+  })
+  return c.json(data)
+})
+
+/** canzoni che contengono una frase del testo, già pronte da riprodurre */
+app.get('/api/search/lyrics', async (c) => {
+  const q = (c.req.query('q') ?? '').trim().slice(0, 200)
+  if (q.length < 8) return c.json({ results: [] })
+  const data = await cached(`lyricsearch:${q.toLowerCase()}`, HOUR, async () => {
+    const found = await searchByLyrics(q)
+    const yt = await getYT()
+    const results = (
+      await Promise.all(
+        found.map(async (f) => {
+          try {
+            const res: Node = await yt.music.search(`${f.title} ${f.artist}`, { type: 'song' })
+            const node = res.contents?.flatMap((s: Node) => s.contents ?? [])[0]
+            const track = node ? toTrack(node) : null
+            return track ? { track, line: f.line } : null
+          } catch {
+            return null
+          }
+        }),
+      )
+    ).filter(Boolean) as { track: Track; line: string }[]
+    const seen = new Set<string>()
+    const unique = results.filter((r) => (seen.has(r.track.id) ? false : (seen.add(r.track.id), true)))
+    await fixArtworks(unique.map((r) => r.track))
+    return { results: unique }
   })
   return c.json(data)
 })

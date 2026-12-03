@@ -4,6 +4,16 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.7 — 2026-12-03
+
+- Nuove uscite per te: in Home uno scaffale con album e singoli appena usciti degli artisti che ascolti di più; quando ne esce uno nuovo compare un avviso con «Apri»
+- Cerca da una frase del testo: in Cerca scrivi un pezzo di canzone che ricordi (almeno tre parole) e tocca «Nei testi» per trovare il brano
+- Card dai testi: nel testo del player tieni premuta una riga (fino a quattro) e tocca «Condividi» per mandare una card con quelle parole e la copertina
+- Ascolta insieme: chi partecipa vede i prossimi brani che ha in coda chi conduce
+- Ascolta insieme su Chromecast: dal foglio di Ascolta insieme tocca «Trasmetti su TV o altoparlante»; chi conduce fa suonare la TV e gli altri seguono dal proprio telefono
+- Mac: l'app si aggiorna da sola. Quando esce una nuova versione la scarica e chiede se riavviare subito; con «Più tardi» si aggiorna quando chiudi l'app. C'è anche «Controlla aggiornamenti…» nel menu Deep Music (l'app deve stare nella cartella Applicazioni)
+- Android: questo aggiornamento installa anche la parte nativa dell'app, con i miglioramenti di Chromecast, velocità dei podcast e card
+
 ## 0.18.6 — 2026-12-03
 
 - Ascolta insieme: chi tocca il link d'invito entra da solo nella sessione, senza scrivere il codice

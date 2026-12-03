@@ -34,6 +34,7 @@ export type ArtworkCorners = 'rounded' | 'square'
 /** Sezioni "locali" della Home, calcolate dalla cronologia d'ascolto. */
 export const LOCAL_SHELVES = {
   'local-recent': 'Ascoltati di recente',
+  'local-releases': 'Nuove uscite per te',
   'local-for-you': 'Consigliati per te',
   'local-top': 'I tuoi più ascoltati',
   'local-liked': 'Brani che ti piacciono',
@@ -117,7 +118,7 @@ const DEFAULTS: PrefsState = {
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
   artworkCorners: 'rounded',
-  homeOrder: ['local-recent', 'local-for-you'],
+  homeOrder: ['local-recent', 'local-releases', 'local-for-you'],
   homeHidden: [],
   pinnedMoods: [],
   recentSearches: [],
@@ -141,7 +142,7 @@ const DEFAULTS: PrefsState = {
   skipSilence: false,
   recapPreview: false,
   autoUpdate: true,
-  v: 5,
+  v: 6,
 }
 
 export const usePrefsStore = defineStore('prefs', () => {
@@ -158,6 +159,13 @@ export const usePrefsStore = defineStore('prefs', () => {
       if (!saved.v || saved.v < 4) Object.assign(state, { animatedPlayer: false, v: 4 })
       // v5: comandi e barra del player senza capsula di sfondo (si riattiva da Aspetto)
       if (!saved.v || saved.v < 5) Object.assign(state, { controlsDrawer: false, v: 5 })
+      // nuove uscite subito dopo gli ascolti recenti
+      if (!saved.v || saved.v < 6) {
+        const order = state.homeOrder.filter((id) => id !== 'local-releases')
+        const at = order.indexOf('local-recent')
+        order.splice(at >= 0 ? at + 1 : 0, 0, 'local-releases')
+        Object.assign(state, { homeOrder: order, v: 6 })
+      }
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()

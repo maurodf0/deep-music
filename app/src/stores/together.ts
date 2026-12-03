@@ -5,6 +5,7 @@ import type { Track } from '../../../shared/music'
 import { api, type TogetherEvent, type TogetherStatus } from '../api/client'
 import { copyText, deepLink, shareRawText } from '../services/share'
 import { useAccountStore } from './account'
+import { useCastStore } from './cast'
 import { playContext, usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
 import { useUiStore } from './ui'
@@ -188,8 +189,11 @@ export const useTogetherStore = defineStore('together', () => {
     if (player.isLoading) return
     if (st.playing && !player.isPlaying) player.play()
     else if (!st.playing && player.isPlaying) player.pause()
-    // fuori tempo di più di 2 secondi: si salta al punto giusto (non troppo spesso)
-    if (player.duration > 0 && Math.abs(st.pos - player.position) > 2 && Date.now() - lastSeek > 4000) {
+    // fuori tempo di più di 2 secondi: si salta al punto giusto (non troppo spesso);
+    // su Chromecast la posizione arriva in ritardo, quindi si tollera di più
+    const casting = useCastStore().casting
+    const slack = casting ? 4 : 2
+    if (player.duration > 0 && Math.abs(st.pos - player.position) > slack && Date.now() - lastSeek > (casting ? 10000 : 4000)) {
       lastSeek = Date.now()
       player.seek(Math.min(st.pos, player.duration - 1))
     }
@@ -199,13 +203,15 @@ export const useTogetherStore = defineStore('together', () => {
   function pushState(force = false) {
     const t = player.current
     if (!t || (!force && !isHost.value)) return
-    void api.together.state(t, player.position, player.isPlaying || player.isLoading).catch(() => undefined)
+    void api.together.state(t, player.position, player.isPlaying || player.isLoading, player.upNext.slice(0, 5)).catch(() => undefined)
   }
   // cambi immediati: brano e play/pausa
   watch(
-    () => [player.current?.id, player.isPlaying] as const,
+    () => [player.current?.id, player.isPlaying, player.upNext.slice(0, 5).map((t) => t.id).join(',')] as const,
     () => isHost.value && pushState(),
   )
+  /** ospite: i prossimi brani di chi conduce */
+  const upNext = computed<{ id: string; title: string; artist: string }[]>(() => (isGuest.value ? (status.value.state?.next ?? []) : []))
 
   /** All'avvio: se il motore ha ancora una sessione aperta, si riprende. */
   async function resume() {
@@ -213,5 +219,5 @@ export const useTogetherStore = defineStore('together', () => {
     if (status.value.active) run()
   }
 
-  return { status, busy, error, reactions, active, isHost, isGuest, host, people, start, join, leave, invite, copyCode, react, suggest, resume, myName }
+  return { status, busy, error, reactions, active, isHost, isGuest, host, people, upNext, start, join, leave, invite, copyCode, react, suggest, resume, myName }
 })

@@ -27,6 +27,8 @@ export interface SharedState {
   /** secondi */
   pos: number
   playing: boolean
+  /** prossimi brani di chi conduce (solo id, titolo, artista: il messaggio deve restare piccolo) */
+  next?: { id: string; title: string; artist: string }[]
 }
 
 export interface TogetherEvent {
@@ -62,7 +64,7 @@ interface Session {
   nextEvent: number
   ended: boolean
   sub: Subscription | null
-  lastSent?: { id: string; playing: boolean; pos: number; at: number }
+  lastSent?: { id: string; playing: boolean; pos: number; at: number; next?: string }
   timer?: NodeJS.Timeout
 }
 
@@ -190,16 +192,18 @@ function close(sayBye = true) {
   if (sayBye && !s.ended) void publish(s, s.role === 'host' ? { k: 'end' } : { k: 'bye' })
 }
 
+const nextKey = (st: SharedState) => (st.next ?? []).map((t) => t.id).join(',')
+
 function sendState(s: Session, st: SharedState, force = false) {
   const now = Date.now()
   const prev = s.lastSent
   // si pubblica solo quando cambia qualcosa: brano, play/pausa o un salto nella posizione
   if (!force && prev) {
     const expected = prev.pos + (prev.playing ? (now - prev.at) / 1000 : 0)
-    const same = prev.id === st.track.id && prev.playing === st.playing && Math.abs(expected - st.pos) < 3
+    const same = prev.id === st.track.id && prev.playing === st.playing && Math.abs(expected - st.pos) < 3 && prev.next === nextKey(st)
     if (same && now - prev.at < HEARTBEAT_MS) return
   }
-  s.lastSent = { id: st.track.id, playing: st.playing, pos: st.pos, at: now }
+  s.lastSent = { id: st.track.id, playing: st.playing, pos: st.pos, at: now, next: nextKey(st) }
   void publish(s, { k: 'state', state: st })
 }
 
@@ -223,10 +227,14 @@ export function leaveSession() {
   return { ok: true }
 }
 
-export function hostState(st: { track?: Track; pos?: number; playing?: boolean }) {
+export function hostState(st: { track?: Track; pos?: number; playing?: boolean; next?: Track[] }) {
   const s = session
   if (!s || s.role !== 'host' || !st.track?.id) return { ok: false }
-  const state: SharedState = { track: slim(st.track), pos: Math.max(0, Number(st.pos) || 0), playing: !!st.playing }
+  const next = (Array.isArray(st.next) ? st.next : [])
+    .filter((t) => t?.id)
+    .slice(0, 5)
+    .map((t) => ({ id: String(t.id), title: String(t.title ?? '').slice(0, 80), artist: String(t.artists?.[0]?.name ?? '').slice(0, 50) }))
+  const state: SharedState = { track: slim(st.track), pos: Math.max(0, Number(st.pos) || 0), playing: !!st.playing, next }
   s.state = state
   s.stateAt = Date.now()
   sendState(s, state)

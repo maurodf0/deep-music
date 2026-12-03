@@ -62,6 +62,7 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             if ok { self.loadApp() } else { self.web.loadHTMLString("<body style='background:#08080b;color:#fff;font:16px -apple-system;padding:40px'>Non riesco ad avviare il motore di Deep.</body>", baseURL: nil) }
         }
         NSApp.activate(ignoringOtherApps: true)
+        if ProcessInfo.processInfo.environment["DEEP_SNAPSHOT"] == nil { Updater.shared.start() }
         if let l = ProcessInfo.processInfo.environment["DEEP_LINK"] { pendingLink = l }
         // modalità di prova: DEEP_SNAPSHOT=/percorso.png salva uno screenshot ed esce
         if let snap = ProcessInfo.processInfo.environment["DEEP_SNAPSHOT"] {
@@ -70,7 +71,7 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
-    func applicationWillTerminate(_ n: Notification) { node?.terminate() }
+    func applicationWillTerminate(_ n: Notification) { node?.terminate(); Updater.shared.install(relaunch: false) }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { window.makeKeyAndOrderFront(nil) }
         return true
@@ -111,6 +112,7 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         }
         add("Deep Music", [
             NSMenuItem(title: "Informazioni su Deep Music", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: ""),
+            { let i = NSMenuItem(title: "Controlla aggiornamenti…", action: #selector(DeepApp.checkUpdates(_:)), keyEquivalent: ""); i.target = self; return i }(),
             .separator(),
             NSMenuItem(title: "Nascondi Deep Music", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"),
             .separator(),
@@ -130,6 +132,8 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         ])
         NSApp.mainMenu = main
     }
+
+    @objc func checkUpdates(_ sender: Any?) { Updater.shared.check(manual: true) }
 
     // MARK: motore
     func freePort() -> Int {

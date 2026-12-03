@@ -1,10 +1,11 @@
-import { computed } from 'vue-lynx'
+import { computed, watch } from 'vue-lynx'
 
 import type { HomeFeed, Shelf, ShelfItem, Track } from '../../../shared/music'
 import { api } from '../api/client'
 import { useLibraryStore } from '../stores/library'
 import { LOCAL_SHELVES, usePrefsStore } from '../stores/prefs'
 import { useStatsStore } from '../stores/stats'
+import { useReleasesStore } from '../stores/releases'
 import { artistNames } from '../utils/format'
 import { useResource } from './useResource'
 
@@ -31,11 +32,38 @@ export function useHomeShelves() {
     { staleMs: 30 * 60_000 },
   )
 
+  /** artisti più ascoltati (con id): servono per le nuove uscite */
+  const topArtists = computed(() => {
+    let list = stats.topArtists('30d', 12)
+    if (list.length < 5) list = stats.topArtists('all', 12)
+    return list.filter((a) => a.artist.id?.startsWith('UC')).map((a) => ({ id: a.artist.id!, name: a.artist.name }))
+  })
+  const releases = useResource(
+    () => (topArtists.value.length ? `releases:${topArtists.value.map((a) => a.id).join(',')}` : null),
+    () => api.releases(topArtists.value),
+    { staleMs: 3 * 3600_000 },
+  )
+  watch(
+    () => releases.data.value?.items,
+    (items) => items && void useReleasesStore().check(items),
+  )
+
   const localShelves = computed<Shelf[]>(() => {
     const out: Shelf[] = []
     const recent = stats.recentTracks(14)
     if (recent.length) {
       out.push({ id: 'local-recent', title: LOCAL_SHELVES['local-recent'], layout: 'cards', items: asItems(recent), source: 'local' })
+    }
+    const fresh = releases.data.value?.items ?? []
+    if (fresh.length) {
+      out.push({
+        id: 'local-releases',
+        title: LOCAL_SHELVES['local-releases'],
+        subtitle: 'Dagli artisti che ascolti di più',
+        layout: 'cards',
+        items: fresh.map((collection) => ({ type: 'collection', collection })),
+        source: 'local',
+      })
     }
     const related = forYou.data.value?.shelves ?? []
     const picks = related.find((s) => s.layout === 'quickpicks') ?? related[0]

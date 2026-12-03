@@ -121,6 +121,42 @@ async function lrclib(q: Query): Promise<ProviderLyrics | null> {
   return plain ? { provider: 'lrclib', lines: [], plain } : null
 }
 
+/**
+ * Cerca le canzoni che contengono una frase (LRCLIB cerca anche nei testi).
+ * Restituisce titolo, artista e la riga che corrisponde, senza doppioni.
+ */
+export async function searchByLyrics(phrase: string): Promise<{ title: string; artist: string; line: string }[]> {
+  const list = ((await getJson(`https://lrclib.net/api/search?${qs({ q: phrase })}`, { headers: { 'User-Agent': UA } }).catch(() => null)) ?? []) as LrcRecord[]
+  const norm = (x: string) => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const words = norm(phrase).split(' ').filter((w) => w.length > 1)
+  const out: { title: string; artist: string; line: string; score: number }[] = []
+  const seen = new Set<string>()
+  for (const r of list) {
+    const key = `${norm(r.trackName)}|${norm(r.artistName)}`
+    if (seen.has(key)) continue
+    const text = r.plainLyrics ?? (r.syncedLyrics ? r.syncedLyrics.replace(/\[[^\]]*\]/g, '') : '')
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+    // riga con più parole della frase
+    let best = ''
+    let score = 0
+    for (const l of lines) {
+      const n = norm(l)
+      const hit = words.filter((w) => n.includes(w)).length
+      if (hit > score) {
+        score = hit
+        best = l
+      }
+    }
+    if (!score) continue
+    seen.add(key)
+    out.push({ title: r.trackName, artist: r.artistName, line: best, score })
+  }
+  return out
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map(({ score: _s, ...x }) => x)
+}
+
 /* ----------------------------------------------------------- Musixmatch */
 
 const MXM = 'https://apic-desktop.musixmatch.com/ws/1.1/'

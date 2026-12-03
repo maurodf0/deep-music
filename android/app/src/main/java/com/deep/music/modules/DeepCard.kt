@@ -46,7 +46,9 @@ object DeepCard {
 
         val lines = p.optJSONArray("lines")
         val hasLines = lines != null && lines.length() > 0
-        val size = if (hasLines) 520 else 700
+        // card dai testi: copertina più piccola, righe grandi su più righe
+        val lyric = p.optString("kind") == "lyrics"
+        val size = if (lyric) 420 else if (hasLines) 520 else 700
         val left = (W - size) / 2f
         val top = 110f
         val art = p.optString("artwork").takeIf { it.isNotBlank() }?.let { load(it) }
@@ -78,9 +80,9 @@ object DeepCard {
         if (p.optString("subtitle").isNotBlank()) y = drawBlock(c, p.optString("subtitle"), sub, 90f, y + 10f, 1)
         // righe del riepilogo
         if (hasLines) {
-            val linePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 38f }
-            y += 24f
-            for (i in 0 until minOf(lines!!.length(), 5)) y = drawBlock(c, lines.optString(i), linePaint, 90f, y + 8f, 1)
+            val linePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = if (lyric) 54f else 38f; if (lyric) isFakeBoldText = true }
+            y += if (lyric) 40f else 24f
+            for (i in 0 until minOf(lines!!.length(), 5)) y = drawBlock(c, lines.optString(i), linePaint, 90f, y + (if (lyric) 14f else 8f), if (lyric) 3 else 1)
         }
         // marchio in fondo
         val brand = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 44f; typeface = display }

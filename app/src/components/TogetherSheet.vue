@@ -3,10 +3,12 @@ import { computed, ref, watch } from 'vue-lynx'
 
 import { safeAreaBottom } from '../config'
 import { blockSheetDrag } from '../composables/sheetDrag'
+import { useCastStore } from '../stores/cast'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { prettyCode, REACTIONS, useTogetherStore } from '../stores/together'
 import { useUiStore } from '../stores/ui'
+import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 
@@ -18,6 +20,17 @@ const ui = useUiStore()
 const prefs = usePrefsStore()
 const player = usePlayerStore()
 const together = useTogetherStore()
+const cast = useCastStore()
+/** Chromecast: si chiude il foglio e si apre la scelta del dispositivo nel player */
+function openCast() {
+  ui.togetherOpen = false
+  ui.openNowPlaying()
+  setTimeout(() => cast.openPicker(), 350)
+}
+const castSub = computed(() => {
+  if (cast.casting) return together.isHost ? `Su ${cast.device ?? 'TV'}: gli altri ascoltano dal telefono` : `Ascolti su ${cast.device ?? 'TV'}`
+  return together.isHost ? 'Tutti sentono la musica, anche chi è con te in stanza' : 'Ascolta su una TV o un altoparlante'
+})
 const bottom = safeAreaBottom()
 
 const code = ref('')
@@ -48,6 +61,7 @@ watch(
   },
   { immediate: true },
 )
+const thumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
 const accent = computed(() => prefs.accent.colors[0])
 const onAccent = computed(() => prefs.onAccent)
 const pretty = computed(() => prettyCode(together.status.code))
@@ -176,6 +190,28 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
           <text class="tg-person-n">Invita</text>
         </view>
       </scroll-view>
+
+      <view v-if="cast.available" class="row tg-cast" @tap="openCast">
+        <view class="tg-cast-ic" :style="cast.casting ? { backgroundColor: accent } : undefined">
+          <Icon :name="cast.casting ? 'castOn' : 'cast'" :size="20" :color="cast.casting ? onAccent : '#ffffff'" />
+        </view>
+        <view class="fill">
+          <text class="tg-cast-t">{{ cast.casting ? 'Stai trasmettendo' : 'Trasmetti su TV o altoparlante' }}</text>
+          <text class="tg-cast-s" text-maxline="2">{{ castSub }}</text>
+        </view>
+        <Icon name="chevronRight" :size="20" color="rgba(255,255,255,0.5)" />
+      </view>
+
+      <view v-if="together.upNext.length">
+        <text class="tg-label">Dopo questo brano</text>
+        <view v-for="nx in together.upNext" :key="nx.id" class="row tg-next">
+          <Artwork :src="thumb(nx.id)" :size="40" :seed="nx.id" :radius="8" />
+          <view class="fill tg-next-text">
+            <text class="tg-next-t" text-maxline="1">{{ nx.title }}</text>
+            <text class="tg-next-a" text-maxline="1">{{ nx.artist }}</text>
+          </view>
+        </view>
+      </view>
 
       <text class="tg-label">Reazioni</text>
       <view class="row tg-reacts">
@@ -338,6 +374,33 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   letter-spacing: 3px;
   color: #ffffff;
 }
+.tg-cast {
+  align-items: center;
+  margin: 6px 0 14px 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.tg-cast-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  margin-right: 12px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+.tg-cast-t {
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.tg-cast-s {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.6);
+}
 .tg-actions {
   margin-top: 12px;
   margin-bottom: 14px;
@@ -432,5 +495,28 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   font-size: 14px;
   font-weight: 700;
   color: #ffb4ab;
+}
+.tg-next {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tg-next-n {
+  width: 22px;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.5);
+}
+.tg-next-text {
+  margin-left: 12px;
+}
+.tg-next-t {
+  font-size: 15px;
+  font-weight: 500;
+  color: #ffffff;
+}
+.tg-next-a {
+  margin-top: 1px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
 }
 </style>

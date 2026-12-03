@@ -7,7 +7,7 @@
 import type { Track } from '../../../shared/music'
 import { artistNames } from '../utils/format'
 
-export type ShareKind = 'track' | 'album' | 'playlist' | 'artist' | 'local' | 'recap' | 'week'
+export type ShareKind = 'track' | 'album' | 'playlist' | 'artist' | 'local' | 'recap' | 'week' | 'lyrics'
 
 export interface ShareTarget {
   kind: ShareKind
@@ -60,6 +60,8 @@ export function shareUrl(t: ShareTarget): string | null {
     case 'album':
     case 'artist':
       return deepLink(t.kind, t.id, meta)
+    case 'lyrics':
+      return deepLink('track', t.id, meta)
     case 'playlist':
       return deepLink('playlist', t.id.startsWith('VL') ? t.id.slice(2) : t.id, meta)
     default:
@@ -75,6 +77,7 @@ const KIND_LABEL: Record<ShareKind, string> = {
   local: 'La mia playlist',
   recap: 'Il mio anno in musica',
   week: 'La mia settimana in musica',
+  lyrics: 'Dal testo di',
 }
 
 /** Etichetta sulla card */
@@ -86,9 +89,14 @@ export const CARD_LABEL: Record<ShareKind, string> = {
   local: 'Playlist',
   recap: 'Riepilogo',
   week: 'La mia settimana',
+  lyrics: 'Testo',
 }
 
 export function shareText(t: ShareTarget): string {
+  if (t.kind === 'lyrics' && t.lines?.length) {
+    const url = shareUrl(t)
+    return `«${t.lines.join(' / ')}»\n— ${t.title}${t.subtitle ? `, ${t.subtitle}` : ''}${url ? `\n${url}` : ''}`
+  }
   const head = `${KIND_LABEL[t.kind]} «${t.title}»${t.subtitle ? ` di ${t.subtitle}` : ''}`
   if (t.kind === 'local' && t.tracks?.length) {
     const list = t.tracks
