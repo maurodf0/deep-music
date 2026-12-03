@@ -14,6 +14,8 @@ import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
 import SyncRequestSheet from './components/SyncRequestSheet.vue'
+import QrLoginSheet from './components/QrLoginSheet.vue'
+import GiveLoginSheet from './components/GiveLoginSheet.vue'
 import { useTogetherStore } from './stores/together'
 import { useSyncStore } from './stores/sync'
 import Onboarding from './components/Onboarding.vue'
@@ -79,6 +81,9 @@ async function openLink(raw: string) {
   } else if (target.type === 'together') {
     ui.togetherCode = target.id
     ui.togetherOpen = true
+  } else if (target.type === 'login') {
+    // QR di accesso di un computer inquadrato con la fotocamera
+    ui.giveLogin = { code: target.id, pk: target.pk, name: target.name }
   } else if (target.type === 'spotify') {
     // playlist condivisa dall'app Spotify: si importa subito
     ui.openImport(target.id)
@@ -98,6 +103,7 @@ onNativeEvent('deepBack', () => {
   if (ui.shareTarget) return ui.closeShare()
   if (ui.importOpen) return ui.closeImport()
   if (ui.togetherOpen) return (ui.togetherOpen = false)
+  if (ui.giveLogin) return (ui.giveLogin = null)
   if (ui.sheetTrack) return ui.closeSheet()
   if (ui.nowPlayingOpen) return ui.closeNowPlaying()
   const history = router.options.history as { state?: { back?: unknown } }
@@ -225,6 +231,8 @@ onMounted(async () => {
     <ImportSheet />
     <TogetherSheet />
     <SyncRequestSheet />
+    <QrLoginSheet />
+    <GiveLoginSheet />
     <UpdateSheet />
     <Toast />
 

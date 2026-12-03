@@ -52,7 +52,7 @@
     // (schema deepmusic://); chi non ce l'ha può scaricarla o usare YouTube Music.
     const q = new URLSearchParams(location.search)
     const clean = (v) => (v || '').replace(/[^\w-]/g, '')
-    const KINDS = { together: 'Ascolta insieme', track: 'Brano', album: 'Album', playlist: 'Playlist', artist: 'Artista' }
+    const KINDS = { login: 'Accesso', together: 'Ascolta insieme', track: 'Brano', album: 'Album', playlist: 'Playlist', artist: 'Artista' }
     const kind = Object.keys(KINDS).find((k) => q.get(k))
     const id = kind ? clean(q.get(kind)) : ''
     const name = q.get('n') || ''
@@ -63,9 +63,15 @@
     let app = 'deepmusic://open/home'
     let yt = ''
     if (kind && id) {
-      app = kind === 'together' ? `deepmusic://together/${id}` : `deepmusic://${kind}/${id}`
+      app =
+        kind === 'login'
+          ? `deepmusic://login/${id}?pk=${clean(q.get('pk'))}&n=${encodeURIComponent(name)}`
+          : kind === 'together'
+            ? `deepmusic://together/${id}`
+            : `deepmusic://${kind}/${id}`
       const m = 'https://music.youtube.com'
       yt = {
+        login: '',
         together: track ? `${m}/watch?v=${track}` : '',
         track: `${m}/watch?v=${id}`,
         album: `${m}/browse/${id}`,
@@ -73,8 +79,8 @@
         artist: `${m}/channel/${id}`,
       }[kind]
       $('kind').textContent = KINDS[kind]
-      $('title').textContent = kind === 'together' ? 'Ti hanno invitato ad ascoltare insieme' : name || KINDS[kind]
-      $('sub').textContent = kind === 'together' ? (name ? `Sta suonando «${name}» · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : `Codice ${id}`) : sub
+      $('title').textContent = kind === 'login' ? `Accedi su ${name || 'computer'} con questo telefono` : kind === 'together' ? 'Ti hanno invitato ad ascoltare insieme' : name || KINDS[kind]
+      $('sub').textContent = kind === 'login' ? 'Si apre Deep: tocca «Consenti» e hai finito.' : kind === 'together' ? (name ? `Sta suonando «${name}» · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : `Codice ${id}`) : sub
       document.title = `${name || KINDS[kind]} · Deep Music`
       const video = kind === 'track' ? id : kind === 'together' ? track : ''
       if (video) {
@@ -84,6 +90,7 @@
         art.style.backgroundImage = `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)`
       }
       if (kind === 'artist') $('art').classList.add('round')
+      if (kind === 'login') $('art').textContent = '💻'
     }
     if (yt) { $('yt').href = yt; $('yt').classList.remove('hidden') }
 

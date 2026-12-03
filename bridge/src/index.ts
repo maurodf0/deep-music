@@ -20,7 +20,9 @@ import type {
   Track,
 } from '../../shared/music.js'
 import { cached, clearCache, HOUR, MIN } from './cache.js'
-import { getCookie, setCookie } from './auth.js'
+import { getCookie, getCookieInfo, setCookie } from './auth.js'
+import { cancelLogin, giveLogin, loginState, startLogin } from './loginlink.js'
+import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
 import { artworkOf, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
@@ -29,7 +31,7 @@ import { getPalette, loadPalette } from './palette.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
-import { accountJoin, accountJoinCancel, ackSync, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
+import { accountJoin, accountJoinCancel, ackSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
@@ -781,6 +783,35 @@ app.post('/api/account/login', async (c) => {
   clearCache()
   void refreshAccount()
   return c.json(await accountInfo())
+})
+
+/**
+ * Accesso con il telefono (vedi loginlink.ts): questo dispositivo mostra un
+ * QR, il telefono con Deep lo inquadra e consente.
+ */
+app.post('/api/login/qr', async (c) => {
+  const st = startLogin(myDeviceName(), (gift) => {
+    setCookie(gift.cookie, gift.at || Date.now())
+    resetYT()
+    clearCache()
+    if (gift.sync) adoptCreds(gift.sync, defaultDeviceName())
+    void refreshAccount()
+  })
+  const qr = await QRCode.toDataURL(st.url, { margin: 1, width: 520, errorCorrectionLevel: 'M', color: { dark: '#0b0b10', light: '#ffffff' } })
+  return c.json({ ...st, qr })
+})
+app.get('/api/login/qr', (c) => c.json(loginState() ?? { state: 'none' }))
+app.post('/api/login/qr/cancel', (c) => {
+  cancelLogin()
+  return c.json({ ok: true })
+})
+/** Il telefono consegna l'accesso (e la sincronizzazione) al dispositivo del QR. */
+app.post('/api/login/give', async (c) => {
+  const b = await c.req.json<{ code?: string; pk?: string }>().catch(() => ({}) as { code?: string; pk?: string })
+  const info = getCookieInfo()
+  if (!info) return c.json({ ok: false, error: 'Prima accedi a YouTube Music su questo telefono' })
+  const ok = await giveLogin(b.code ?? '', b.pk ?? '', { cookie: info.cookie, at: info.at, sync: currentCreds(), from: myDeviceName() })
+  return c.json(ok ? { ok: true } : { ok: false, error: 'QR non valido o scaduto: inquadrane uno nuovo' })
 })
 
 app.post('/api/account/logout', (c) => {

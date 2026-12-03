@@ -15,6 +15,8 @@ export type LinkTarget =
   | { type: 'spotify'; id: string }
   /** invito ad «Ascolta insieme» (id = codice della sessione) */
   | { type: 'together'; id: string }
+  /** QR di accesso mostrato da un altro dispositivo (id = codice, pk = sua chiave pubblica) */
+  | { type: 'login'; id: string; pk: string; name: string }
 
 export function parseLink(raw: string): LinkTarget | null {
   const url = (raw ?? '').trim()
@@ -30,6 +32,9 @@ export function parseLink(raw: string): LinkTarget | null {
     const p = (k: string) => query.match(new RegExp(`(?:^|&)${k}=([\\w-]+)`))?.[1]
     const code = p('together')
     if (code) return { type: 'together', id: code }
+    const login = p('login')
+    const pk = p('pk')
+    if (login && pk) return { type: 'login', id: login, pk, name: decodeParam(query, 'n') }
     for (const k of ['track', 'album', 'playlist', 'artist'] as const) {
       const id = p(k)
       if (id) return { type: k, id }
@@ -37,12 +42,19 @@ export function parseLink(raw: string): LinkTarget | null {
     return null
   }
 
+  // deepmusic://login/CODICE?pk=…&n=… (dalla pagina dei link)
+  const qrLogin = url.match(/^deepmusic:\/\/login\/([\w-]+)\?(.*)$/i)
+  if (qrLogin) {
+    const pk = qrLogin[2].match(/(?:^|&)pk=([\w-]+)/)?.[1]
+    return pk ? { type: 'login', id: qrLogin[1], pk, name: decodeParam(qrLogin[2], 'n') } : null
+  }
+
   const route = url.match(/^deepmusic:\/\/open\/([\w/-]+)/i)
   if (route) return { type: 'route', id: route[1] }
 
   // schema proprio: deepmusic://track/ID
   const own = url.match(/^deepmusic:\/\/(track|album|playlist|artist)\/([\w-]+)/i)
-  if (own) return { type: own[1].toLowerCase() as LinkTarget['type'], id: own[2] }
+  if (own) return { type: own[1].toLowerCase() as 'track' | 'album' | 'playlist' | 'artist', id: own[2] }
 
   if (/^(https?:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(embed\/)?(playlist|album|track)\/|spotify:(playlist|album|track):)/i.test(url)) {
     return { type: 'spotify', id: url }
@@ -78,4 +90,14 @@ export function parseLink(raw: string): LinkTarget | null {
   const channel = path.match(/^\/channel\/(UC[\w-]+)/)
   if (channel) return { type: 'artist', id: channel[1] }
   return null
+}
+
+/** valore di un parametro del link, decodificato (nomi con spazi e accenti) */
+function decodeParam(query: string, k: string): string {
+  const raw = query.match(new RegExp(`(?:^|&)${k}=([^&#]*)`))?.[1] ?? ''
+  try {
+    return decodeURIComponent(raw.replace(/\+/g, ' ')).slice(0, 40)
+  } catch {
+    return ''
+  }
 }

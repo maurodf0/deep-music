@@ -8,6 +8,7 @@ import M3Switch from '../components/m3/M3Switch.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { openExternal } from '../services/native'
 import { copyText } from '../services/share'
+import { platform } from '../config'
 import { useAccountStore } from '../stores/account'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
@@ -137,9 +138,9 @@ function deviceSub(d: SyncDevice) {
               </view>
             </template>
             <template v-else>
-              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco. Sul PC Google può bloccare l'accesso: collegalo con il codice qui sotto e l'accesso arriva dal telefono.</text>
+              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco. Sul computer basta inquadrare un codice con il telefono: arrivano l'account e la tua musica.</text>
               <view class="dv-btn dv-btn--ghost" @tap="!account.busy && account.login()">
-                <text class="dv-btn-t">{{ account.busy ? 'Accesso…' : 'Accedi con Google' }}</text>
+                <text class="dv-btn-t">{{ account.busy ? 'Accesso…' : platform === 'web' ? 'Accedi con il telefono' : 'Accedi con Google' }}</text>
               </view>
             </template>
           </view>

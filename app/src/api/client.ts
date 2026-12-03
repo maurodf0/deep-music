@@ -48,6 +48,14 @@ export interface SyncStatus {
   /** questo dispositivo sta chiedendo di collegarsi con l'account Google */
   join?: SyncJoinState | null
 }
+export interface LoginQr {
+  state: 'waiting' | 'done' | 'timeout'
+  url: string
+  expires: number
+  from?: string
+  /** immagine del QR (data URI), solo alla creazione */
+  qr?: string
+}
 export interface SyncJoinRequest {
   rid: string
   name: string
@@ -294,6 +302,13 @@ export const api = {
   /** voci "Nome" o "Nome~Titolo brano" (il titolo evita gli omonimi) */
   genres: (entries: string[]) => get<Record<string, string | null>>(`/api/genres${qs({ artists: entries.join('|') })}`, 30000),
   palette: (src: string) => get<Palette>(`/api/palette${qs({ src })}`, 8000),
+  /** accesso con il telefono: QR su questo dispositivo, consenso dall'altro */
+  login: {
+    qr: () => post<LoginQr>('/api/login/qr', {}, 15000),
+    status: () => get<LoginQr | { state: 'none' }>('/api/login/qr', 5000),
+    cancel: () => post<{ ok: boolean }>('/api/login/qr/cancel', {}),
+    give: (code: string, pk: string) => post<{ ok: boolean; error?: string }>('/api/login/give', { code, pk }, 30000),
+  },
   account: {
     me: () => get<AccountInfo>('/api/account/me', 15000),
     login: (cookie: string) => post<AccountInfo>('/api/account/login', { cookie }, 30000),

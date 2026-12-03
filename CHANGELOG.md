@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.2 — 2026-12-03
+
+- Accedi sul computer con il telefono, come WhatsApp Web: su Windows o Mac tocca «Accedi con Google», compare un codice QR; inquadralo con la fotocamera del telefono dove usi Deep e tocca «Consenti». Il computer riceve il tuo account YouTube Music e, se è attiva, anche la sincronizzazione: niente password né codici da scrivere
+- Su Windows l'accesso con la finestra di Google (bloccato da Google) lascia il posto al codice QR
+
 ## 0.18.1 — 2026-12-03
 
 - Collega i dispositivi con il tuo account Google: sul nuovo dispositivo tocca «Collega con l'account Google» (Impostazioni → Dispositivi), su quello già collegato compare «Consenti?» con un codice da confrontare

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue-lynx'
 
 import type { CollectionCard } from '../../../shared/music'
 import { api, type AccountInfo, type LastfmStatus } from '../api/client'
+import { platform } from '../config'
 import { canLogin, googleLogin, googleLogout } from '../services/native'
 import { useLibraryStore } from './library'
 import { usePlayerStore } from './player'
@@ -25,7 +26,11 @@ export const useAccountStore = defineStore('account', () => {
 
   const loggedIn = computed(() => info.value.loggedIn)
   const initial = computed(() => (info.value.name ?? '').trim().slice(0, 1).toUpperCase())
-  const available = canLogin
+  /** sul computer (Windows, Mac, browser) l'accesso si fa anche con il QR inquadrato dal telefono */
+  const qrLogin = platform === 'web'
+  const available = () => canLogin() || qrLogin
+  const qrOpen = ref(false)
+  let qrDone: ((ok: boolean) => void) | null = null
 
   /* ------------------------------------------------------------ last.fm */
   const lastfm = ref<LastfmStatus>({ configured: false, queued: 0 })
@@ -71,7 +76,28 @@ export const useAccountStore = defineStore('account', () => {
     }
   }
 
+  /** Accesso a YouTube Music: sul computer con il QR, sul telefono con la pagina di Google. */
   async function login(): Promise<boolean> {
+    if (qrLogin) {
+      qrDone?.(false)
+      qrOpen.value = true
+      return new Promise<boolean>((resolve) => (qrDone = resolve))
+    }
+    return loginWindow()
+  }
+
+  /** Il foglio del QR si chiude: `ok` se il telefono ha consegnato l'accesso. */
+  async function qrFinished(ok: boolean) {
+    qrOpen.value = false
+    if (ok) {
+      await load()
+    }
+    qrDone?.(ok && info.value.loggedIn)
+    qrDone = null
+  }
+
+  /** Pagina ufficiale di Google in una finestra dell'app. */
+  async function loginWindow(): Promise<boolean> {
     if (busy.value) return false
     busy.value = true
     try {
@@ -100,5 +126,5 @@ export const useAccountStore = defineStore('account', () => {
     if (info.value.loggedIn) api.account.like(id, like).catch(() => {})
   }
 
-  return { lastfm, lastfmLogin, lastfmLogout, info, busy, syncing, lastSync, remote, loggedIn, initial, available, load, sync, login, logout, pushLike }
+  return { lastfm, lastfmLogin, lastfmLogout, info, busy, syncing, lastSync, remote, loggedIn, initial, available, qrOpen, qrFinished, canWindowLogin: canLogin, load, sync, login, loginWindow, logout, pushLike }
 })

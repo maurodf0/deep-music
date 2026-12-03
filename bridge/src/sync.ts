@@ -630,6 +630,29 @@ export async function accountJoin(deviceName: string) {
   return { ok: true, ...state }
 }
 
+/** Credenziali di questo dispositivo, da consegnare a un altro (accesso con QR). */
+export function currentCreds() {
+  const c = config
+  return c ? { token: c.token, gistId: c.gistId, key: c.key, account: c.account } : undefined
+}
+export function myDeviceName() {
+  return config?.deviceName ?? defaultDeviceName()
+}
+
+/** Collega questo dispositivo con credenziali ricevute (accesso con QR). */
+export function adoptCreds(creds: { token: string; gistId: string; key: string; account: boolean }, deviceName = '') {
+  if (config) return
+  activate({
+    token: creds.token,
+    gistId: creds.gistId,
+    key: creds.key,
+    deviceId: randomBytes(6).toString('hex'),
+    deviceName: (deviceName || defaultDeviceName()).trim().slice(0, 40),
+    platform: platformName(),
+    account: creds.account,
+  })
+}
+
 export function accountJoinCancel() {
   cancelJoin()
   return { ok: true }
