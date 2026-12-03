@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.5 — 2026-12-03
+
+- Statistiche: nella scheda «La tua settimana» le copertine non restano più ferme mentre scorri; ora c'è una copertina piccola accanto all'artista e al brano della settimana
+
 ## 0.18.4 — 2026-12-03
 
 - Dispositivi in un posto solo: tocca l'icona dei dispositivi nel mini player (o nella barra in basso su PC e Mac) per vedere cosa suona sugli altri, ascoltarlo qui o passare la musica lì. Il puntino colorato ti dice che su un altro dispositivo sta suonando qualcosa
