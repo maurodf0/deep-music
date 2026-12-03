@@ -8,6 +8,7 @@ import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
 import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
 import { neutralPalette } from '../utils/color'
 import { artistNames } from '../utils/format'
+import { loadState, saveState } from '../services/storage'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
 
@@ -138,6 +139,24 @@ export const usePlayerStore = defineStore('player', () => {
     { immediate: true },
   )
 
+  /* ------------------------------------------- podcast: riprendi dall'ultimo punto */
+  // id episodio → secondi ascoltati (solo su questo dispositivo, ultimi 200 episodi)
+  let episodePos: Record<string, number> = {}
+  void loadState<Record<string, number>>('episodes').then((v) => (episodePos = { ...(v ?? {}), ...episodePos }))
+  let episodeSavedAt = 0
+  function rememberEpisode(t: Track, pos: number, dur: number, force = false) {
+    if (!t.podcast || (!force && Date.now() - episodeSavedAt < 10_000)) return
+    episodeSavedAt = Date.now()
+    // all'inizio o quasi finito: si ricomincia da capo la prossima volta
+    if (pos < 30 || (dur > 0 && pos > dur - 45)) delete episodePos[t.id]
+    else episodePos[t.id] = Math.floor(pos)
+    const ids = Object.keys(episodePos)
+    if (ids.length > 200) for (const id of ids.slice(0, ids.length - 200)) delete episodePos[id]
+    saveState('episodes', episodePos, 1500)
+  }
+  /** punto da cui riprendere un episodio (0 se nuovo o finito) */
+  const episodeResume = (t: Track) => (t.podcast ? (episodePos[t.id] ?? 0) : 0)
+
   /* -------------------------------------------------------- eventi del motore */
   engine.subscribe((e) => {
     if (e.type === 'progress' || e.type === 'state') ensurePalette()
@@ -147,6 +166,7 @@ export const usePlayerStore = defineStore('player', () => {
       if (session && state.value === 'playing' && delta > 0 && delta < 3) session.listenedMs += delta * 1000
       position.value = e.position
       if (e.duration && e.duration > 0) duration.value = e.duration
+      if (current.value?.podcast) rememberEpisode(current.value, e.position, duration.value)
       // timer: negli ultimi 12 secondi il volume scende dolcemente
       if (typeof sleepAt.value === 'number' && Date.now() >= sleepAt.value - 12000) {
         sleepAt.value = null
@@ -157,6 +177,7 @@ export const usePlayerStore = defineStore('player', () => {
       // (cambio di stato + stop della riproduzione): si avanza una volta sola
       const wasEnded = state.value === 'ended'
       state.value = e.state
+      if (e.state === 'paused' && current.value?.podcast) rememberEpisode(current.value, position.value, duration.value, true)
       if (e.state === 'error') lastError.value = e.error ?? 'Riproduzione non riuscita'
       if (e.state === 'ended' && !wasEnded) onEnded()
     } else if (e.type === 'external') {
@@ -287,6 +308,12 @@ export const usePlayerStore = defineStore('player', () => {
       },
       autoplay,
     )
+    // episodio già iniziato: riparte da dove ti eri fermato
+    const resumeAt = episodeResume(t)
+    if (resumeAt > 0) {
+      position.value = resumeAt
+      engine.seek(resumeAt)
+    }
     extendRadio()
     if (lastfmUser.value && artistOf(t)) {
       api.lastfm.nowPlaying({ artist: artistOf(t), track: t.title, album: t.album?.name, duration: t.duration }).catch(() => {})

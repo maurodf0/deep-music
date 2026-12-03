@@ -640,8 +640,8 @@ const blobs = computed(() => {
                   <M3Shape name="flower" :size="96" :color="scheme.secondaryContainer" :spin="ui.reduceMotion ? 0 : 30" />
                   <view class="np-empty-icon"><Icon name="lyrics" :size="34" :color="scheme.onSecondaryContainer" /></view>
                 </view>
-                <text class="np-empty-title">Niente testo, solo musica</text>
-                <text class="np-empty-msg" :style="{ color: tone.text2 }">Per questo brano il testo non è disponibile.</text>
+                <text class="np-empty-title">{{ player.current?.podcast ? "Episodio di un podcast" : "Niente testo, solo musica" }}</text>
+                <text class="np-empty-msg" :style="{ color: tone.text2 }">{{ player.current?.podcast ? "Per gli episodi non c'è un testo da seguire." : "Per questo brano il testo non è disponibile." }}</text>
               </view>
               <text v-if="lyrics.data.value?.source" class="np-lyrics-src" :style="{ color: tone.text3 }">
                 {{ lyrics.data.value.source }}{{ prefs.state.lyricsTranslate && translation.data.value && !sameLanguage ? ' · Traduzione automatica (Google)' : '' }}
@@ -833,7 +833,9 @@ const blobs = computed(() => {
             </view>
             <view v-if="cast.device === r.name" class="np-pop-check" :style="{ backgroundColor: surface.accent }"><Icon name="check" :size="14" :color="surface.primaryText" /></view>
           </view>
-          <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">Cerco dispositivi…</text>
+          <text v-if="!cast.routes.length" class="np-pop-sub" :style="{ color: tone.text3 }">
+            {{ cast.slow ? 'Nessun Chromecast trovato. Controlla che sia acceso e sulla stessa Wi‑Fi del telefono (non sui dati mobili)' : 'Cerco dispositivi…' }}
+          </text>
         </view>
     </BottomSheet>
 

@@ -16,6 +16,9 @@ export const useCastStore = defineStore('cast', () => {
   const device = ref<string | null>(null)
   const routes = ref<CastRoute[]>([])
   const pickerOpen = ref(false)
+  /** la ricerca dura da un po' senza risultati: si mostra un aiuto */
+  const slow = ref(false)
+  let slowTimer: ReturnType<typeof setTimeout> | null = null
 
   onNativeEvent('deepCast', (payload) => {
     const s = (typeof payload === 'string' ? JSON.parse(payload) : payload) as {
@@ -34,6 +37,9 @@ export const useCastStore = defineStore('cast', () => {
 
   function openPicker() {
     pickerOpen.value = true
+    slow.value = false
+    if (slowTimer) clearTimeout(slowTimer)
+    slowTimer = setTimeout(() => (slow.value = true), 8000)
     mod()?.startScan()
   }
   function closePicker() {
@@ -49,5 +55,5 @@ export const useCastStore = defineStore('cast', () => {
     closePicker()
   }
 
-  return { available, casting, device, routes, pickerOpen, openPicker, closePicker, select, disconnect }
+  return { available, casting, device, routes, pickerOpen, slow, openPicker, closePicker, select, disconnect }
 })

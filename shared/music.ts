@@ -28,6 +28,8 @@ export interface Track {
   isVideo?: boolean
   /** riproduzioni ufficiali, es. "986 Mln" (quando YouTube Music le mostra) */
   plays?: string
+  /** episodio di un podcast (niente testi, statistiche a parte) */
+  podcast?: boolean
 }
 
 export type CollectionKind = 'album' | 'playlist' | 'artist'

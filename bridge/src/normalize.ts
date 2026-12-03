@@ -96,10 +96,55 @@ function playsOf(node: Node): string | undefined {
   return undefined
 }
 
+/* ------------------------------------------------------------- podcast */
+// YouTube Music: un programma è «MPSP» + id della playlist, un episodio è
+// «MPED» + id del video. youtubei.js li etichetta come video: senza questa
+// traduzione finivano in riproduzione con un id che non è un video.
+
+/** id del programma (pagina con gli episodi) dato un id qualsiasi */
+export const isPodcastShow = (id: unknown): boolean => typeof id === 'string' && id.startsWith('MPSP')
+/** «MPEDxxxx» → «xxxx» (id del video dell'episodio); gli altri id restano come sono */
+export const episodeVideoId = (id: string) => (id.startsWith('MPED') ? id.slice(4) : id)
+
+/** durata da testi come «3 dic • 1 h 12 min», «45 min», «1 hr 2 min», «38 min 20 s» */
+export function parseLooseDuration(s: string): number | undefined {
+  const h = s.match(/(\d+)\s*(?:h|hr|hrs|ora|ore|hour|hours)\b/i)
+  const m = s.match(/(\d+)\s*(?:min|mins|minuti|minute|minutes)\b/i)
+  const sec = s.match(/(\d+)\s*(?:s|sec|secondi|seconds)\b/i)
+  const clock = s.match(/\b(?:(\d+):)?(\d{1,2}):(\d{2})\b/)
+  if (clock) return (Number(clock[1] ?? 0) * 3600) + Number(clock[2]) * 60 + Number(clock[3])
+  const t = (h ? Number(h[1]) * 3600 : 0) + (m ? Number(m[1]) * 60 : 0) + (sec ? Number(sec[1]) : 0)
+  return t || undefined
+}
+
+/** Episodio (MusicMultiRowListItem nelle pagine dei podcast e in Home) → brano riproducibile. */
+export function episodeTrack(node: Node, show?: string, fallbackArtwork?: string): Track | null {
+  const raw = node.on_tap?.payload?.videoId ?? node.endpoint?.payload?.videoId ?? node.on_tap?.payload?.browseId
+  if (!raw || typeof raw !== 'string' || isPodcastShow(raw)) return null
+  const sub = text(node.subtitle)
+  const showName = show || text(node.second_title) || undefined
+  return {
+    id: episodeVideoId(raw),
+    title: text(node.title),
+    artists: showName ? [{ name: showName }] : [],
+    duration: parseLooseDuration(sub),
+    artwork: artworkOf(node) ?? fallbackArtwork,
+    podcast: true,
+  }
+}
+
 export function toTrack(node: Node, fallbackArtwork?: string): Track | null {
   if (!node) return null
-  const id = node.video_id ?? (node.item_type === 'song' || node.item_type === 'video' || node.type === 'PlaylistPanelVideo' ? node.id : undefined) ?? node.endpoint?.payload?.videoId
-  if (!id || typeof id !== 'string') return null
+  if (node.type === 'MusicMultiRowListItem') return episodeTrack(node, undefined, fallbackArtwork)
+  let id = node.video_id ?? (node.item_type === 'song' || node.item_type === 'video' || node.item_type === 'non_music_track' || node.type === 'PlaylistPanelVideo' ? node.id : undefined) ?? node.endpoint?.payload?.videoId
+  // episodi aperti come pagina («MPED…») invece che come video
+  if (!id) {
+    const b = node.endpoint?.payload?.browseId ?? node.flex_columns?.[0]?.title?.endpoint?.payload?.browseId
+    if (typeof b === 'string' && b.startsWith('MPED')) id = b
+  }
+  if (!id || typeof id !== 'string' || isPodcastShow(id)) return null
+  const podcast = node.item_type === 'non_music_track' || id.startsWith('MPED') || undefined
+  id = episodeVideoId(id)
   const album = node.album?.name ? { id: node.album.id || undefined, name: text(node.album.name) } : undefined
   return {
     plays: playsOf(node),
@@ -110,7 +155,8 @@ export function toTrack(node: Node, fallbackArtwork?: string): Track | null {
     duration: node.duration?.seconds || undefined,
     artwork: artworkOf(node) ?? fallbackArtwork,
     explicit: isExplicit(node) || undefined,
-    isVideo: node.item_type === 'video' || undefined,
+    isVideo: (node.item_type === 'video' && !podcast) || undefined,
+    podcast,
   }
 }
 
@@ -119,6 +165,7 @@ const COLLECTION_TYPES: Record<string, CollectionKind> = {
   playlist: 'playlist',
   artist: 'artist',
   library_artist: 'artist',
+  podcast_show: 'playlist',
 }
 
 export function toCollection(node: Node): CollectionCard | null {
@@ -128,8 +175,10 @@ export function toCollection(node: Node): CollectionCard | null {
   if (!kind && browseId) {
     if (browseId.startsWith('MPRE')) kind = 'album'
     else if (browseId.startsWith('UC')) kind = 'artist'
-    else if (/^(VL|PL|RD|OLAK)/.test(browseId)) kind = 'playlist'
+    else if (/^(VL|PL|RD|OLAK|MPSP)/.test(browseId)) kind = 'playlist'
   }
+  // programmi podcast etichettati come «video» da youtubei.js
+  if (isPodcastShow(browseId)) kind = 'playlist'
   if (!kind || !browseId) return null
   return {
     kind,
@@ -142,7 +191,11 @@ export function toCollection(node: Node): CollectionCard | null {
 
 export function toShelfItem(node: Node): ShelfItem | null {
   if (!node) return null
-  if (node.item_type === 'song' || node.item_type === 'video' || node.type === 'PlaylistPanelVideo') {
+  if (isPodcastShow(node.id ?? node.endpoint?.payload?.browseId)) {
+    const collection = toCollection(node)
+    return collection ? { type: 'collection', collection } : null
+  }
+  if (node.item_type === 'song' || node.item_type === 'video' || node.type === 'PlaylistPanelVideo' || node.type === 'MusicMultiRowListItem') {
     const track = toTrack(node)
     return track ? { type: 'track', track } : null
   }

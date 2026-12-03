@@ -36,7 +36,7 @@ export function useLyrics() {
   const ui = useUiStore()
 
   const lyrics = useResource<Lyrics>(
-    () => (ui.playerTab === 'lyrics' && player.current ? `lyrics:${player.current.id}:${prefs.state.lyricsSource}` : null),
+    () => (ui.playerTab === 'lyrics' && player.current && !player.current.podcast ? `lyrics:${player.current.id}:${prefs.state.lyricsSource}` : null),
     () => api.lyrics(player.current!, prefs.state.lyricsSource),
     { staleMs: 24 * 3600_000 },
   )

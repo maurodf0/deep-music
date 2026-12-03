@@ -25,7 +25,8 @@ import { cancelLogin, giveLogin, loginState, startLogin } from './loginlink.js'
 import { relayErrorText } from './relay.js'
 import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
-import { artworkOf, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
+import { podcastShow } from './podcast.js'
+import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
 import { artistGenres } from './genre.js'
 import { getPalette, loadPalette } from './palette.js'
@@ -48,7 +49,9 @@ const app = new Hono()
 // Nelle app: solo 127.0.0.1, Host locale, origine propria e chiave di sessione (guard.ts).
 app.use('*', guard(port))
 // CORS: aperto in sviluppo (LynxExplorer, dev server); nelle app solo la pagina servita dal motore.
-app.use('*', locked ? cors({ origin: (o) => (allowedOrigin(o, port) ? o : null), allowHeaders: ['Content-Type', 'x-deep-key'] }) : cors())
+const appCors = locked ? cors({ origin: (o) => (allowedOrigin(o, port) ? o : null), allowHeaders: ['Content-Type', 'x-deep-key'] }) : cors()
+// /cast/… ha le sue intestazioni CORS (il ricevitore del Chromecast non è un'origine dell'app)
+app.use('*', (c, next) => (c.req.path.startsWith('/cast/') ? next() : appCors(c, next)))
 if (process.env.LOG !== '0') app.use('/api/*', logger())
 
 app.onError((err, c) => {
@@ -71,10 +74,31 @@ if (CAST_TOKEN) {
       return c.text('forbidden', 403)
     })
   }
-  app.get(`/cast/${CAST_TOKEN}/:videoId`, (c) => {
+  // il ricevitore di Google è una pagina web: può chiedere con CORS (e un preflight per Range)
+  const CAST_CORS = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Range, Content-Type',
+    'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type',
+  }
+  app.options(`/cast/${CAST_TOKEN}/:videoId`, () => new Response(null, { status: 204, headers: { ...CAST_CORS, 'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS' } }))
+  app.get(`/cast/${CAST_TOKEN}/:videoId`, async (c) => {
     const id = c.req.param('videoId')
-    // il Chromecast riceve sempre AAC dalla rete (massima compatibilità)
-    return proxyStream(id, c.req.header('range'), true)
+    const range = c.req.header('range')
+    // il Chromecast riceve AAC se c'è (massima compatibilità), altrimenti il formato che c'è
+    let res: Response
+    try {
+      res = await proxyStream(id, range, true)
+      if (res.status === 502) throw new Error('aac')
+    } catch {
+      try {
+        res = await proxyStream(id, range, false)
+      } catch (err) {
+        console.warn(`[cast] ${id}:`, err instanceof Error ? err.message : err)
+        res = new Response('stream non disponibile', { status: 502 })
+      }
+    }
+    for (const [k, v] of Object.entries(CAST_CORS)) res.headers.set(k, v)
+    return res
   })
 }
 
@@ -400,6 +424,7 @@ app.get('/api/playlist/:id', async (c) => {
   const id = c.req.param('id')
   const data = await cached(`playlist:${id}`, HOUR, async (): Promise<CollectionDetail> => {
     const yt = await getYT()
+    if (isPodcastShow(id)) return podcastShow(yt, id)
     let pl: Node = await yt.music.getPlaylist(id)
     const h = pl.header ?? {}
     const items: Node[] = [...(pl.items ?? pl.contents ?? [])]

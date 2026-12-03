@@ -86,6 +86,8 @@ export const useStatsStore = defineStore('stats', () => {
   }
 
   function record(track: Track, listenedMs: number, startedAt: number) {
+    // gli episodi dei podcast non entrano nelle statistiche musicali (artisti, generi, riepilogo)
+    if (track.podcast) return
     const threshold = Math.min(MIN_PLAY_MS, ((track.duration ?? 60) * 1000) / 2)
     if (listenedMs < threshold) return
     const ev: PlayEvent = {
