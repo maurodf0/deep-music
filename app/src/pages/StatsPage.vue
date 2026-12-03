@@ -144,11 +144,11 @@ const weekTime = computed(() => duration(Math.round(weekRecap.value.minutes)))
 const weekLines = computed(() => {
   const w = weekRecap.value
   return [
-    w.topArtist ? { k: 'Artista', v: w.topArtist.name } : null,
-    w.topTrack ? { k: 'Brano', v: `${w.topTrack.title} · ${artistNames(w.topTrack.artists, '')}` } : null,
+    w.topArtist ? { k: 'Artista', v: w.topArtist.name, art: w.topArtistArt } : null,
+    w.topTrack ? { k: 'Brano', v: `${w.topTrack.title} · ${artistNames(w.topTrack.artists, '')}`, art: w.topTrack.artwork } : null,
     w.bestDay ? { k: 'Giorno con più musica', v: w.bestDay } : null,
     w.newArtists ? { k: 'Scoperte', v: w.newArtists === 1 ? '1 artista nuovo' : `${w.newArtists} artisti nuovi` } : null,
-  ].filter(Boolean) as { k: string; v: string }[]
+  ].filter(Boolean) as { k: string; v: string; art?: string; round?: boolean }[]
 })
 const weekCard = computed(() => {
   const [a, b] = prefs.accent.colors
@@ -233,15 +233,13 @@ function playTop() {
               </view>
               <text v-if="weekRecap.delta != null" class="st-week-delta">{{ weekRecap.delta >= 0 ? '+' : '−' }}{{ Math.abs(Math.round(weekRecap.delta)) }}% rispetto alla settimana prima</text>
             </view>
-            <view class="row st-week-covers">
-              <view v-for="(c, i) in weekRecap.covers" :key="c" class="st-week-cover" :style="i ? { marginLeft: '-26px' } : undefined">
-                <Artwork :src="c" :size="56" :seed="c" :radius="14" />
-              </view>
-            </view>
           </view>
-          <view v-for="l in weekLines" :key="l.k" class="st-week-line">
-            <text class="st-week-k">{{ l.k }}</text>
-            <text class="st-week-v" text-maxline="1">{{ l.v }}</text>
+          <view v-for="l in weekLines" :key="l.k" class="row st-week-line">
+            <Artwork v-if="l.art" :src="l.art" :size="44" :seed="l.art" :radius="l.round ? 22 : 10" />
+            <view class="fill" :class="{ 'st-week-txt': !!l.art }">
+              <text class="st-week-k">{{ l.k }}</text>
+              <text class="st-week-v" text-maxline="1">{{ l.v }}</text>
+            </view>
           </view>
           <view class="row st-week-foot">
             <M3Button label="Condividi" icon="share" variant="tonal" size="sm" @tap="shareWeek" />
@@ -511,17 +509,12 @@ function playTop() {
   font-weight: 500;
   color: var(--label-2);
 }
-.st-week-covers {
+.st-week-txt {
   margin-left: 12px;
-}
-.st-week-cover {
-  border-radius: 16px;
-  border-width: 2px;
-  border-style: solid;
-  border-color: var(--md-surface-container-high);
 }
 .st-week-line {
   margin-top: 12px;
+  align-items: center;
 }
 .st-week-k {
   font-size: 12px;
