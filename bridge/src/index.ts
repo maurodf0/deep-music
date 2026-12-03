@@ -29,7 +29,7 @@ import { getPalette, loadPalette } from './palette.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
-import { ackSync, beforeLocalWrite, leaveSync, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
+import { accountJoin, accountJoinCancel, ackSync, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
@@ -758,6 +758,16 @@ app.post('/api/sync/command', async (c) => {
   if (!b.to || !b.action) return c.json({ ok: false, error: 'comando non valido' }, 400)
   return c.json(await sendCommand(b.to, b.action, b.np))
 })
+app.post('/api/sync/account', async (c) => {
+  const b = await c.req.json<{ name?: string }>().catch(() => ({}) as { name?: string })
+  return c.json(await accountJoin(b.name ?? ''))
+})
+app.post('/api/sync/account/cancel', (c) => c.json(accountJoinCancel()))
+app.post('/api/sync/answer', async (c) => {
+  const b = await c.req.json<{ rid?: string; allow?: boolean }>().catch(() => ({}) as { rid?: string; allow?: boolean })
+  if (!b.rid) return c.json({ ok: false, error: 'richiesta non valida' }, 400)
+  return c.json(await answerAccountRequest(b.rid, !!b.allow))
+})
 app.post('/api/sync/commands/done', async (c) => c.json(takeCommands((await c.req.json<{ ids?: string[] }>().catch(() => ({}) as { ids?: string[] })).ids ?? [])))
 
 /* ------------------------------------------------------------------ account */
@@ -769,6 +779,7 @@ app.post('/api/account/login', async (c) => {
   setCookie(cookie)
   resetYT()
   clearCache()
+  void refreshAccount()
   return c.json(await accountInfo())
 })
 
@@ -776,6 +787,7 @@ app.post('/api/account/logout', (c) => {
   setCookie(null)
   resetYT()
   clearCache()
+  void refreshAccount()
   return c.json({ loggedIn: false })
 })
 
@@ -804,6 +816,17 @@ async function accountInfo() {
 }
 
 app.get('/api/account/me', async (c) => c.json(await accountInfo()))
+
+/**
+ * Identità stabile dell'account Google per collegare i dispositivi (vedi
+ * accountlink.ts): l'email, o in mancanza l'handle del canale.
+ */
+useAccountId(async () => {
+  if (!getCookie()) return null
+  const info = (await accountInfo()) as { email?: string; handle?: string; stale?: boolean }
+  const id = info.email || info.handle
+  return id ? id.trim().toLowerCase() : null
+})
 
 /**
  * Cronologia di YouTube Music, divisa nelle sezioni del sito

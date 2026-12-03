@@ -140,7 +140,8 @@ export const useSyncStore = defineStore('sync', () => {
     void refresh()
     npTimer = setInterval(() => {
       tick++
-      if (tick % 3 === 0) void refresh()
+      // in attesa di un consenso (collegamento con l'account Google): più spesso
+      if (tick % 3 === 0 || status.value.join?.state === 'waiting') void refresh()
       if (configured.value) void api.sync.np(myNp()).catch(() => undefined)
     }, 3000)
   }
@@ -176,6 +177,23 @@ export const useSyncStore = defineStore('sync', () => {
     if (r && !r.ok) error.value = r.error || 'Collegamento non riuscito'
     await refresh()
     return r?.ok ?? false
+  }
+  /** Collegamento con lo stesso account Google: chiede il consenso agli altri dispositivi. */
+  async function joinWithAccount(name: string) {
+    const r = await run(() => api.sync.account(name))
+    if (r && !r.ok) error.value = r.error || 'Collegamento non riuscito'
+    await refresh()
+  }
+  async function cancelAccountJoin() {
+    await run(() => api.sync.accountCancel())
+    await refresh()
+  }
+  /** Consenti / rifiuta la richiesta di un nuovo dispositivo. */
+  async function answer(rid: string, allow: boolean) {
+    const r = await run(() => api.sync.answer(rid, allow))
+    if (r && !r.ok) ui.showToast(r.error || 'Non riuscito')
+    else if (allow) ui.showToast('Dispositivo collegato')
+    await refresh()
   }
   async function pair() {
     const r = await run(() => api.sync.pair())
@@ -213,6 +231,9 @@ export const useSyncStore = defineStore('sync', () => {
     pairCode,
     pairUntil,
     start,
+    joinWithAccount,
+    cancelAccountJoin,
+    answer,
     refresh,
     sendTo,
     takeFrom,

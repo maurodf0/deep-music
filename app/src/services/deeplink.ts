@@ -1,6 +1,8 @@
+import { LINK_BASE } from './share'
+
 /**
- * Link condivisi: music.youtube.com (brano, album, playlist, artista),
- * youtu.be e lo schema deepmusic://. Restituisce cosa aprire in Deep.
+ * Link condivisi: la pagina dei link di Deep (LINK_BASE), music.youtube.com
+ * (brano, album, playlist, artista), youtu.be e lo schema deepmusic://. Restituisce cosa aprire in Deep.
  */
 export type LinkTarget =
   | { type: 'track'; id: string }
@@ -21,6 +23,19 @@ export function parseLink(raw: string): LinkTarget | null {
   // invito: deepmusic://together/CODICE oppure un link di YouTube Music con &deeptogether=CODICE
   const invite = url.match(/^deepmusic:\/\/together\/([\w-]+)/i) ?? url.match(/[?&]deeptogether=([\w-]+)/i)
   if (invite) return { type: 'together', id: invite[1] }
+
+  // pagina dei link di Deep: …/deep-music/?track=ID, ?together=CODICE…
+  if (url.startsWith(LINK_BASE) || url.startsWith(LINK_BASE.replace(/\/$/, '?'))) {
+    const query = url.includes('?') ? url.slice(url.indexOf('?') + 1).split('#')[0] : ''
+    const p = (k: string) => query.match(new RegExp(`(?:^|&)${k}=([\\w-]+)`))?.[1]
+    const code = p('together')
+    if (code) return { type: 'together', id: code }
+    for (const k of ['track', 'album', 'playlist', 'artist'] as const) {
+      const id = p(k)
+      if (id) return { type: k, id }
+    }
+    return null
+  }
 
   const route = url.match(/^deepmusic:\/\/open\/([\w/-]+)/i)
   if (route) return { type: 'route', id: route[1] }

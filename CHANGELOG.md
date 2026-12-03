@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.1 — 2026-12-03
+
+- Collega i dispositivi con il tuo account Google: sul nuovo dispositivo tocca «Collega con l'account Google» (Impostazioni → Dispositivi), su quello già collegato compare «Consenti?» con un codice da confrontare
+- I link che condividi (brani, album, playlist, artisti, inviti ad «Ascolta insieme») ora aprono Deep invece di YouTube Music; chi non ha Deep può scaricarla o ascoltare su YouTube Music dalla stessa pagina
+
 ## 0.18.0 — 2026-12-03
 
 - Ascolta insieme: avvia una sessione dal player (icona con le due persone) e invita chi vuoi con un codice o un link; tutti sentono lo stesso brano nello stesso istante, ognuno dal suo telefono, anche lontani

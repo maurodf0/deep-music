@@ -21,6 +21,7 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 
 import type { Track } from '../../shared/music.js'
 import { getCookieInfo, setCookie } from './auth.js'
+import { answerRequest, cancelJoin, joinState, pendingRequests, startJoin, watchAccount } from './accountlink.js'
 import { merge, same } from './merge.js'
 import { derive, publish, subscribe, type Subscription } from './relay.js'
 import { seal, unseal } from './secret.js'
@@ -420,7 +421,7 @@ export function takeCommands(ids: string[]) {
 
 export function syncStatus() {
   const c = config
-  if (!c) return { configured: false, suggestedName: defaultDeviceName() }
+  if (!c) return { configured: false, suggestedName: defaultDeviceName(), join: joinState() }
   const now = Date.now()
   const devices = new Map<string, { id: string; name: string; platform: string; seen: number; online: boolean; np?: NowPlaying | null }>()
   for (const [id, d] of Object.entries(meta.devices)) {
@@ -434,6 +435,7 @@ export function syncStatus() {
   }
   return {
     configured: true,
+    requests: pendingRequests(),
     device: { id: c.deviceId, name: c.deviceName, platform: c.platform },
     account: c.account,
     live: live?.connected ?? false,
@@ -469,6 +471,7 @@ function activate(c: Config) {
   meta = { devices: {} }
   startLive()
   schedule(500)
+  void refreshAccount()
 }
 
 /** Primo dispositivo: crea il Gist segreto con il token GitHub. */
@@ -579,6 +582,7 @@ export function updateSync(p: { deviceName?: string; account?: boolean }) {
 
 /** Spegne la sincronizzazione su questo dispositivo (i dati restano qui e sugli altri). */
 export function leaveSync() {
+  watchAccount(null)
   live?.close()
   live = null
   config = null
@@ -587,6 +591,57 @@ export function leaveSync() {
   presence.clear()
   if (timer) clearTimeout(timer)
   return { ok: true }
+}
+
+/* ------------------------------------- collegamento con l'account Google */
+
+/** Identità dell'account Google collegato (fornita da index.ts), null se non c'è. */
+let accountIdOf: () => Promise<string | null> = async () => null
+
+export function useAccountId(fn: () => Promise<string | null>) {
+  accountIdOf = fn
+  void refreshAccount()
+}
+
+/** Dopo accesso/uscita da Google: i dispositivi sincronizzati ascoltano le richieste dell'account. */
+export async function refreshAccount() {
+  const id = config ? await accountIdOf().catch(() => null) : null
+  watchAccount(config ? id : null)
+}
+
+/** Nuovo dispositivo: chiede di collegarsi a quelli con lo stesso account Google. */
+export async function accountJoin(deviceName: string) {
+  if (config) return { ok: true, joined: true }
+  const id = await accountIdOf().catch(() => null)
+  if (!id) return { ok: false, error: 'Accedi prima a YouTube Music con il tuo account Google' }
+  const name = (deviceName || defaultDeviceName()).trim().slice(0, 40)
+  const state = startJoin(id, name, platformName(), (creds) => {
+    if (config) return
+    activate({
+      token: creds.token,
+      gistId: creds.gistId,
+      key: creds.key,
+      deviceId: randomBytes(6).toString('hex'),
+      deviceName: name,
+      platform: platformName(),
+      account: creds.account,
+    })
+  })
+  return { ok: true, ...state }
+}
+
+export function accountJoinCancel() {
+  cancelJoin()
+  return { ok: true }
+}
+
+/** Il dispositivo già attivo consente (o rifiuta) la richiesta. */
+export async function answerAccountRequest(rid: string, allow: boolean) {
+  const c = config
+  if (!c) return { ok: false, error: 'Sincronizzazione non attiva' }
+  const id = await accountIdOf().catch(() => null)
+  if (!id) return { ok: false, error: 'Accesso a Google scaduto' }
+  return answerRequest(id, rid, allow, { token: c.token, gistId: c.gistId, key: c.key, account: c.account })
 }
 
 // all'avvio: si riprende da dove si era

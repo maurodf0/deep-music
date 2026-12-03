@@ -43,6 +43,22 @@ export interface SyncStatus {
   changed?: string[]
   devices?: SyncDevice[]
   commands?: { id: string; from: string; fromName: string; action: 'play' | 'pause' | 'resume'; np?: RemoteNowPlaying }[]
+  /** richieste di collegamento da dispositivi con lo stesso account Google */
+  requests?: SyncJoinRequest[]
+  /** questo dispositivo sta chiedendo di collegarsi con l'account Google */
+  join?: SyncJoinState | null
+}
+export interface SyncJoinRequest {
+  rid: string
+  name: string
+  platform: string
+  code: string
+  at: number
+}
+export interface SyncJoinState {
+  state: 'waiting' | 'denied' | 'timeout' | 'error'
+  code: string
+  error?: string
 }
 
 export interface TogetherEvent {
@@ -214,6 +230,9 @@ export const api = {
     np: (np: { track: Track; pos: number; playing: boolean; queue: Track[] } | null) => post<{ ok: boolean }>('/api/sync/np', np, 5000),
     command: (to: string, action: 'play' | 'pause' | 'resume', np?: { track: Track; pos: number; playing: boolean; queue: Track[] }) =>
       post<{ ok: boolean; error?: string }>('/api/sync/command', { to, action, np }, 20000),
+    account: (name: string) => post<{ ok: boolean; error?: string; joined?: boolean } & Partial<SyncJoinState>>('/api/sync/account', { name }, 20000),
+    accountCancel: () => post<{ ok: boolean }>('/api/sync/account/cancel', {}),
+    answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),
     commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
   },
   together: {

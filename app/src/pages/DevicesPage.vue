@@ -8,6 +8,7 @@ import M3Switch from '../components/m3/M3Switch.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { openExternal } from '../services/native'
 import { copyText } from '../services/share'
+import { useAccountStore } from '../stores/account'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { prettyCode } from '../stores/together'
@@ -25,6 +26,13 @@ const sync = useSyncStore()
 const prefs = usePrefsStore()
 const player = usePlayerStore()
 const ui = useUiStore()
+const account = useAccountStore()
+const joinReq = computed(() => sync.status.join ?? null)
+const JOIN_MSG: Record<string, string> = {
+  denied: 'Richiesta rifiutata sull\'altro dispositivo.',
+  timeout: 'Nessuna risposta: sull\'altro dispositivo Deep deve essere aperta.',
+  error: 'Collegamento non riuscito, riprova.',
+}
 
 const name = ref('')
 const token = ref('')
@@ -109,7 +117,34 @@ function deviceSub(d: SyncDevice) {
             <input class="set-input" :value="name" placeholder="Es. Telefono di Mauro" :maxlength="40" @input="(e: any) => (name = e.detail.value)" />
           </view>
 
-          <text class="set-label">Hai già Deep su un altro dispositivo?</text>
+          <text class="set-label">Con il tuo account Google</text>
+          <view class="set-card">
+            <template v-if="joinReq?.state === 'waiting'">
+              <text class="set-row-title">Conferma sull'altro dispositivo</text>
+              <text class="set-help">Apri Deep su un dispositivo già collegato con lo stesso account Google e tocca «Consenti». Controlla che il codice sia questo:</text>
+              <view class="dv-code-card"><text class="dv-code">{{ joinReq.code }}</text></view>
+              <view class="dv-btn dv-btn--ghost" @tap="sync.cancelAccountJoin()">
+                <text class="dv-btn-t">Annulla</text>
+              </view>
+            </template>
+            <template v-else-if="account.loggedIn">
+              <text class="set-help dv-help-top">
+                Hai già Deep su un altro dispositivo con {{ account.info.email || 'lo stesso account' }}? Collegati da qui: lì ti chiederà solo di confermare.
+              </text>
+              <text v-if="joinReq && JOIN_MSG[joinReq.state]" class="dv-err dv-err--in">{{ JOIN_MSG[joinReq.state] }}</text>
+              <view class="dv-btn" :style="{ backgroundColor: accent }" @tap="!sync.busy && sync.joinWithAccount(name)">
+                <text class="dv-btn-t" :style="{ color: onAccent }">Collega con l'account Google</text>
+              </view>
+            </template>
+            <template v-else>
+              <text class="set-help dv-help-top">Accedi a YouTube Music con il tuo account Google: i dispositivi con lo stesso account si collegano con un tocco.</text>
+              <view class="dv-btn dv-btn--ghost" @tap="!account.busy && account.login()">
+                <text class="dv-btn-t">{{ account.busy ? 'Accesso…' : 'Accedi con Google' }}</text>
+              </view>
+            </template>
+          </view>
+
+          <text class="set-label">Oppure con un codice</text>
           <view class="set-card">
             <text class="set-help dv-help-top">Lì apri Impostazioni → Dispositivi → «Collega un dispositivo» e scrivi qui il codice che compare.</text>
             <input class="set-input dv-code-in" :value="code" placeholder="ABCDE-FGHJK" :maxlength="11" @input="(e: any) => (code = e.detail.value)" @confirm="join" />
@@ -302,6 +337,9 @@ function deviceSub(d: SyncDevice) {
   margin: 12px 28px 0 28px;
   font-size: 13px;
   color: #ffb4ab;
+}
+.dv-err--in {
+  margin: 0 0 4px 0;
 }
 .dv-err-t {
   color: #ffb4ab;

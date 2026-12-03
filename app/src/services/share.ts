@@ -1,6 +1,6 @@
 /**
- * Condivisione. I link puntano a YouTube Music, così chi li riceve può aprirli
- * anche senza Deep. Il foglio di condivisione di sistema e gli appunti
+ * Condivisione. I link aprono Deep (vedi LINK_BASE); chi non ha Deep può
+ * ascoltare su YouTube Music dalla stessa pagina. Il foglio di condivisione di sistema e gli appunti
  * richiedono il modulo nativo `DeepShare` (vedi docs/native-audio.md): senza,
  * la UI mostra il link da copiare a mano.
  */
@@ -39,17 +39,29 @@ export interface RecapStory {
   primary: string
 }
 
+/**
+ * Pagina dei link di Deep (site/index.html, su GitHub Pages): apre subito
+ * l'app Deep; chi non ce l'ha può scaricarla o ascoltare su YouTube Music.
+ * I link di music.youtube.com invece li apre l'app YouTube Music.
+ */
+export const LINK_BASE = 'https://maurodf0.github.io/deep-music/'
+
+/** Link condivisibile che apre Deep. `extra`: parametri aggiuntivi (es. invito). */
+export function deepLink(kind: string, id: string, extra: Record<string, string | undefined> = {}): string {
+  const q = [`${kind}=${encodeURIComponent(id)}`]
+  for (const [k, v] of Object.entries(extra)) if (v) q.push(`${k}=${encodeURIComponent(v.slice(0, 80))}`)
+  return `${LINK_BASE}?${q.join('&')}`
+}
+
 export function shareUrl(t: ShareTarget): string | null {
-  const base = 'https://music.youtube.com'
+  const meta = { n: t.title, s: t.subtitle }
   switch (t.kind) {
     case 'track':
-      return `${base}/watch?v=${t.id}`
     case 'album':
-      return `${base}/browse/${t.id}`
-    case 'playlist':
-      return `${base}/playlist?list=${t.id.startsWith('VL') ? t.id.slice(2) : t.id}`
     case 'artist':
-      return `${base}/channel/${t.id}`
+      return deepLink(t.kind, t.id, meta)
+    case 'playlist':
+      return deepLink('playlist', t.id.startsWith('VL') ? t.id.slice(2) : t.id, meta)
     default:
       return null // playlist locali: niente link pubblico
   }

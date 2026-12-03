@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08080b" />
+  <title>Deep Music</title>
+  <meta name="description" content="Apri in Deep Music" />
+  <meta property="og:title" content="Ascolta su Deep Music" />
+  <meta property="og:description" content="Tocca per aprire in Deep Music" />
+  <meta property="og:image" content="https://maurodf0.github.io/deep-music/icon.png" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="icon.png" />
+  <style>
+    :root { --bg: #08080b; --card: #15151b; --text: #f4f4f6; --text2: rgba(244, 244, 246, 0.66); --accent: #a8e6ff; --on-accent: #062431; --ghost: rgba(255, 255, 255, 0.09); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+    .glow { position: fixed; inset: -20% -20% auto; height: 70vh; background: radial-gradient(closest-side, rgba(120, 200, 255, 0.22), transparent); pointer-events: none; }
+    main { position: relative; width: 100%; max-width: 380px; text-align: center; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; margin-bottom: 26px; }
+    .brand img { width: 34px; height: 34px; border-radius: 10px; }
+    .art { width: 220px; height: 220px; margin: 0 auto 20px; border-radius: 26px; background: var(--card) center / cover no-repeat; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+    .art.round { border-radius: 50%; }
+    .art.empty { display: grid; place-items: center; font-size: 64px; }
+    .kind { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+    h1 { margin: 6px 0 4px; font-size: 26px; line-height: 1.15; word-break: break-word; }
+    .sub { color: var(--text2); margin: 0 0 26px; }
+    .btn { display: flex; align-items: center; justify-content: center; height: 54px; margin-top: 10px; border-radius: 27px; font-weight: 800; font-size: 16px; text-decoration: none; color: var(--text); background: var(--ghost); }
+    .btn.primary { background: var(--accent); color: var(--on-accent); }
+    .note { margin-top: 18px; font-size: 13px; color: var(--text2); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="glow"></div>
+  <main>
+    <div class="brand"><img src="icon.png" alt="" />Deep Music</div>
+    <div id="art" class="art empty">🎧</div>
+    <div id="kind" class="kind"></div>
+    <h1 id="title">Deep Music</h1>
+    <p id="sub" class="sub"></p>
+    <a id="open" class="btn primary" href="#">Apri in Deep</a>
+    <a id="get" class="btn" href="https://github.com/maurodf0/deep-music/releases/latest">Scarica Deep</a>
+    <a id="yt" class="btn hidden" href="#">Ascolta su YouTube Music</a>
+    <p id="note" class="note"></p>
+  </main>
+  <script>
+    // Link di Deep: ?track=ID, ?album=ID, ?playlist=ID, ?artist=ID, ?together=CODICE
+    // (+ n = titolo, s = sottotitolo, track = brano dell'invito). Apre l'app
+    // (schema deepmusic://); chi non ce l'ha può scaricarla o usare YouTube Music.
+    const q = new URLSearchParams(location.search)
+    const clean = (v) => (v || '').replace(/[^\w-]/g, '')
+    const KINDS = { together: 'Ascolta insieme', track: 'Brano', album: 'Album', playlist: 'Playlist', artist: 'Artista' }
+    const kind = Object.keys(KINDS).find((k) => q.get(k))
+    const id = kind ? clean(q.get(kind)) : ''
+    const name = q.get('n') || ''
+    const sub = q.get('s') || ''
+    const track = clean(q.get('track'))
+    const $ = (i) => document.getElementById(i)
+
+    let app = 'deepmusic://open/home'
+    let yt = ''
+    if (kind && id) {
+      app = kind === 'together' ? `deepmusic://together/${id}` : `deepmusic://${kind}/${id}`
+      const m = 'https://music.youtube.com'
+      yt = {
+        together: track ? `${m}/watch?v=${track}` : '',
+        track: `${m}/watch?v=${id}`,
+        album: `${m}/browse/${id}`,
+        playlist: `${m}/playlist?list=${id}`,
+        artist: `${m}/channel/${id}`,
+      }[kind]
+      $('kind').textContent = KINDS[kind]
+      $('title').textContent = kind === 'together' ? 'Ti hanno invitato ad ascoltare insieme' : name || KINDS[kind]
+      $('sub').textContent = kind === 'together' ? (name ? `Sta suonando «${name}» · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : `Codice ${id}`) : sub
+      document.title = `${name || KINDS[kind]} · Deep Music`
+      const video = kind === 'track' ? id : kind === 'together' ? track : ''
+      if (video) {
+        const art = $('art')
+        art.classList.remove('empty')
+        art.textContent = ''
+        art.style.backgroundImage = `url(https://i.ytimg.com/vi/${video}/hqdefault.jpg)`
+      }
+      if (kind === 'artist') $('art').classList.add('round')
+    }
+    if (yt) { $('yt').href = yt; $('yt').classList.remove('hidden') }
+
+    const android = /Android/i.test(navigator.userAgent)
+    const noApp = q.has('noapp')
+    // Android: link «intent» con il pacchetto dell'app; se non c'è torna qui con &noapp
+    const fallback = new URL(location.href)
+    fallback.searchParams.set('noapp', '1')
+    const target = android
+      ? `intent://${app.slice('deepmusic://'.length)}#Intent;scheme=deepmusic;package=com.deep.music;S.browser_fallback_url=${encodeURIComponent(fallback.href)};end`
+      : app
+    $('open').href = target
+
+    if (noApp) {
+      // Deep non è installata: prima il download
+      $('open').classList.remove('primary')
+      $('get').classList.add('primary')
+      $('get').parentNode.insertBefore($('get'), $('open'))
+      $('note').textContent = 'Deep Music non è installata su questo dispositivo.'
+    } else if (android) {
+      // apertura automatica; il pulsante resta per i browser che la bloccano
+      setTimeout(() => { location.href = target }, 60)
+    } else {
+      $('note').textContent = 'Su Windows e Mac si apre l’app Deep Music, se è installata.'
+    }
+  </script>
+</body>
+</html>

@@ -3,7 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
 import type { Track } from '../../../shared/music'
 import { api, type TogetherEvent, type TogetherStatus } from '../api/client'
-import { copyText, shareRawText } from '../services/share'
+import { copyText, deepLink, shareRawText } from '../services/share'
 import { useAccountStore } from './account'
 import { playContext, usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
@@ -97,8 +97,8 @@ export const useTogetherStore = defineStore('together', () => {
     const code = status.value.code
     if (!code) return
     const t = player.current
-    // link di YouTube Music: chi non ha Deep ascolta almeno il brano
-    const url = `https://music.youtube.com/watch?v=${t?.id ?? ''}&deeptogether=${code}`
+    // apre Deep direttamente; chi non ce l'ha può scaricarla o ascoltare il brano su YouTube Music
+    const url = deepLink('together', code, { track: t?.id, n: t?.title })
     const text = `Ascolta con me su Deep Music 🎧\nCodice: ${prettyCode(code)}\n${url}`
     if (!shareRawText('Ascolta insieme', text)) copyCode()
   }

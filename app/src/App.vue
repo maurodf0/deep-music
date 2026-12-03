@@ -13,6 +13,7 @@ import TabBar from './components/TabBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
+import SyncRequestSheet from './components/SyncRequestSheet.vue'
 import { useTogetherStore } from './stores/together'
 import { useSyncStore } from './stores/sync'
 import Onboarding from './components/Onboarding.vue'
@@ -223,6 +224,7 @@ onMounted(async () => {
     <ShareSheet />
     <ImportSheet />
     <TogetherSheet />
+    <SyncRequestSheet />
     <UpdateSheet />
     <Toast />
 
