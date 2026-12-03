@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
 import { computed, ref } from 'vue-lynx'
+import { haptic } from '../services/native'
 
 /**
  * Barra di avanzamento trascinabile. Un overlay trasparente sopra la barra
@@ -138,12 +139,16 @@ function onStart(e: TouchLike) {
   const r = ratioFrom(e)
   if (r == null) return
   dragging.value = r
+  haptic('grab')
   emit('scrub', r)
 }
 function onMove(e: TouchLike) {
   if (dragging.value == null) return
   const r = ratioFrom(e)
   if (r != null) {
+    // tocco agli estremi (inizio e fine del brano o del volume)
+    const edge = (x: number) => (x <= 0.001 ? -1 : x >= 0.999 ? 1 : 0)
+    if (edge(r) !== 0 && edge(r) !== edge(dragging.value)) haptic('tick')
     dragging.value = r
     emit('scrub', r)
   }

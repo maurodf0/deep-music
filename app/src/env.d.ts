@@ -58,6 +58,15 @@ declare global {
           openLinkSettings?(): void
           /** riapre l'app da capo (dopo un aggiornamento) */
           restartApp?(): void
+          /** vibrazione leggera di sistema: tap, like, tick, grab, off */
+          haptic?(kind: string): void
+        }
+        /** Modalità comodino: carica e inclinazione (evento "deepBedside"), schermo acceso e attenuato */
+        DeepBedside?: {
+          watch?(): void
+          unwatch?(): void
+          keepAwake?(on: boolean): void
+          dim?(level: number): void
         }
         /** Aggiornamenti dell'APK dall'app (PackageInstaller) */
         DeepUpdate?: {

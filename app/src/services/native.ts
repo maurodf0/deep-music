@@ -78,3 +78,36 @@ export function googleLogin(): Promise<string> {
 export function googleLogout() {
   mod('DeepAuth')?.logout()
 }
+
+/* ------------------------------------------------------- vibrazioni leggere */
+export type HapticKind = 'tap' | 'like' | 'tick' | 'grab' | 'off'
+let lastHaptic = 0
+/**
+ * Vibrazione di sistema (Android; rispetta «Vibrazione al tocco» del telefono).
+ * Altrove non fa nulla. Al massimo una ogni 40 ms, per non ronzare.
+ */
+export function haptic(kind: HapticKind = 'tap') {
+  const now = Date.now()
+  if (now - lastHaptic < 40) return
+  lastHaptic = now
+  try {
+    mod('DeepShare')?.haptic?.(kind)
+  } catch {
+    /* modulo vecchio senza vibrazione */
+  }
+}
+
+/* ------------------------------------------------------- modalità comodino */
+export const hasBedsideNative = () => !!mod('DeepBedside')
+/** inizia ad ascoltare carica e inclinazione (evento "deepBedside") */
+export function bedsideWatch() {
+  mod('DeepBedside')?.watch?.()
+}
+/** schermo sempre acceso e barre di sistema nascoste */
+export function keepAwake(on: boolean) {
+  mod('DeepBedside')?.keepAwake?.(on)
+}
+/** luminosità 0.01–1, o -1 per quella di sistema */
+export function dimScreen(level: number) {
+  mod('DeepBedside')?.dim?.(level)
+}

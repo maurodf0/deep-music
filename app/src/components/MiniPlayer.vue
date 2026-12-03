@@ -9,6 +9,7 @@ import { artistNames, hiRes } from '../utils/format'
 import { measure, nextFrame } from '../utils/measure'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
+import { haptic } from '../services/native'
 
 const props = withDefaults(defineProps<{ /** dentro la barra laterale del Mac */ docked?: boolean }>(), { docked: false })
 
@@ -66,7 +67,7 @@ onMounted(async () => {
       <view class="mini-btn" @tap.stop="player.previous()">
         <Icon name="prev" :size="22" />
       </view>
-      <view class="mini-play" :style="playBtn" @tap.stop="player.toggle()">
+      <view class="mini-play" :style="playBtn" @tap.stop="haptic(); player.toggle()">
         <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="20" :color="prefs.onAccent" />
       </view>
       <view class="mini-btn" @tap.stop="player.next()">
@@ -94,7 +95,7 @@ onMounted(async () => {
         <Icon name="devices" :size="22" :color="sync.playingElsewhere ? accent : prefs.scheme.onSurfaceVariant" />
         <view v-if="sync.playingElsewhere" class="mini-dot" :style="playBtn" />
       </view>
-      <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="player.toggle()">
+      <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="haptic(); player.toggle()">
         <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />
       </view>
       <view class="mini-btn" @tap.stop="player.next()">

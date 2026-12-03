@@ -30,13 +30,14 @@ export interface LyricLine {
  * stesso numero di righe dell'originale le affianchiamo riga per riga
  * (vista interlineare, come Apple Music); altrimenti la mostriamo in blocco.
  */
-export function useLyrics() {
+/** `always`: carica il testo anche se la scheda dei testi del player è chiusa (modalità comodino) */
+export function useLyrics(opts: { always?: () => boolean } = {}) {
   const player = usePlayerStore()
   const prefs = usePrefsStore()
   const ui = useUiStore()
 
   const lyrics = useResource<Lyrics>(
-    () => (ui.playerTab === 'lyrics' && player.current && !player.current.podcast ? `lyrics:${player.current.id}:${prefs.state.lyricsSource}` : null),
+    () => ((ui.playerTab === 'lyrics' || opts.always?.()) && player.current && !player.current.podcast ? `lyrics:${player.current.id}:${prefs.state.lyricsSource}` : null),
     () => api.lyrics(player.current!, prefs.state.lyricsSource),
     { staleMs: 24 * 3600_000 },
   )

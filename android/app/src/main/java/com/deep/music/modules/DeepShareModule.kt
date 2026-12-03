@@ -156,6 +156,27 @@ class DeepShareModule(context: Context) : LynxModule(context) {
         (ctx as? MainActivity)?.runOnUiThread { (ctx as MainActivity).askNotifications() }
     }
 
+    /**
+     * Vibrazione leggera di sistema (rispetta l'impostazione «Vibrazione al
+     * tocco» del telefono, nessun permesso). `kind`: tap, like, tick, grab, off.
+     */
+    @LynxMethod
+    fun haptic(kind: String) {
+        val act = ctx as? MainActivity ?: return
+        act.runOnUiThread {
+            val v = act.window?.decorView ?: return@runOnUiThread
+            val sdk = android.os.Build.VERSION.SDK_INT
+            val c = when (kind) {
+                "like" -> if (sdk >= 30) android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.LONG_PRESS
+                "off" -> if (sdk >= 30) android.view.HapticFeedbackConstants.REJECT else android.view.HapticFeedbackConstants.VIRTUAL_KEY
+                "tick" -> if (sdk >= 34) android.view.HapticFeedbackConstants.SEGMENT_TICK else android.view.HapticFeedbackConstants.CLOCK_TICK
+                "grab" -> if (sdk >= 30) android.view.HapticFeedbackConstants.GESTURE_START else android.view.HapticFeedbackConstants.LONG_PRESS
+                else -> android.view.HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            v.performHapticFeedback(c)
+        }
+    }
+
     /** Nessuna schermata da chiudere: l'app va in background (la musica continua). */
     @LynxMethod
     fun background() {

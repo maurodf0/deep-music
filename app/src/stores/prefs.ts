@@ -90,6 +90,8 @@ interface PrefsState {
   tips: string[]
   /** desktop: coda sempre visibile a destra quando la finestra è larga */
   sideQueue: boolean
+  /** modalità comodino automatica: telefono in carica e girato in orizzontale */
+  bedsideAuto: boolean
   /** riepilogo annuale visibile anche fuori da dicembre (anteprima) */
   recapPreview: boolean
   /** aggiornamenti scaricati e installati da soli (anche l'APK), senza chiedere */
@@ -130,6 +132,7 @@ const DEFAULTS: PrefsState = {
   onboarded: false,
   tips: [],
   sideQueue: true,
+  bedsideAuto: true,
   recapPreview: false,
   autoUpdate: true,
   v: 5,

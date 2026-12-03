@@ -19,6 +19,8 @@ import QrLoginSheet from './components/QrLoginSheet.vue'
 import GiveLoginSheet from './components/GiveLoginSheet.vue'
 import { useTogetherStore } from './stores/together'
 import { useSyncStore } from './stores/sync'
+import { useBedsideStore } from './stores/bedside'
+import BedsideMode from './components/BedsideMode.vue'
 import DevicesSheet from './components/DevicesSheet.vue'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
@@ -43,6 +45,7 @@ const library = useLibraryStore()
 const stats = useStatsStore()
 const player = usePlayerStore()
 const ui = useUiStore()
+const bedside = useBedsideStore()
 const account = useAccountStore()
 const offline = useOfflineStore()
 const router = useRouter()
@@ -105,6 +108,7 @@ onNativeEvent('deepBack', () => {
   if (ui.shareTarget) return ui.closeShare()
   if (ui.importOpen) return ui.closeImport()
   if (ui.togetherOpen) return (ui.togetherOpen = false)
+  if (bedside.open) return bedside.close()
   if (ui.giveLogin) return (ui.giveLogin = null)
   if (ui.sheetTrack) return ui.closeSheet()
   if (ui.nowPlayingOpen) return ui.closeNowPlaying()
@@ -205,6 +209,8 @@ onMounted(async () => {
   setTimeout(() => void together.resume(), 1500)
   // sincronizzazione tra dispositivi (libreria, statistiche, «riprendi qui»)
   useSyncStore().start()
+  // modalità comodino: carica e inclinazione del telefono
+  bedside.start()
 })
 </script>
 
@@ -242,6 +248,10 @@ onMounted(async () => {
     <GiveLoginSheet />
     <UpdateSheet />
     <Toast />
+
+    <Transition name="fade">
+      <BedsideMode v-if="bedside.open && player.current" />
+    </Transition>
 
     <Transition name="fade">
       <Onboarding v-if="prefs.loaded && (!prefs.state.onboarded || ui.onboardingOpen)" />

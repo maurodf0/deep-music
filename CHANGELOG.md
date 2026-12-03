@@ -12,6 +12,10 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Gli avvisi in basso hanno un'icona e, quando togli qualcosa (Mi piace, un brano da una playlist, una playlist, la coda, un album dalla libreria), il pulsante «Annulla»
 - Angoli delle schede uguali in tutta l'app
 - PC e Mac: con la finestra larga la coda resta sempre visibile a destra (si chiude con la X o con il pulsante della coda); i contenuti non si allargano più oltre una misura comoda da leggere
+- Podcast: i programmi si aprono con l'elenco degli episodi e gli episodi partono (prima non si riproducevano). Se interrompi un episodio, la volta dopo riparte da dove eri rimasto; gli episodi non finiscono nelle statistiche musicali
+- Chromecast più affidabile: Deep usa sempre l'indirizzo del Wi-Fi (prima, con dati mobili o VPN attivi, il Chromecast non riceveva l'audio), il telefono resta collegato anche a schermo spento e, se il Chromecast non si trova, l'app spiega cosa controllare
+- Modalità comodino: metti il telefono in carica e giralo in orizzontale mentre ascolti: compaiono orologio grande, copertina e la riga del testo che sta suonando. Lo schermo resta acceso e dopo poco si attenua; si chiude staccando la carica o rimettendo il telefono in verticale. Si apre anche a mano dal player (Audio → Modalità comodino)
+- Vibrazioni leggere su play e pausa, Mi piace, trascinamento dei brani nella coda e barre di avanzamento (seguono l'impostazione «Vibrazione al tocco» del telefono)
 
 ## 0.18.3 — 2026-12-03
 

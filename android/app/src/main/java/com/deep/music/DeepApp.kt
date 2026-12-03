@@ -3,6 +3,7 @@ package com.deep.music
 import android.app.Application
 import com.deep.music.modules.DeepAudioModule
 import com.deep.music.modules.DeepAuthModule
+import com.deep.music.modules.DeepBedsideModule
 import com.deep.music.modules.DeepCastModule
 import com.deep.music.modules.DeepShareModule
 import com.deep.music.modules.DeepUpdateModule
@@ -36,6 +37,7 @@ class DeepApp : Application() {
         LynxEnv.inst().registerModule("DeepAuth", DeepAuthModule::class.java)
         LynxEnv.inst().registerModule("DeepCast", DeepCastModule::class.java)
         LynxEnv.inst().registerModule("DeepUpdate", DeepUpdateModule::class.java)
+        LynxEnv.inst().registerModule("DeepBedside", DeepBedsideModule::class.java)
         registerFonts()
     }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue-lynx'
+import { computed, ref, watch } from 'vue-lynx'
 
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
@@ -7,6 +7,7 @@ import { artistNames } from '../utils/format'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
+import { haptic } from '../services/native'
 
 /**
  * Coda del player: brano in corso, prossimi brani (trascina la maniglia per
@@ -46,7 +47,12 @@ const target = computed(() => {
 
 function dragStart(i: number, e: TouchEv) {
   drag.value = { from: i, startY: pt(e).y, dy: 0 }
+  haptic('grab')
 }
+// un colpetto a ogni posto superato mentre si trascina
+watch(target, (t, prev) => {
+  if (drag.value && prev !== -1 && t !== prev) haptic('tick')
+})
 function dragMove(e: TouchEv) {
   if (drag.value) drag.value = { ...drag.value, dy: pt(e).y - drag.value.startY }
 }
@@ -83,6 +89,7 @@ function swipeEnd() {
 
 function remove(i: number) {
   const undo = player.snapshotUpNext()
+  haptic('off')
   player.removeFromQueue(player.index + 1 + i)
   ui.showToast('Tolto dalla coda', { icon: 'queue', action: { label: 'Annulla', run: undo } })
 }

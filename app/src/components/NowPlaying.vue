@@ -24,6 +24,8 @@ import Artwork from './Artwork.vue'
 import ColorWave from './ColorWave.vue'
 import HeroArtwork from './HeroArtwork.vue'
 import Icon from './Icon.vue'
+import { hasBedsideNative, haptic } from '../services/native'
+import { useBedsideStore } from '../stores/bedside'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
@@ -35,6 +37,7 @@ const player = usePlayerStore()
 const library = useLibraryStore()
 const prefs = usePrefsStore()
 const ui = useUiStore()
+const bedside = useBedsideStore()
 const nav = useNav()
 const router = useRouter()
 
@@ -168,6 +171,7 @@ function like(btnId?: string) {
   if (!player.current) return
   const liked0 = player.current
   const on = library.toggleLike(liked0)
+  haptic(on ? 'like' : 'off')
   ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
   if (on && btnId) burst(btnId)
 }
@@ -715,7 +719,7 @@ const blobs = computed(() => {
             @touchstart="press('play')"
             @touchend="release"
             @touchcancel="release"
-            @tap="player.toggle()"
+            @tap="haptic(); player.toggle()"
           >
             <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="minimal ? 56 : 36" :color="minimal ? ink.primary : playIconColor" />
           </view>
@@ -807,6 +811,19 @@ const blobs = computed(() => {
         <view class="row np-chips">
           <view v-for="e in EQS" :key="e.key" class="np-chip" :style="prefs.state.eq === e.key ? chipOn : panel" @tap="prefs.state.eq = e.key">
             <text class="np-chip-text" :style="prefs.state.eq === e.key ? chipOnText : undefined">{{ e.label }}</text>
+          </view>
+        </view>
+
+        <view class="row np-au-head">
+          <Icon name="clock" :size="18" :color="tone.text2" />
+          <text class="np-au-label" :style="{ color: tone.text2 }">Modalità comodino</text>
+        </view>
+        <view class="row np-chips">
+          <view class="np-chip" :style="chipOn" @tap="audioPanel = false; bedside.openManual()">
+            <text class="np-chip-text" :style="chipOnText">Apri ora</text>
+          </view>
+          <view v-if="hasBedsideNative()" class="np-chip" :style="prefs.state.bedsideAuto ? chipOn : panel" @tap="prefs.state.bedsideAuto = !prefs.state.bedsideAuto">
+            <text class="np-chip-text" :style="prefs.state.bedsideAuto ? chipOnText : undefined">Da sola in carica e in orizzontale</text>
           </view>
         </view>
 
