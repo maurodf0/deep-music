@@ -338,6 +338,17 @@ const SERVICES = [
             </view>
           </view>
 
+          <text class="set-label">Volume uniforme</text>
+          <view class="set-card">
+            <view class="row set-row" @tap="prefs.state.normalize = !prefs.state.normalize">
+              <view class="fill">
+                <text class="set-row-title">Stesso volume per tutti i brani</text>
+                <text class="set-row-sub">Abbassa un po' i brani registrati più forti, così non devi toccare il volume a ogni canzone. Non alza mai quelli piano e non tocca la qualità.</text>
+              </view>
+              <M3Switch :on="prefs.state.normalize" />
+            </view>
+          </view>
+
           <text class="set-label">Timer di spegnimento</text>
           <view class="set-card">
             <text class="set-row-sub">Si imposta dal player: pulsante con i cursori → Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>

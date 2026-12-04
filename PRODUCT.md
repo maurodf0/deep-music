@@ -4,7 +4,7 @@
 
 ## Platform
 
-android
+adaptive
 
 ## Users
 
@@ -23,6 +23,9 @@ Un'app musicale che cambia aspetto con la musica: la copertina in riproduzione r
 - Ascolto in movimento (mini player, notifica, lock screen), in auto (Android Auto, comandi vocali), con Chromecast.
 - Guest mode oppure accesso con Google per ritrovare «Mi piace», playlist e cronologia; scrobbling Last.fm facoltativo.
 - Download offline di album e playlist.
+- Anche su computer: app Windows (Electron) e Mac (Swift + WKWebView) con la stessa interfaccia, coda fissa a destra quando la finestra è larga. Libreria e statistiche si sincronizzano tra i dispositivi.
+- Funzioni con gli amici, tutte facoltative e cifrate (il relay vede solo byte illeggibili): Ascolta insieme, Mix con un amico, Dedica un brano, Cosa ascoltano gli amici (solo per chi la attiva, amici aggiunti con un link o un codice).
+- Pagina dei link (`site/`, GitHub Pages): apre i link condivisi (brani, album, inviti, dediche, amici) nell'app, o propone il download e YouTube Music a chi non ce l'ha.
 
 ## Capabilities and Constraints
 
@@ -37,6 +40,7 @@ Un'app musicale che cambia aspetto con la musica: la copertina in riproduzione r
 - Nome: Deep Music («DEEP»), logo in `app/src/components/DeepLogo.vue` / `logo.ts`.
 - Il colore della copertina in riproduzione guida sempre l'accento; tema scuro come prima scelta; accento su ogni controllo attivo.
 - Componenti Material 3 Expressive sempre attivi; in Aspetto lo «Stile dei colori» offre Material 3 (toni morbidi) o Accesi.
+- Regole fisse: niente emoji nell'interfaccia (unica eccezione le reazioni di Ascolta insieme); testi semplici e in italiano, pensati anche per chi è poco pratico; titoli in «Deep Display», testi a peso 500; azioni e scelte nei fogli dal basso (`dk-sheet`) con pulsanti M3.
 
 ## Evidence on Hand
 

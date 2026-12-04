@@ -14,11 +14,13 @@ import { useAccountStore } from '../stores/account'
 import { useLibraryStore, type PlaylistFolder } from '../stores/library'
 import BottomSheet from '../components/BottomSheet.vue'
 import FolderSheet from '../components/FolderSheet.vue'
+import DescribeSheet from '../components/DescribeSheet.vue'
 import { safeAreaBottom } from '../config'
 import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
+import { useFriendsStore } from '../stores/friends'
 import { playContext, usePlayerStore } from '../stores/player'
 import { artistNames, formatTime } from '../utils/format'
 import { tileGradient } from '../utils/color'
@@ -32,6 +34,14 @@ const nav = useNav()
 const library = useLibraryStore()
 const prefs = usePrefsStore()
 const ui = useUiStore()
+const friends = useFriendsStore()
+const friendsSub = computed(() => {
+  if (!friends.on) return 'Spento · scegli tu con chi'
+  const n = prefs.state.friends.length
+  const live = friends.list.filter((f) => f.playing).length
+  if (!n) return 'Invita un amico con un link'
+  return `${n === 1 ? '1 amico' : `${n} amici`}${live ? ` · ${live} in ascolto ora` : ''}`
+})
 const filter = ref<Filter>('all')
 const bottom = safeAreaBottom()
 
@@ -65,6 +75,7 @@ const isEmpty = computed(
 /* nuova playlist o cartella */
 const newOpen = ref(false)
 const folderOpen = ref(false)
+const describeOpen = ref(false)
 const folderEdit = ref<PlaylistFolder | null>(null)
 const openFolders = ref<string[]>([])
 function toggleFolder(id: string) {
@@ -74,10 +85,11 @@ function editFolder(f: PlaylistFolder) {
   folderEdit.value = f
   folderOpen.value = true
 }
-function pickNew(what: 'playlist' | 'folder') {
+function pickNew(what: 'playlist' | 'folder' | 'describe') {
   newOpen.value = false
   setTimeout(() => {
     if (what === 'playlist') newPlaylist()
+    else if (what === 'describe') describeOpen.value = true
     else {
       folderEdit.value = null
       folderOpen.value = true
@@ -229,6 +241,18 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
 
+        <!-- cosa ascoltano gli amici -->
+        <view v-if="filter === 'all'" class="lib-row" @tap="ui.friendsOpen = true">
+          <view class="lib-cover" :style="tileGradient(prefs.accent.colors[2] ?? prefs.accent.colors[0])">
+            <Icon name="user" :size="26" />
+          </view>
+          <view class="lib-text">
+            <text class="lib-title">Cosa ascoltano gli amici</text>
+            <text class="t-sub">{{ friendsSub }}</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
         <!-- cartelle e playlist locali -->
         <template v-if="showLocal">
           <template v-for="f in library.state.folders" :key="f.id">
@@ -300,6 +324,13 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <text class="lib-new-s">Aggiungi brani dal menu ⋯ di ogni brano</text>
       </view>
     </view>
+    <view class="row lib-new" @tap="pickNew('describe')">
+      <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="sparkle" :size="22" :color="prefs.accent.colors[0]" /></view>
+      <view class="fill">
+        <text class="lib-new-t">Playlist da una frase</text>
+        <text class="lib-new-s">Scrivi cosa vuoi ascoltare e Deep la prepara</text>
+      </view>
+    </view>
     <view class="row lib-new" @tap="pickNew('folder')">
       <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="folder" :size="22" color="#ffffff" /></view>
       <view class="fill">
@@ -309,6 +340,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
     </view>
   </BottomSheet>
   <FolderSheet :open="folderOpen" :folder="folderEdit" @close="folderOpen = false" />
+  <DescribeSheet :open="describeOpen" @close="describeOpen = false" />
   </view>
 </template>
 

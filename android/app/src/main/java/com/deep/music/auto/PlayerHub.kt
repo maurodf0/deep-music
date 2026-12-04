@@ -76,7 +76,11 @@ object PlayerHub {
             emit(JSONObject().put("type", "state").put("state", "error").put("error", error.errorCodeName))
         }
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-            if (mode == Mode.NATIVE && item != null) emitExternal(item)
+            if (mode == Mode.NATIVE && item != null) {
+                // coda nativa: il guadagno del brano precedente non vale per questo
+                if (gain != 1f) { gain = 1f; if (!fading && active === exo) exo.volume = userVolume }
+                emitExternal(item)
+            }
             DeepWidget.refresh(appContext)
         }
     }
@@ -219,7 +223,8 @@ object PlayerHub {
         fadeRequested = false
         exo.setMediaItem(item)
         exo.prepare()
-        exo.volume = 1f
+        userVolume = 1f
+        exo.volume = gain
         exo.playWhenReady = autoplay
     }
 
@@ -239,11 +244,13 @@ object PlayerHub {
         swapTo(inn)
         val steps = maxOf(10, crossfade * 20)
         val stepMs = crossfade * 1000L / steps
+        val outStart = out.volume
         for (i in 1..steps) {
             main.postDelayed({
                 val f = i.toFloat() / steps
-                inn.volume = f
-                out.volume = 1f - f
+                // il guadagno del brano nuovo può arrivare durante la dissolvenza
+                inn.volume = f * gain
+                out.volume = (1f - f) * outStart
                 if (i == steps) {
                     out.stop()
                     out.clearMediaItems()
@@ -272,7 +279,21 @@ object PlayerHub {
         p.skipSilenceEnabled = skipSilence
     }
 
-    fun setVolume(v: Float) = main.post { if (active === exo) exo.volume = v.coerceIn(0f, 1f) else active?.volume = v }
+    /** volume chiesto dall'interfaccia (dissolvenze del riepilogo) */
+    private var userVolume = 1f
+    /** volume uniforme: attenuazione del brano in corso (1 = nessuna) */
+    private var gain = 1f
+
+    fun setVolume(v: Float) = main.post {
+        userVolume = v.coerceIn(0f, 1f)
+        if (active === exo) exo.volume = userVolume * gain else active?.volume = v
+    }
+
+    /** Volume uniforme: guadagno del brano in corso (0.1–1), solo sul player locale. */
+    fun setGain(g: Float) = main.post {
+        gain = g.coerceIn(0.1f, 1f)
+        if (!fading && active === exo) exo.volume = userVolume * gain
+    }
 
     /** Timer di spegnimento: abbassa il volume in `sec` secondi, poi mette in pausa. */
     fun fadeOutAndPause(sec: Double) = main.post {

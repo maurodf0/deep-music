@@ -16,7 +16,9 @@ import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
 import BlendSheet from './components/BlendSheet.vue'
 import DedicaSheet from './components/DedicaSheet.vue'
+import FriendsSheet from './components/FriendsSheet.vue'
 import { useBlendStore } from './stores/blend'
+import { useFriendsStore } from './stores/friends'
 import SyncRequestSheet from './components/SyncRequestSheet.vue'
 import QrLoginSheet from './components/QrLoginSheet.vue'
 import GiveLoginSheet from './components/GiveLoginSheet.vue'
@@ -117,6 +119,9 @@ async function openLink(raw: string) {
     runShortcut(target.id)
   } else if (target.type === 'dedica') {
     ui.dedica = { mode: 'open', id: target.id, msg: target.msg, from: target.from, title: target.title, artist: target.artist }
+  } else if (target.type === 'friend') {
+    ui.friendInvite = { code: target.id, name: target.name }
+    ui.friendsOpen = true
   } else if (target.type === 'blend') {
     ui.blendCode = target.id
     ui.blendOpen = true
@@ -143,6 +148,7 @@ onNativeEvent('deepBack', () => {
   if (ui.importOpen) return ui.closeImport()
   if (ui.togetherOpen) return (ui.togetherOpen = false)
   if (ui.dedica) return (ui.dedica = null)
+  if (ui.friendsOpen) return (ui.friendsOpen = false)
   if (bedside.open) return bedside.close()
   if (ui.giveLogin) return (ui.giveLogin = null)
   if (ui.sheetTrack) return ui.closeSheet()
@@ -260,6 +266,8 @@ onMounted(async () => {
   usePodcastsStore().start()
   // mix con un amico in attesa di risposta
   void useBlendStore().load()
+  // cosa ascoltano gli amici (solo se attivato)
+  useFriendsStore().start()
 })
 </script>
 
@@ -293,6 +301,7 @@ onMounted(async () => {
     <TogetherSheet />
     <BlendSheet />
     <DedicaSheet />
+    <FriendsSheet />
     <SyncRequestSheet />
     <DevicesSheet />
     <QrLoginSheet />

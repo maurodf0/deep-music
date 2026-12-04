@@ -54,11 +54,16 @@ if (ms) {
 }
 
 let fade = null
+/* volume chiesto dall'app e guadagno del volume uniforme */
+let userVol = 1
+let gain = 1
+const applyVol = () => { audio.volume = Math.max(0, Math.min(1, userVol * gain)) }
 const handlers = {
   load([url, metaJson, autoplay]) {
     try { meta = JSON.parse(metaJson) } catch { meta = {} }
     if (fade) clearInterval(fade)
-    audio.volume = 1
+    userVol = 1
+    applyVol()
     audio.src = new URL(url, location.href).href
     state('loading')
     if (ms) {
@@ -73,7 +78,8 @@ const handlers = {
   pause() { audio.pause() },
   seek([sec]) { audio.currentTime = sec },
   stop() { audio.pause(); audio.removeAttribute('src'); audio.load(); state('idle') },
-  setVolume([v]) { audio.volume = Math.max(0, Math.min(1, v)) },
+  setVolume([v]) { userVol = Math.max(0, Math.min(1, v)); applyVol() },
+  setGain([g]) { gain = Math.max(0.1, Math.min(1, g)); if (!fade) applyVol() },
   setCrossfade() {},
   setEq() {},
   fadeOutAndPause([sec]) {

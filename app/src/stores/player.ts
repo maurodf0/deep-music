@@ -329,6 +329,8 @@ export const usePlayerStore = defineStore('player', () => {
       },
       autoplay,
     )
+    // dopo il caricamento: con la dissolvenza il guadagno vale per il brano che entra
+    applyGain(t)
     // episodio già iniziato (o segnalibro): riparte da dove ti eri fermato
     const resumeAt = pendingStart?.id === t.id ? pendingStart.pos : episodeResume(t)
     pendingStart = null
@@ -349,6 +351,41 @@ export const usePlayerStore = defineStore('player', () => {
     const t = current.value
     return t?.podcast ? prefs.state.podcastSpeed[showKey(t)] ?? 1 : 1
   })
+  /* ------------------------------------------------------ volume uniforme */
+  /**
+   * YouTube indica di quanti dB un brano è più forte del suo riferimento
+   * (circa -14 LUFS). Come fa YouTube, si abbassano solo quelli più forti:
+   * mai alzare, per non distorcere.
+   */
+  const loudness = new Map<string, number | null>()
+  const gainOf = (db: number | null | undefined) => (db != null && db > 0 ? Math.pow(10, -Math.min(db, 20) / 20) : 1)
+  function applyGain(t: Track | null | undefined = current.value) {
+    if (!engine.setGain) return
+    if (!t || !prefs.state.normalize) {
+      engine.setGain(1)
+      return
+    }
+    const known = loudness.get(t.id)
+    if (known !== undefined) {
+      engine.setGain(gainOf(known))
+      return
+    }
+    const id = t.id
+    void api
+      .loudness(id)
+      .then((r) => {
+        const db = typeof r.loudnessDb === 'number' && Number.isFinite(r.loudnessDb) ? r.loudnessDb : null
+        if (loudness.size > 300) loudness.clear()
+        loudness.set(id, db)
+        if (current.value?.id === id && prefs.state.normalize) engine.setGain!(gainOf(db))
+      })
+      .catch(() => {})
+  }
+  watch(
+    () => prefs.state.normalize,
+    () => applyGain(),
+  )
+
   function applyPlayback(t: Track | null | undefined = current.value) {
     const rate = t?.podcast ? prefs.state.podcastSpeed[showKey(t)] ?? 1 : 1
     engine.setPlayback?.(rate, !!t?.podcast && prefs.state.skipSilence)

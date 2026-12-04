@@ -27,6 +27,7 @@ import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
 import { podcastShow } from './podcast.js'
 import { blendStatus, joinBlend, startBlend, type Taste } from './blend.js'
+import { addFriend, friendsStatus, newFriendCode, shareNow, type FriendTrack } from './friends.js'
 import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
 import { artistGenres } from './genre.js'
@@ -38,7 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
-import { enqueue, listOffline, removeOffline, serveOffline } from './offline.js'
+import { enqueue, listOffline, offlineLoudness, removeOffline, serveOffline } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
@@ -730,6 +731,22 @@ app.post('/api/blend/join', async (c) => {
 })
 app.get('/api/blend/:code', async (c) => c.json(await blendStatus(c.req.param('code'))))
 
+/* ------------------------------------------------ cosa ascoltano gli amici */
+app.get('/api/friends/code', (c) => c.json({ code: newFriendCode() }))
+app.post('/api/friends/now', async (c) => {
+  const b = await c.req.json<{ code?: string; name?: string; track?: FriendTrack | null; playing?: boolean }>().catch(() => null)
+  if (!b?.code) return c.json({ ok: false, error: 'Richiesta non valida' }, 400)
+  return c.json(await shareNow(b.code, String(b.name ?? ''), b.track ?? null, !!b.playing))
+})
+app.post('/api/friends/add', async (c) => {
+  const b = await c.req.json<{ code?: string; mine?: string | null; name?: string }>().catch(() => null)
+  return c.json(await addFriend(b?.code ?? '', b?.mine ?? null, String(b?.name ?? '')))
+})
+app.post('/api/friends/status', async (c) => {
+  const b = await c.req.json<{ codes?: string[]; mine?: string | null }>().catch(() => null)
+  return c.json(await friendsStatus(Array.isArray(b?.codes) ? b!.codes : [], b?.mine ?? null))
+})
+
 /* ------------------------------------------------------ ascolta insieme */
 app.post('/api/together/start', async (c) => {
   const { name } = await c.req.json<{ name?: string }>().catch(() => ({ name: '' }))
@@ -821,6 +838,23 @@ app.post('/api/offline/remove', async (c) => {
 app.get('/api/stream/:videoId/info', async (c) => {
   const s = await resolveStream(c.req.param('videoId'))
   return c.json({ mime: s.mime, bitrate: s.bitrate, contentLength: s.contentLength, client: s.client, quality: getQuality() })
+})
+
+/**
+ * Volume uniforme: di quanti dB il brano supera il riferimento di YouTube.
+ * Usa la stessa risoluzione dello stream (nessuna richiesta in più); per i
+ * brani offline il dato salvato al download.
+ */
+app.get('/api/stream/:videoId/loudness', async (c) => {
+  const id = c.req.param('videoId')
+  const off = offlineLoudness(id)
+  if (off !== null) return c.json({ loudnessDb: off ?? null })
+  try {
+    const s = await resolveStream(id)
+    return c.json({ loudnessDb: s.loudnessDb ?? null })
+  } catch {
+    return c.json({ loudnessDb: null })
+  }
 })
 
 /** Qualità audio del motore: standard | high | max (vale anche per Android Auto). */

@@ -22,6 +22,8 @@ import { artistNames, fitFont, formatTime, greeting, hiRes } from '../utils/form
 import type { IconName } from '../components/icons'
 import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
+import { useFriendsStore } from '../stores/friends'
+import type { FriendStatus } from '../api/client'
 import { useAccountStore } from '../stores/account'
 import { livePos, platformIcon, useSyncStore } from '../stores/sync'
 import M3Shape from '../components/M3Shape.vue'
@@ -40,6 +42,8 @@ const { home, seed, visibleShelves, moods } = useHomeShelves()
 const account = useAccountStore()
 const stats = useStatsStore()
 const ui = useUiStore()
+const friends = useFriendsStore()
+const friendArt = (f: FriendStatus) => f.track?.artwork ?? (f.track ? `https://i.ytimg.com/vi/${f.track.id}/hqdefault.jpg` : undefined)
 const title = computed(() => greeting())
 
 /* «Continua l'ascolto» dall'ultimo dispositivo (sincronizzazione attiva) */
@@ -344,6 +348,26 @@ function openMood(m: MoodChip) {
         </view>
       </view>
 
+      <!-- cosa ascoltano gli amici (solo se attivato) -->
+      <template v-if="friends.on && friends.active.length">
+        <view class="row qa-head fh-head" :class="{ cascade: !calm }" :style="cascade(2)" @tap="ui.friendsOpen = true">
+          <text class="t-title fill">I tuoi amici</text>
+          <Icon name="chevronRight" :size="18" :color="ink.secondary" />
+        </view>
+        <scroll-view class="h-scroll" scroll-orientation="horizontal" :class="{ cascade: !calm }" :style="cascade(2)">
+          <view class="h-scroll-inner">
+            <view v-for="f in friends.active" :key="f.code" class="fh-card pressable" @tap="ui.friendsOpen = true">
+              <Artwork :src="friendArt(f)" :size="112" :seed="f.code" :radius="16" />
+              <view class="row fh-name-row">
+                <view v-if="f.playing" class="fh-dot" :style="{ backgroundColor: prefs.accent.colors[0] }" />
+                <text class="fh-name" text-maxline="1">{{ f.name }}</text>
+              </view>
+              <text class="fh-track" text-maxline="1">{{ f.track?.title }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </template>
+
       <Skeleton v-if="home.loading.value && !home.data.value" variant="home" :hero="false" />
       <StateView
         v-else-if="home.error.value && !home.data.value"
@@ -646,5 +670,34 @@ function openMood(m: MoodChip) {
   height: 44px;
   align-items: center;
   justify-content: center;
+}
+.fh-head {
+  align-items: center;
+}
+.fh-card {
+  width: 112px;
+  margin-right: 12px;
+}
+.fh-name-row {
+  align-items: center;
+  margin-top: 8px;
+}
+.fh-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  margin-right: 6px;
+}
+.fh-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.fh-track {
+  margin-top: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--label-2);
 }
 </style>

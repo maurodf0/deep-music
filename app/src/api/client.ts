@@ -251,9 +251,17 @@ export const api = {
     answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),
     commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
   },
+  /** volume uniforme: dB sopra il riferimento di YouTube (null = non si sa) */
+  loudness: (id: string) => get<{ loudnessDb: number | null }>(`/api/stream/${encodeURIComponent(id)}/loudness`, 20000),
   searchLyrics: (q: string) => get<{ results: { track: Track; line: string }[] }>(`/api/search/lyrics${qs({ q })}`, 60000),
   releases: (artists: { id: string; name: string }[]) =>
     post<{ items: (CollectionCard & { artist: string })[] }>('/api/releases', { artists }, 60000),
+  friends: {
+    code: () => get<{ code: string }>('/api/friends/code', 5000),
+    now: (b: { code: string; name: string; track: FriendTrack | null; playing: boolean }) => post<{ ok: boolean; error?: string }>('/api/friends/now', b, 30000),
+    add: (b: { code: string; mine: string | null; name: string }) => post<{ code?: string; name?: string; error?: string }>('/api/friends/add', b, 30000),
+    status: (b: { codes: string[]; mine: string | null }) => post<{ friends: FriendStatus[]; hellos: { code: string; name: string }[] }>('/api/friends/status', b, 30000),
+  },
   blend: {
     start: (b: { name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ code?: string; error?: string }>('/api/blend/start', b, 30000),
     join: (b: { code: string; name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ partner?: BlendTaste; error?: string }>('/api/blend/join', b, 30000),
@@ -347,6 +355,21 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(value),
     }),
+}
+
+/** brano mostrato agli amici */
+export interface FriendTrack {
+  id: string
+  title: string
+  artist: string
+  artwork?: string
+}
+export interface FriendStatus {
+  code: string
+  name: string
+  track: FriendTrack | null
+  playing: boolean
+  at: number
 }
 
 /** URL dello stream audio proxato dal bridge (supporta Range). */

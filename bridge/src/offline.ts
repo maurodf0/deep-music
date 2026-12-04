@@ -18,6 +18,8 @@ interface Entry {
   bytes: number
   mime: string
   at: number
+  /** per il volume uniforme anche senza rete */
+  loudnessDb?: number
 }
 
 let index: Record<string, Entry> | null = null
@@ -38,6 +40,12 @@ function load(): Record<string, Entry> {
 }
 const save = () => writeFileSync(INDEX, JSON.stringify(index))
 const fileOf = (id: string) => path.join(DIR, `${id.replace(/[^\w-]/g, '_')}.m4a`)
+
+/** volume del brano scaricato: null se non è offline, undefined se non si sa */
+export function offlineLoudness(id: string): number | undefined | null {
+  const e = load()[id]
+  return e && existsSync(fileOf(id)) ? e.loudnessDb : null
+}
 
 export const isOffline = (id: string) => !!load()[id] && existsSync(fileOf(id))
 
@@ -85,7 +93,7 @@ async function runOnce({ id, track }: { id: string; track: Track }, last: boolea
   const part = fileOf(id) + '.part'
   const fh = await open(part, 'w')
   try {
-    const { bytes, mime } = await downloadAudio(
+    const { bytes, mime, loudnessDb } = await downloadAudio(
       id,
       async (chunk) => {
         await fh.write(chunk)
@@ -94,7 +102,7 @@ async function runOnce({ id, track }: { id: string; track: Track }, last: boolea
     )
     await fh.close()
     renameSync(part, fileOf(id))
-    load()[id] = { track, bytes, mime, at: Date.now() }
+    load()[id] = { track, bytes, mime, at: Date.now(), loudnessDb }
     save()
     jobs.delete(id)
     return true

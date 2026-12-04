@@ -4,6 +4,13 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.19.0 — 2026-12-04
+
+- Volume uniforme: Deep abbassa un po' i brani registrati più forti, così non devi toccare il volume a ogni canzone. Non alza mai quelli piano e non cambia la qualità. È acceso; si spegne in Impostazioni → Ascolto
+- Cosa ascoltano gli amici: in Libreria tocca «Cosa ascoltano gli amici» e poi «Attiva». Manda il tuo link a chi vuoi: quando lo apre vi vedete a vicenda. In Home compare «I tuoi amici» con quello che stanno ascoltando; un tocco e lo ascolti anche tu. Lo vedono solo gli amici che hai scelto, i dati viaggiano cifrati e i podcast restano tuoi. Puoi togliere un amico, cambiare codice o spegnere tutto quando vuoi
+- Playlist da una frase: in Libreria tocca + e «Playlist da una frase», poi scrivi cosa vuoi ascoltare (per esempio «rock tranquillo per studiare» o «come i Coldplay ma più carica»). Deep capisce genere, umore, momento ed epoca, cerca i brani e aggiunge i tuoi che ci stanno bene. Puoi ascoltarla subito o salvarla
+- Android: questo aggiornamento installa anche la parte nativa dell'app, per il volume uniforme
+
 ## 0.18.9 — 2026-12-04
 
 - Copertine per le tue playlist: apri una playlist, tocca la matita e scegli una copertina creata da Deep (forma e colore, con il nome scritto sopra), quella di uno dei brani o il mosaico di quattro copertine

@@ -30,6 +30,7 @@ declare global {
           seek(seconds: number): void
           stop(): void
           setVolume?(v: number): void
+          setGain?(g: number): void
           setCrossfade?(sec: number): void
           setEq?(preset: string): void
           /** velocità e salto dei silenzi (podcast) */

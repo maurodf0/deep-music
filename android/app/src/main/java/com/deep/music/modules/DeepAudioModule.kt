@@ -22,6 +22,7 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     @LynxMethod fun seek(seconds: Double) = PlayerHub.seek(seconds)
     @LynxMethod fun stop() = PlayerHub.stop()
     @LynxMethod fun setVolume(v: Double) = PlayerHub.setVolume(v.toFloat())
+    @LynxMethod fun setGain(g: Double) = PlayerHub.setGain(g.toFloat())
     /** secondi di dissolvenza tra i brani (0 = disattivata) */
     @LynxMethod fun setCrossfade(sec: Double) { PlayerHub.crossfade = sec.toInt().coerceIn(0, 12) }
     /** flat | bass | vocal | treble | loud */

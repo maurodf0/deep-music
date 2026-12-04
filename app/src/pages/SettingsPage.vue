@@ -59,7 +59,7 @@ const rows = computed<Row[]>(() => {
     {
       path: '/settings/listening',
       title: 'Ascolto',
-      sub: `Dissolvenza ${prefs.state.crossfade ? prefs.state.crossfade + ' s' : 'no'} · ${EQ_LABEL[prefs.state.eq]} · ${offline.list.tracks.length} scaricati`,
+      sub: `Dissolvenza ${prefs.state.crossfade ? prefs.state.crossfade + ' s' : 'no'} · ${EQ_LABEL[prefs.state.eq]}${prefs.state.normalize ? ' · volume uniforme' : ''} · ${offline.list.tracks.length} scaricati`,
       icon: 'eq',
       shape: 'clover',
       tone: 'tertiary',

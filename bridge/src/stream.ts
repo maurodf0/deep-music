@@ -43,6 +43,11 @@ export interface ResolvedStream {
   ua: string
   /** formato scelto: a metà file si può cambiare client solo verso lo stesso file */
   itag: number
+  /**
+   * Quanto il brano è più forte del riferimento di YouTube (circa -14 LUFS), in
+   * dB: serve al volume uniforme. Assente se YouTube non lo indica.
+   */
+  loudnessDb?: number
 }
 
 const resolved = new Map<string, ResolvedStream>()
@@ -97,6 +102,7 @@ export async function resolveWith(
   if (!f) return null
   const url: string = f.url ?? (await f.decipher(yt.session.player))
   if (!url) return null
+  const loud = Number((info as any).player_config?.audio_config?.loudness_db ?? f.loudness_db)
   return {
     url,
     mime: String(f.mime_type).split(';')[0],
@@ -106,14 +112,29 @@ export async function resolveWith(
     client,
     ua: CLIENT_UA[client] ?? CLIENT_UA.IOS,
     itag: f.itag,
+    loudnessDb: Number.isFinite(loud) ? loud : undefined,
   }
 }
 
-export async function resolveStream(videoId: string, force = false, forceAac = false): Promise<ResolvedStream> {
+/** richieste in corso: lo stream e il volume uniforme chiedono lo stesso brano insieme */
+const inflight = new Map<string, Promise<ResolvedStream>>()
+
+export function resolveStream(videoId: string, force = false, forceAac = false): Promise<ResolvedStream> {
   const key = forceAac ? `${videoId}:aac` : videoId
   const hit = resolved.get(key)
-  if (!force && hit && hit.expires > Date.now()) return hit
+  if (!force && hit && hit.expires > Date.now()) return Promise.resolve(hit)
+  if (!force) {
+    const run = inflight.get(key)
+    if (run) return run
+  }
+  const run = doResolve(videoId, key, hit, forceAac).finally(() => {
+    if (inflight.get(key) === run) inflight.delete(key)
+  })
+  inflight.set(key, run)
+  return run
+}
 
+async function doResolve(videoId: string, key: string, hit: ResolvedStream | undefined, forceAac: boolean): Promise<ResolvedStream> {
   let lastError: unknown
   const skip = failedClients.get(videoId)
   // URL scaduto o rinnovato: il lettore ha già byte di quel file, quindi si
@@ -303,7 +324,7 @@ export async function downloadAudio(
   videoId: string,
   write: (chunk: Uint8Array) => Promise<void>,
   onProgress?: (done: number, total: number) => void,
-): Promise<{ bytes: number; mime: string }> {
+): Promise<{ bytes: number; mime: string; loudnessDb?: number }> {
   let s = await resolveStream(videoId)
   const total = await totalLength(s)
   if (total == null) throw new Error('lunghezza sconosciuta')
@@ -324,7 +345,7 @@ export async function downloadAudio(
     pos += buf.byteLength
     onProgress?.(pos, total)
   }
-  return { bytes: pos, mime: s.mime }
+  return { bytes: pos, mime: s.mime, loudnessDb: s.loudnessDb }
 }
 
 

@@ -52,6 +52,8 @@ export interface AudioEngine {
   setPlayback?(rate: number, skipSilence: boolean): boolean
   /** volume del player (0–1): serve alle dissolvenze della colonna sonora del riepilogo */
   setVolume?(v: number): void
+  /** volume uniforme: attenuazione del brano in corso (1 = nessuna), moltiplica il volume */
+  setGain?(g: number): void
 }
 
 export type EqPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'loud'
@@ -115,6 +117,9 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   }
   setVolume(v: number) {
     this.mod.setVolume?.(Math.max(0, Math.min(1, v)))
+  }
+  setGain(g: number) {
+    this.mod.setGain?.(g)
   }
   setPlayback(rate: number, skipSilence: boolean) {
     if (!this.mod.setPlayback) return false

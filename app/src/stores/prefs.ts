@@ -67,6 +67,14 @@ interface PrefsState {
   lyricsLang: string
   /** fonte dei testi preferita ('' = automatica: il primo testo sincronizzato) */
   lyricsSource: string
+  /** cosa ascoltano gli amici: attivato da chi lo vuole */
+  friendsOn: boolean
+  /** codice personale: chi lo ha vede cosa ascolti */
+  friendCode: string
+  /** amici aggiunti (id = loro codice) */
+  friends: { id: string; name: string; at: number }[]
+  /** amici tolti: non si riaggiungono da soli */
+  friendsRemoved: string[]
   /** nome mostrato agli altri in «Ascolta insieme» */
   togetherName: string
   /** qualità audio: standard (AAC 131k) · alta (Opus 146k) · massima */
@@ -75,6 +83,8 @@ interface PrefsState {
   crossfade: number
   /** equalizzatore */
   eq: EqPreset
+  /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
+  normalize: boolean
   /** player: colori animati sullo sfondo */
   animatedPlayer: boolean
   /** movimento ridotto: niente voli, particelle, pulsazioni e sfocature */
@@ -126,9 +136,14 @@ const DEFAULTS: PrefsState = {
   lyricsLang: 'it',
   lyricsSource: '',
   togetherName: '',
+  friendsOn: false,
+  friendCode: '',
+  friends: [],
+  friendsRemoved: [],
   audioQuality: 'high',
   crossfade: 0,
   eq: 'flat',
+  normalize: true,
   animatedPlayer: false,
   reduceMotion: false,
   controlsDrawer: false,
