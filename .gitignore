@@ -34,3 +34,7 @@ android/keystore.properties
 *.pem
 .env
 .env.*
+
+# impeccable: impostazioni locali di questo computer
+.claude/settings.local.json
+.impeccable/config.local.json
