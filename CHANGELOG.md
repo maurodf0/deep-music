@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.8 — 2026-12-04
+
+- Home: i generi in alto si leggono bene e mostrano prima quelli che hai scelto e quelli che ascolti di più, poi i classici (Pop, Rock, Hip-hop…); niente più voci strane come «Podcast» o «Energia pura» in testa
+- Player: in alto restano solo la freccia, il titolo, un pulsante «Ascolta con…» e ⋯. Dal nuovo pulsante scegli Chromecast, Ascolta insieme o i tuoi dispositivi; si colora quando trasmetti o ascolti con qualcuno
+
 ## 0.18.7 — 2026-12-03
 
 - Nuove uscite per te: in Home uno scaffale con album e singoli appena usciti degli artisti che ascolti di più; quando ne esce uno nuovo compare un avviso con «Apri»

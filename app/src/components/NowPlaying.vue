@@ -452,6 +452,21 @@ const chipOnText = computed(() => ({ color: surface.value.primaryText }))
 /* ------------------------------------------------ chromecast */
 const cast = useCastStore()
 const sync = useSyncStore()
+/** foglio «Ascolta con…»: Chromecast, Ascolta insieme e altri dispositivi */
+const connectOpen = ref(false)
+const connectOn = computed(() => cast.casting || together.active)
+const connectIcon = computed(() => (cast.casting ? 'castOn' : together.active ? 'together' : 'devices'))
+const togetherSub = computed(() =>
+  !together.active ? 'In tempo reale con un amico' : together.isHost ? `Siete in ${together.people.length}` : `Con ${together.host?.name ?? 'un amico'}`,
+)
+function connectTo(what: 'cast' | 'together' | 'devices') {
+  connectOpen.value = false
+  setTimeout(() => {
+    if (what === 'cast') cast.openPicker()
+    else if (what === 'together') ui.togetherOpen = true
+    else ui.devicesOpen = true
+  }, 250)
+}
 
 /* ------------------------------------------- testo sincronizzato */
 let userScrollUntil = 0
@@ -609,17 +624,12 @@ const blobs = computed(() => {
         <text v-if="sleepLabel" class="np-source-note">{{ sleepLabel }}</text>
         <text v-else-if="player.engineKind === 'simulated'" class="np-source-note">Anteprima senza audio</text>
       </view>
-      <view class="np-circle np-circle--sm np-top-btn np-top-gap np-tg-btn" :style="together.active && !minimal ? chipOn : topChip" @tap="ui.togetherOpen = true">
-        <Icon name="together" :size="20" :color="together.active ? (minimal ? activeColor : surface.primaryText) : topIcon" />
+      <!-- Ascolta insieme, altri dispositivi e Chromecast in un solo pulsante -->
+      <view class="np-circle np-circle--sm np-top-btn np-top-gap np-tg-btn" :style="connectOn && !minimal ? chipOn : topChip" @tap="connectOpen = true">
+        <Icon :name="connectIcon" :size="20" :color="connectOn ? (minimal ? activeColor : surface.primaryText) : topIcon" />
         <view v-if="together.active && together.people.length > 1" class="np-tg-count" :style="{ backgroundColor: surface.accent }">
           <text class="np-tg-count-t" :style="{ color: surface.primaryText }">{{ together.people.length }}</text>
         </view>
-      </view>
-      <view v-if="sync.configured" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="topChip" @tap="ui.devicesOpen = true">
-        <Icon name="devices" :size="20" :color="topIcon" />
-      </view>
-      <view v-if="cast.available" class="np-circle np-circle--sm np-top-btn np-top-gap" :style="cast.casting && !minimal ? chipOn : topChip" @tap="cast.openPicker()">
-        <Icon :name="cast.casting ? 'castOn' : 'cast'" :size="20" :color="cast.casting ? (minimal ? activeColor : surface.primaryText) : topIcon" />
       </view>
       <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="player.current && ui.openTrackSheet(player.current)">
         <Icon name="more" :size="20" :color="topIcon" />
@@ -939,6 +949,43 @@ const blobs = computed(() => {
 
         <view class="np-pop-off" :style="panel" @tap="audioPanel = false; ui.closeNowPlaying(); router.push('/settings/appearance')">
           <text class="np-pop-off-text">Colori e stile del player</text>
+        </view>
+    </BottomSheet>
+
+    <!-- Connetti: trasmetti, ascolta insieme, altri dispositivi -->
+    <BottomSheet :open="connectOpen" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="connectOpen = false">
+        <text class="np-pop-title">Ascolta con…</text>
+        <view class="np-pop-list">
+          <view v-if="cast.available" class="np-cn-row" @tap="connectTo('cast')">
+            <view class="np-cn-ic" :style="{ backgroundColor: cast.casting ? surface.accent : 'rgba(255,255,255,0.1)' }">
+              <Icon :name="cast.casting ? 'castOn' : 'cast'" :size="20" :color="cast.casting ? surface.primaryText : '#ffffff'" />
+            </view>
+            <view class="fill">
+              <text class="np-pop-lang">Trasmetti su TV o altoparlante</text>
+              <text class="np-cn-sub" :style="{ color: tone.text3 }" text-maxline="1">{{ cast.casting ? `Connesso a ${cast.device}` : 'Chromecast sulla stessa Wi‑Fi' }}</text>
+            </view>
+            <Icon name="chevronRight" :size="20" :color="tone.text3" />
+          </view>
+          <view class="np-cn-row" @tap="connectTo('together')">
+            <view class="np-cn-ic" :style="{ backgroundColor: together.active ? surface.accent : 'rgba(255,255,255,0.1)' }">
+              <Icon name="together" :size="20" :color="together.active ? surface.primaryText : '#ffffff'" />
+            </view>
+            <view class="fill">
+              <text class="np-pop-lang">Ascolta insieme</text>
+              <text class="np-cn-sub" :style="{ color: tone.text3 }" text-maxline="1">{{ togetherSub }}</text>
+            </view>
+            <Icon name="chevronRight" :size="20" :color="tone.text3" />
+          </view>
+          <view v-if="sync.configured" class="np-cn-row" @tap="connectTo('devices')">
+            <view class="np-cn-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }">
+              <Icon name="devices" :size="20" color="#ffffff" />
+            </view>
+            <view class="fill">
+              <text class="np-pop-lang">I tuoi dispositivi</text>
+              <text class="np-cn-sub" :style="{ color: tone.text3 }" text-maxline="1">Passa la musica a un altro dispositivo</text>
+            </view>
+            <Icon name="chevronRight" :size="20" :color="tone.text3" />
+          </view>
         </view>
     </BottomSheet>
 
@@ -1482,6 +1529,25 @@ const blobs = computed(() => {
   align-items: center;
   justify-content: space-between;
   height: 50px;
+}
+.np-cn-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 64px;
+}
+.np-cn-ic {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  margin-right: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.np-cn-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
 }
 .np-pop-lang {
   font-size: 17px;

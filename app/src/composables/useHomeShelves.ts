@@ -1,6 +1,6 @@
 import { computed, watch } from 'vue-lynx'
 
-import type { HomeFeed, Shelf, ShelfItem, Track } from '../../../shared/music'
+import type { ExploreFeed, HomeFeed, MoodChip, Shelf, ShelfItem, Track } from '../../../shared/music'
 import { api } from '../api/client'
 import { useLibraryStore } from '../stores/library'
 import { LOCAL_SHELVES, usePrefsStore } from '../stores/prefs'
@@ -16,6 +16,9 @@ const asItems = (tracks: Track[]): ShelfItem[] => tracks.map((track) => ({ type:
  * tua cronologia (recenti, più ascoltati, consigliati), ordinate e filtrate
  * secondo le preferenze dell'utente.
  */
+/** generi classici (inizio del nome, senza accenti e spazi) */
+const CLASSIC = ['pop', 'rock', 'hiphop', 'rap', 'dance', 'elettronica', 'indie', 'rb', 'soul', 'jazz', 'relax', 'chill', 'classica', 'metal', 'latin', 'reggae', 'country', 'blues', 'funk', 'party', 'allenamento', 'concentrazione', 'romantic', 'anni']
+
 export function useHomeShelves() {
   const prefs = usePrefsStore()
   const stats = useStatsStore()
@@ -92,10 +95,34 @@ export function useHomeShelves() {
 
   const visibleShelves = computed(() => allShelves.value.filter((s) => !prefs.state.homeHidden.includes(s.id)))
 
-  const moods = computed(() => {
-    const list = home.data.value?.moods ?? []
-    const pinned = prefs.state.pinnedMoods
-    return [...list].sort((a, b) => Number(pinned.includes(b.title)) - Number(pinned.includes(a.title)))
+  /**
+   * Generi in alto: prima quelli scelti dall'utente, poi quelli che ascolta di più,
+   * poi i classici. Niente podcast né chip strane della Home di YouTube.
+   */
+  const explore = useResource<ExploreFeed>(() => 'explore', () => api.explore(), { staleMs: 30 * 60_000 })
+  const moods = computed<MoodChip[]>(() => {
+    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+    const pool: MoodChip[] = []
+    for (const m of [...(explore.data.value?.moods ?? []), ...(home.data.value?.moods ?? [])]) {
+      if (m.title.trim() && !/podcast/i.test(m.title) && !pool.some((x) => norm(x.title) === norm(m.title))) pool.push(m)
+    }
+    const listened = stats.genreBreakdown('all').items.filter((g) => g.genre !== 'Altro').map((g) => norm(g.genre))
+    const pinned = prefs.state.pinnedMoods.map(norm)
+    const rank = (m: MoodChip) => {
+      const n = norm(m.title)
+      const p = pinned.indexOf(n)
+      if (p >= 0) return p
+      const l = listened.findIndex((g) => g.length > 2 && (n.includes(g) || g.includes(n)))
+      if (l >= 0) return 100 + l
+      const c = CLASSIC.findIndex((k) => n.startsWith(k))
+      return c >= 0 ? 200 + c : -1
+    }
+    return pool
+      .map((m) => ({ m, r: rank(m) }))
+      .filter((x) => x.r >= 0)
+      .sort((a, b) => a.r - b.r)
+      .slice(0, 14)
+      .map((x) => x.m)
   })
 
   return { home, seed, forYou, allShelves, visibleShelves, moods }

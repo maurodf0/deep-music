@@ -425,7 +425,12 @@ function openMood(m: MoodChip) {
 }
 .moods-wrap {
   position: relative;
+  height: 44px;
   margin-top: 16px;
+  margin-bottom: 4px;
+}
+.moods {
+  height: 44px;
 }
 .moods-edge {
   pointer-events: none;
@@ -439,17 +444,18 @@ function openMood(m: MoodChip) {
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 40px;
-  padding: 0 16px 0 9px;
+  height: 44px;
+  padding: 0 18px 0 10px;
   margin-right: 8px;
-  border-radius: 20px;
-  background-color: var(--surface-2);
-}
-.mood-chip--pinned {
-  background-color: var(--surface-3);
+  border-radius: 22px;
+  background-color: rgba(255, 255, 255, 0.1);
   border-width: 1px;
   border-style: solid;
-  border-color: var(--label-4);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.mood-chip--pinned {
+  background-color: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 .mood-shape {
   margin-right: 8px;
@@ -457,6 +463,7 @@ function openMood(m: MoodChip) {
 .mood-text {
   font-size: 15px;
   font-weight: 600;
+  color: #ffffff;
 }
 .hero2 {
   position: relative;
