@@ -452,6 +452,13 @@ const chipOnText = computed(() => ({ color: surface.value.primaryText }))
 /* ------------------------------------------------ chromecast */
 const cast = useCastStore()
 const sync = useSyncStore()
+/** podcast: salva il momento che sta suonando */
+function bookmark() {
+  const t = player.current
+  if (!t) return
+  const undo = library.addBookmark(t, player.position)
+  ui.showToast(`Segnalibro a ${formatTime(player.position)}: lo ritrovi in Libreria`, { icon: 'bookmarkFill', action: { label: 'Annulla', run: undo } })
+}
 /** foglio «Ascolta con…»: Chromecast, Ascolta insieme e altri dispositivi */
 const connectOpen = ref(false)
 const connectOn = computed(() => cast.casting || together.active)
@@ -766,7 +773,10 @@ const blobs = computed(() => {
           <text class="np-title" text-maxline="2" :style="{ fontSize: fitFont(player.current.title, 30, 22, 16), lineHeight: fitFont(player.current.title, 33, 25, 16) }">{{ player.current.title }}</text>
           <text class="np-artist" text-maxline="1" :style="{ color: tone.text2 }" @tap="openArtist">{{ artistNames(player.current.artists) }}</text>
         </view>
-        <view class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="player.startRadio(player.current)">
+        <view v-if="player.current.podcast" class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="bookmark">
+          <Icon name="bookmark" :size="20" />
+        </view>
+        <view v-else class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="player.startRadio(player.current)">
           <Icon name="radio" :size="20" />
         </view>
         <view id="np-like" class="np-circle np-circle--sm np-card-btn np-like-shape" :class="{ 'np-pop': heartPop === 'np-like', 'np-like-shape--on': liked }" :style="liked ? { backgroundColor: scheme.primaryContainer } : cardBtn" @tap="like('np-like')">

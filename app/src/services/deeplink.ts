@@ -17,6 +17,10 @@ export type LinkTarget =
   | { type: 'together'; id: string }
   /** invito a un mix in comune (id = codice) */
   | { type: 'blend'; id: string }
+  /** scorciatoia dell'icona Android: deepmusic://action/resume|mix|search|liked */
+  | { type: 'action'; id: string }
+  /** dedica: un brano con un messaggio (id = brano) */
+  | { type: 'dedica'; id: string; msg: string; from: string; title: string; artist: string }
   /** QR di accesso mostrato da un altro dispositivo (id = codice, pk = sua chiave pubblica) */
   | { type: 'login'; id: string; pk: string; name: string }
 
@@ -29,6 +33,10 @@ export function parseLink(raw: string): LinkTarget | null {
   if (invite) return { type: 'together', id: invite[1] }
   const blend = url.match(/^deepmusic:\/\/blend\/([\w-]+)/i)
   if (blend) return { type: 'blend', id: blend[1] }
+  const action = url.match(/^deepmusic:\/\/action\/(resume|mix|search|liked)\b/i)
+  if (action) return { type: 'action', id: action[1].toLowerCase() }
+  const ded = url.match(/^deepmusic:\/\/dedica\/([\w-]+)\??(.*)$/i)
+  if (ded) return dedica(ded[1], ded[2] ?? '')
 
   // pagina dei link di Deep: …/deep-music/?track=ID, ?together=CODICE…
   if (url.startsWith(LINK_BASE) || url.startsWith(LINK_BASE.replace(/\/$/, '?'))) {
@@ -38,6 +46,8 @@ export function parseLink(raw: string): LinkTarget | null {
     if (code) return { type: 'together', id: code }
     const blendCode = p('blend')
     if (blendCode) return { type: 'blend', id: blendCode }
+    const dedicaId = p('dedica')
+    if (dedicaId) return dedica(dedicaId, query)
     const login = p('login')
     const pk = p('pk')
     if (login && pk) return { type: 'login', id: login, pk, name: decodeParam(query, 'n') }
@@ -98,11 +108,15 @@ export function parseLink(raw: string): LinkTarget | null {
   return null
 }
 
+function dedica(id: string, query: string): LinkTarget {
+  return { type: 'dedica', id, msg: decodeParam(query, 'm', 200), from: decodeParam(query, 'f'), title: decodeParam(query, 'n', 80), artist: decodeParam(query, 's', 80) }
+}
+
 /** valore di un parametro del link, decodificato (nomi con spazi e accenti) */
-function decodeParam(query: string, k: string): string {
+function decodeParam(query: string, k: string, max = 40): string {
   const raw = query.match(new RegExp(`(?:^|&)${k}=([^&#]*)`))?.[1] ?? ''
   try {
-    return decodeURIComponent(raw.replace(/\+/g, ' ')).slice(0, 40)
+    return decodeURIComponent(raw.replace(/\+/g, ' ')).slice(0, max)
   } catch {
     return ''
   }

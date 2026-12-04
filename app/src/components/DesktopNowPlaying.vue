@@ -10,7 +10,7 @@ import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore, type PlayerTab } from '../stores/ui'
 import { mix, rgba } from '../utils/color'
-import { artistNames } from '../utils/format'
+import { artistNames, formatTime } from '../utils/format'
 import { measure, nextFrame } from '../utils/measure'
 import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
@@ -87,6 +87,13 @@ function lineStyle(i: number) {
 }
 const langLabel = computed(() => LYRICS_LANGS.find((l) => l.code === prefs.state.lyricsLang)?.label ?? '')
 
+function bookmark() {
+  const t = player.current
+  if (!t) return
+  const undo = library.addBookmark(t, player.position)
+  ui.showToast(`Segnalibro a ${formatTime(player.position)}: lo ritrovi in Libreria`, { icon: 'bookmarkFill', action: { label: 'Annulla', run: undo } })
+}
+
 function like() {
   if (!player.current) return
   const liked0 = player.current
@@ -140,7 +147,8 @@ onBeforeUnmount(() => {
           <view class="dnp-btn" @tap="like">
             <Icon :name="liked ? 'heartFill' : 'heart'" :size="20" :color="liked ? accent : ink.primary" />
           </view>
-          <view class="dnp-btn" @tap="player.startRadio(player.current)"><Icon name="radio" :size="20" /></view>
+          <view v-if="player.current.podcast" class="dnp-btn" @tap="bookmark"><Icon name="bookmark" :size="20" /></view>
+          <view v-else class="dnp-btn" @tap="player.startRadio(player.current)"><Icon name="radio" :size="20" /></view>
           <view class="dnp-btn" @tap="openAlbum"><Icon name="disc" :size="20" /></view>
           <view class="dnp-btn" @tap="player.current && ui.openTrackSheet(player.current)"><Icon name="more" :size="20" /></view>
         </view>

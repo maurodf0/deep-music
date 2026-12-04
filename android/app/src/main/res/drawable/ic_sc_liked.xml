@@ -1,0 +1,9 @@
+<!-- icona di una scorciatoia (pressione lunga sull'icona di Deep) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="oval"><solid android:color="#FF8FE3F0" /><size android:width="48dp" android:height="48dp" /></shape></item>
+    <item android:left="12dp" android:top="12dp" android:right="12dp" android:bottom="12dp">
+        <vector android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FF0B0B10" android:pathData="M12,20s-7.5,-4.6 -7.5,-10.2A4.3,4.3 0,0 1,12 7.2a4.3,4.3 0,0 1,7.5 2.6C19.5,15.4 12,20 12,20z" />
+        </vector>
+    </item>
+</layer-list>

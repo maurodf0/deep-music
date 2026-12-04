@@ -1,3 +1,4 @@
+import type { ShapeName } from '../utils/shapes'
 import { defineStore } from 'pinia'
 import { reactive, ref, watch } from 'vue-lynx'
 
@@ -13,7 +14,17 @@ export interface LocalPlaylist {
   tracks: Track[]
   createdAt: number
   updatedAt: number
+  /** copertina scelta: assente = automatica (copertine dei brani) */
+  cover?: PlaylistCoverStyle
+  /** cartella in Libreria */
+  folder?: string
 }
+
+/** Copertina di una playlist: creata da Deep, di un brano o mosaico di quattro. */
+export type PlaylistCoverStyle =
+  | { kind: 'design'; shape: ShapeName; color: string }
+  | { kind: 'track'; src: string }
+  | { kind: 'mosaic' }
 
 /** brani e artisti che non si vogliono sentire in radio, mix e casuale */
 export interface HiddenItem {
@@ -37,7 +48,25 @@ export interface PodcastSub {
   addedAt: number
 }
 
+/** cartella di playlist in Libreria */
+export interface PlaylistFolder {
+  id: string
+  name: string
+  createdAt: number
+}
+
+/** momento salvato di un episodio */
+export interface EpisodeBookmark {
+  id: string
+  track: Track
+  /** secondi */
+  pos: number
+  at: number
+}
+
 interface LibraryState {
+  folders: PlaylistFolder[]
+  bookmarks: EpisodeBookmark[]
   liked: Track[]
   saved: CollectionCard[]
   playlists: LocalPlaylist[]
@@ -48,12 +77,12 @@ interface LibraryState {
   newEpisodes: Track[]
 }
 
-const PLAYLIST_COLORS = ['#7f5af0', '#fa2d48', '#2cb67d', '#ff8906', '#3da9fc', '#e85d9f', '#00b4d8', '#f4a261']
+export const PLAYLIST_COLORS = ['#7f5af0', '#fa2d48', '#2cb67d', '#ff8906', '#3da9fc', '#e85d9f', '#00b4d8', '#f4a261']
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 export const useLibraryStore = defineStore('library', () => {
-  const state = reactive<LibraryState>({ liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
+  const state = reactive<LibraryState>({ folders: [], bookmarks: [], liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
   const loaded = ref(false)
 
   async function load() {
@@ -62,6 +91,8 @@ export const useLibraryStore = defineStore('library', () => {
       state.liked = saved.liked ?? []
       state.saved = saved.saved ?? []
       state.playlists = saved.playlists ?? []
+      state.folders = saved.folders ?? []
+      state.bookmarks = saved.bookmarks ?? []
       state.hiddenTracks = saved.hiddenTracks ?? []
       state.hiddenArtists = saved.hiddenArtists ?? []
       state.podcasts = saved.podcasts ?? []
@@ -170,6 +201,64 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
+  /* -------------------------------------------------- segnalibri podcast */
+  function addBookmark(track: Track, pos: number): () => void {
+    const b: EpisodeBookmark = { id: `bm-${uid()}`, track, pos: Math.max(0, Math.floor(pos)), at: Date.now() }
+    state.bookmarks = [b, ...state.bookmarks].slice(0, 200)
+    return () => removeBookmark(b.id)
+  }
+  function removeBookmark(id: string): () => void {
+    const at = state.bookmarks.findIndex((b) => b.id === id)
+    const b = state.bookmarks[at]
+    state.bookmarks = state.bookmarks.filter((x) => x.id !== id)
+    return () => {
+      if (!b || state.bookmarks.some((x) => x.id === id)) return
+      const next = [...state.bookmarks]
+      next.splice(Math.min(at, next.length), 0, b)
+      state.bookmarks = next
+    }
+  }
+
+  /* ------------------------------------------------------------ cartelle */
+  function createFolder(name: string): PlaylistFolder {
+    const f: PlaylistFolder = { id: `folder-${uid()}`, name: name.trim() || `Cartella ${state.folders.length + 1}`, createdAt: Date.now() }
+    state.folders = [...state.folders, f]
+    return f
+  }
+  function renameFolder(id: string, name: string) {
+    if (!name.trim()) return
+    state.folders = state.folders.map((f) => (f.id === id ? { ...f, name: name.trim() } : f))
+  }
+  /** Le playlist dentro tornano fuori. @returns «Annulla» */
+  function deleteFolder(id: string): () => void {
+    const at = state.folders.findIndex((f) => f.id === id)
+    const folder = state.folders[at]
+    const inside = state.playlists.filter((p) => p.folder === id).map((p) => p.id)
+    state.folders = state.folders.filter((f) => f.id !== id)
+    for (const p of state.playlists) if (p.folder === id) p.folder = undefined
+    return () => {
+      if (!folder || state.folders.some((f) => f.id === id)) return
+      const next = [...state.folders]
+      next.splice(Math.min(at, next.length), 0, folder)
+      state.folders = next
+      for (const p of state.playlists) if (inside.includes(p.id)) p.folder = id
+    }
+  }
+  function movePlaylist(id: string, folder: string | undefined) {
+    const pl = getPlaylist(id)
+    if (!pl || pl.folder === folder) return
+    pl.folder = folder
+    pl.updatedAt = Date.now()
+  }
+  const inFolder = (folder: string | undefined) => state.playlists.filter((p) => (folder ? p.folder === folder : !p.folder || !state.folders.some((f) => f.id === p.folder)))
+
+  function setPlaylistCover(id: string, cover: PlaylistCoverStyle | undefined) {
+    const pl = getPlaylist(id)
+    if (!pl) return
+    pl.cover = cover
+    pl.updatedAt = Date.now()
+  }
+
   /** @returns la funzione che la rimette dov'era (per «Annulla») */
   function deletePlaylist(id: string): () => void {
     const at = state.playlists.findIndex((p) => p.id === id)
@@ -223,6 +312,14 @@ export const useLibraryStore = defineStore('library', () => {
     createPlaylist,
     getPlaylist,
     renamePlaylist,
+    setPlaylistCover,
+    addBookmark,
+    removeBookmark,
+    createFolder,
+    renameFolder,
+    deleteFolder,
+    movePlaylist,
+    inFolder,
     deletePlaylist,
     addToPlaylist,
     removeFromPlaylist,

@@ -158,6 +158,18 @@ export const usePlayerStore = defineStore('player', () => {
     if (ids.length > 200) for (const id of ids.slice(0, ids.length - 200)) delete episodePos[id]
     saveState('episodes', episodePos, 1500)
   }
+  /** punto di partenza scelto (segnalibro) per il prossimo brano caricato */
+  let pendingStart: { id: string; pos: number } | null = null
+  /** Riproduce un episodio da un punto preciso (segnalibri). */
+  function playFrom(t: Track, seconds: number) {
+    if (current.value?.id === t.id) {
+      seek(seconds)
+      play()
+      return
+    }
+    pendingStart = { id: t.id, pos: seconds }
+    playQueue([t], 0, { context: playContext('single', t.title, t.id), shuffle: false })
+  }
   /** punto da cui riprendere un episodio (0 se nuovo o finito) */
   const episodeResume = (t: Track) => (t.podcast ? (episodePos[t.id] ?? 0) : 0)
 
@@ -317,8 +329,9 @@ export const usePlayerStore = defineStore('player', () => {
       },
       autoplay,
     )
-    // episodio già iniziato: riparte da dove ti eri fermato
-    const resumeAt = episodeResume(t)
+    // episodio già iniziato (o segnalibro): riparte da dove ti eri fermato
+    const resumeAt = pendingStart?.id === t.id ? pendingStart.pos : episodeResume(t)
+    pendingStart = null
     if (resumeAt > 0) {
       position.value = resumeAt
       engine.seek(resumeAt)
@@ -754,6 +767,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   return {
+    playFrom,
     speed,
     setSpeed,
     soundtrack,

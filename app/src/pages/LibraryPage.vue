@@ -6,17 +6,21 @@ import { useRouter } from 'vue-router'
 
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
+import PlaylistCover from '../components/PlaylistCover.vue'
 import LargeHeader from '../components/LargeHeader.vue'
 import StateView from '../components/StateView.vue'
 import { useNav } from '../composables/useNav'
 import { useAccountStore } from '../stores/account'
-import { useLibraryStore } from '../stores/library'
+import { useLibraryStore, type PlaylistFolder } from '../stores/library'
+import BottomSheet from '../components/BottomSheet.vue'
+import FolderSheet from '../components/FolderSheet.vue'
+import { safeAreaBottom } from '../config'
 import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { playContext, usePlayerStore } from '../stores/player'
-import { artistNames } from '../utils/format'
+import { artistNames, formatTime } from '../utils/format'
 import { tileGradient } from '../utils/color'
 
 defineOptions({ name: 'LibraryPage' })
@@ -29,6 +33,7 @@ const library = useLibraryStore()
 const prefs = usePrefsStore()
 const ui = useUiStore()
 const filter = ref<Filter>('all')
+const bottom = safeAreaBottom()
 
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'all', label: 'Tutto' },
@@ -57,6 +62,29 @@ const isEmpty = computed(
   () => !library.state.liked.length && !library.state.playlists.length && !saved.value.length,
 )
 
+/* nuova playlist o cartella */
+const newOpen = ref(false)
+const folderOpen = ref(false)
+const folderEdit = ref<PlaylistFolder | null>(null)
+const openFolders = ref<string[]>([])
+function toggleFolder(id: string) {
+  openFolders.value = openFolders.value.includes(id) ? openFolders.value.filter((x) => x !== id) : [...openFolders.value, id]
+}
+function editFolder(f: PlaylistFolder) {
+  folderEdit.value = f
+  folderOpen.value = true
+}
+function pickNew(what: 'playlist' | 'folder') {
+  newOpen.value = false
+  setTimeout(() => {
+    if (what === 'playlist') newPlaylist()
+    else {
+      folderEdit.value = null
+      folderOpen.value = true
+    }
+  }, 250)
+}
+
 function newPlaylist() {
   const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`)
   ui.showToast(`Creata «${pl.name}»`)
@@ -70,14 +98,20 @@ function playEpisode(i: number) {
   player.playQueue(newEpisodes.value, i, { context: playContext('library', 'Nuovi episodi'), shuffle: false })
 }
 
+function removeBookmark(id: string) {
+  const undo = library.removeBookmark(id)
+  ui.showToast('Segnalibro tolto', { icon: 'trash', action: { label: 'Annulla', run: undo } })
+}
+
 const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as const
 </script>
 
 <template>
+  <view class="fill">
   <scroll-view class="page-scroll" scroll-orientation="vertical">
     <view>
       <LargeHeader title="Libreria">
-        <IconButton icon="plus" variant="tonal" @tap="newPlaylist" />
+        <IconButton icon="plus" variant="tonal" @tap="newOpen = true" />
       </LargeHeader>
 
       <!-- porta la tua musica da Spotify (o da un elenco) -->
@@ -138,6 +172,27 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           </scroll-view>
         </template>
 
+        <!-- segnalibri dei podcast -->
+        <template v-if="filter === 'all' && library.state.bookmarks.length">
+          <view class="row lib-ep-head">
+            <text class="fill lib-ep-title">Segnalibri</text>
+            <text class="t-sub">{{ library.state.bookmarks.length }}</text>
+          </view>
+          <scroll-view class="h-scroll lib-smart" scroll-orientation="horizontal">
+            <view class="h-scroll-inner">
+              <view v-for="b in library.state.bookmarks.slice(0, 20)" :key="b.id" class="lib-smart-card" @tap="player.playFrom(b.track, b.pos)">
+                <view class="lib-bm-art">
+                  <Artwork :src="b.track.artwork" :size="136" :seed="b.track.id" :radius="16" />
+                  <view class="lib-bm-time"><Icon name="bookmarkFill" :size="12" color="#ffffff" /><text class="lib-bm-time-t">{{ formatTime(b.pos) }}</text></view>
+                  <view class="lib-bm-x" @tap.stop="removeBookmark(b.id)"><Icon name="close" :size="14" color="#ffffff" /></view>
+                </view>
+                <text class="lib-ep-t" text-maxline="2">{{ b.track.title }}</text>
+                <text class="lib-smart-sub" text-maxline="1">{{ artistNames(b.track.artists, '') }}</text>
+              </view>
+            </view>
+          </scroll-view>
+        </template>
+
         <!-- scaricati -->
         <view v-if="filter === 'all' && (offline.list.tracks.length || offline.list.pending.length)" class="lib-row" @tap="router.push('/offline')">
           <view class="lib-cover" :style="tileGradient(status.success)">
@@ -174,13 +229,36 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
 
-        <!-- playlist locali -->
+        <!-- cartelle e playlist locali -->
         <template v-if="showLocal">
-          <view v-for="pl in library.state.playlists" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
-            <view class="lib-cover" :style="tileGradient(pl.color)">
-              <Artwork v-if="pl.tracks[0]?.artwork" :src="pl.tracks[0].artwork" :size="64" :radius="10" />
-              <Icon v-else name="note" :size="24" :color="ink.primary" />
+          <template v-for="f in library.state.folders" :key="f.id">
+            <view class="lib-row" @tap="toggleFolder(f.id)">
+              <view class="lib-cover lib-folder" :style="{ backgroundColor: openFolders.includes(f.id) ? prefs.accent.colors[0] : 'rgba(255,255,255,0.08)' }">
+                <Icon name="folder" :size="28" :color="openFolders.includes(f.id) ? prefs.onAccent : '#ffffff'" />
+              </view>
+              <view class="lib-text">
+                <text class="lib-title" text-maxline="1">{{ f.name }}</text>
+                <text class="t-sub">Cartella · {{ library.inFolder(f.id).length }} playlist</text>
+              </view>
+              <view class="lib-more" @tap.stop="editFolder(f)">
+                <Icon name="more" :size="20" :color="ink.tertiary" />
+              </view>
+              <Icon :name="openFolders.includes(f.id) ? 'chevronUp' : 'chevronDown'" :size="16" :color="ink.tertiary" />
             </view>
+            <template v-if="openFolders.includes(f.id)">
+              <view v-for="pl in library.inFolder(f.id)" :key="pl.id" class="lib-row lib-row--in" @tap="router.push(`/local/${pl.id}`)">
+                <PlaylistCover :pl="pl" :size="52" :radius="8" />
+                <view class="lib-text">
+                  <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
+                  <text class="t-sub">{{ pl.tracks.length }} brani</text>
+                </view>
+                <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+              </view>
+              <text v-if="!library.inFolder(f.id).length" class="lib-folder-empty">Vuota: apri una playlist, tocca «Modifica» e scegli questa cartella</text>
+            </template>
+          </template>
+          <view v-for="pl in library.inFolder(undefined)" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
+            <PlaylistCover :pl="pl" :size="64" :radius="10" />
             <view class="lib-text">
               <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
               <text class="t-sub">Playlist · {{ pl.tracks.length }} brani · tua</text>
@@ -213,6 +291,25 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
       <view class="bottom-spacer" />
     </view>
   </scroll-view>
+  <BottomSheet :open="newOpen" :z="86" panel-class="dk-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="newOpen = false">
+    <text class="dk-title lib-new-title">Crea</text>
+    <view class="row lib-new" @tap="pickNew('playlist')">
+      <view class="lib-new-ic" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="note" :size="22" :color="prefs.onAccent" /></view>
+      <view class="fill">
+        <text class="lib-new-t">Nuova playlist</text>
+        <text class="lib-new-s">Aggiungi brani dal menu ⋯ di ogni brano</text>
+      </view>
+    </view>
+    <view class="row lib-new" @tap="pickNew('folder')">
+      <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="folder" :size="22" color="#ffffff" /></view>
+      <view class="fill">
+        <text class="lib-new-t">Nuova cartella</text>
+        <text class="lib-new-s">Per raggruppare le tue playlist</text>
+      </view>
+    </view>
+  </BottomSheet>
+  <FolderSheet :open="folderOpen" :folder="folderEdit" @close="folderOpen = false" />
+  </view>
 </template>
 
 <style>
@@ -257,6 +354,80 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   flex-direction: row;
   align-items: center;
   padding: 8px 20px;
+}
+.lib-bm-art {
+  position: relative;
+}
+.lib-bm-time {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 12px;
+  flex-direction: row;
+  align-items: center;
+  background-color: rgba(0, 0, 0, 0.7);
+}
+.lib-bm-time-t {
+  margin-left: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.lib-bm-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.6);
+}
+.lib-row--in {
+  padding-left: 40px;
+}
+.lib-folder-empty {
+  margin: 0 20px 8px 40px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-3);
+}
+.lib-more {
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  align-items: center;
+  justify-content: center;
+}
+.lib-new-title {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
+.lib-new {
+  align-items: center;
+  height: 68px;
+}
+.lib-new-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  margin-right: 14px;
+  align-items: center;
+  justify-content: center;
+}
+.lib-new-t {
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.lib-new-s {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--label-2);
 }
 .lib-cover {
   width: 64px;

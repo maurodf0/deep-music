@@ -47,9 +47,9 @@ export interface RecapStory {
 export const LINK_BASE = 'https://maurodf0.github.io/deep-music/'
 
 /** Link condivisibile che apre Deep. `extra`: parametri aggiuntivi (es. invito). */
-export function deepLink(kind: string, id: string, extra: Record<string, string | undefined> = {}): string {
+export function deepLink(kind: string, id: string, extra: Record<string, string | undefined> = {}, max = 80): string {
   const q = [`${kind}=${encodeURIComponent(id)}`]
-  for (const [k, v] of Object.entries(extra)) if (v) q.push(`${k}=${encodeURIComponent(v.slice(0, 80))}`)
+  for (const [k, v] of Object.entries(extra)) if (v) q.push(`${k}=${encodeURIComponent(v.slice(0, max))}`)
   return `${LINK_BASE}?${q.join('&')}`
 }
 

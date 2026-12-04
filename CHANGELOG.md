@@ -4,6 +4,14 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.18.9 — 2026-12-04
+
+- Copertine per le tue playlist: apri una playlist, tocca la matita e scegli una copertina creata da Deep (forma e colore, con il nome scritto sopra), quella di uno dei brani o il mosaico di quattro copertine
+- Cartelle in Libreria: con il + scegli «Nuova cartella» (per esempio Palestra, Lavoro, Viaggi). Per metterci una playlist aprila, tocca la matita e scegli la cartella. Tocca una cartella per aprirla o chiuderla; con ⋯ la rinomini o la elimini (le playlist dentro restano)
+- Dedica un brano: dal menu ⋯ di un brano tocca «Dedica a qualcuno…», scrivi un messaggio e mandalo. Chi apre il link vede la dedica e il brano parte da solo
+- Scorciatoie su Android: tieni premuta l'icona di Deep per «Riprendi», «Mix per te», «Cerca» e «Mi piace»
+- Segnalibri nei podcast: mentre ascolti un episodio tocca il segnalibro accanto al titolo per salvare quel momento. Li ritrovi in Libreria e nella pagina del programma: un tocco e riparti da lì
+
 ## 0.18.8 — 2026-12-04
 
 - Home: i generi in alto si leggono bene e mostrano prima quelli che hai scelto e quelli che ascolti di più, poi i classici (Pop, Rock, Hip-hop…); niente più voci strane come «Podcast» o «Energia pura» in testa

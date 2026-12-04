@@ -14,6 +14,7 @@ import Icon from '../components/Icon.vue'
 import Skeleton from '../components/Skeleton.vue'
 import StateView from '../components/StateView.vue'
 import TrackRow from '../components/TrackRow.vue'
+import PlaylistEditSheet from '../components/PlaylistEditSheet.vue'
 import { useNav } from '../composables/useNav'
 import { useResource } from '../composables/useResource'
 import { useSurface } from '../composables/useSurface'
@@ -27,7 +28,7 @@ import { useUiStore } from '../stores/ui'
 import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
-import { artistNames, formatDuration, fitFont } from '../utils/format'
+import { artistNames, formatDuration, formatTime, fitFont } from '../utils/format'
 
 defineOptions({ name: 'CollectionPage' })
 
@@ -112,13 +113,16 @@ const view = computed(() => {
     const pl = localPlaylist.value
     if (!pl) return null
     const secs = pl.tracks.reduce((s, t) => s + (t.duration ?? 0), 0)
-    const imgs = localArtworks.value
+    const auto = localArtworks.value
+    const c = pl.cover
+    const imgs = c?.kind === 'design' ? [] : c?.kind === 'track' ? [c.src] : c?.kind === 'mosaic' && auto.length >= 4 ? auto : auto.length >= 4 && !c ? auto : auto.slice(0, 1)
     return {
       title: pl.name,
       kicker: 'Playlist · Tua',
       footer: `${pl.tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
-      images: imgs.length >= 4 ? imgs : imgs.slice(0, 1),
-      fallbackColor: pl.color,
+      images: imgs,
+      fallbackColor: c?.kind === 'design' ? c.color : pl.color,
+      shape: c?.kind === 'design' ? c.shape : undefined,
       tracks: pl.tracks,
       palette: localPalette.data.value ?? { ...seedPalette(pl.id), edge: mix(pl.color, '#000000', 0.4) },
       artists: [],
@@ -218,6 +222,17 @@ function toggleFollow() {
   }
 }
 
+/** segnalibri degli episodi di questo programma */
+const showBookmarks = computed(() => {
+  if (!isShow.value) return []
+  const ids = new Set((view.value?.tracks ?? []).map((t) => t.id))
+  return library.state.bookmarks.filter((b) => ids.has(b.track.id))
+})
+function removeBookmark(id: string) {
+  const undo = library.removeBookmark(id)
+  ui.showToast('Segnalibro tolto', { icon: 'trash', action: { label: 'Annulla', run: undo } })
+}
+
 function toggleSave() {
   if (isShow.value) return toggleFollow()
   if (!savedCard.value) return
@@ -229,9 +244,9 @@ function toggleSave() {
 /* ------------------------------------------------ playlist locale: modifica */
 const editing = ref(false)
 const draftName = ref('')
+const editOpen = ref(false)
 function startEdit() {
-  draftName.value = localPlaylist.value?.name ?? ''
-  editing.value = true
+  editOpen.value = true
 }
 function onDraftInput(e: { detail?: { value?: string } }) {
   draftName.value = e.detail?.value ?? ''
@@ -289,6 +304,7 @@ function openShare() {
             :images="view.images"
             :surface="surface"
             :fallback-color="view.fallbackColor"
+            :shape="'shape' in view ? view.shape : undefined"
             :fallback-icon="kind === 'liked' ? 'heartFill' : kind === 'offline' ? 'download' : kind === 'smart' ? 'sparkle' : 'note'"
           >
             <view class="cp-hero-text">
@@ -357,6 +373,19 @@ function openShare() {
             <text v-if="!descOpen" class="cp-desc-more" :style="{ color: surface.text1 }">ALTRO</text>
           </view>
 
+          <!-- segnalibri del programma -->
+          <view v-if="showBookmarks.length" class="cp-bm">
+            <text class="cp-bm-h" :style="{ color: surface.text2 }">I TUOI SEGNALIBRI</text>
+            <view v-for="b in showBookmarks" :key="b.id" class="row cp-bm-row" @tap="player.playFrom(b.track, b.pos)">
+              <view class="cp-bm-time" :style="{ backgroundColor: surface.chipBg }">
+                <Icon name="bookmarkFill" :size="14" :color="surface.chipText" />
+                <text class="cp-bm-time-t" :style="{ color: surface.chipText }">{{ formatTime(b.pos) }}</text>
+              </view>
+              <text class="fill cp-bm-t" text-maxline="1" :style="{ color: surface.text1 }">{{ b.track.title }}</text>
+              <view class="cp-bm-x" @tap.stop="removeBookmark(b.id)"><Icon name="close" :size="16" :color="surface.text2" /></view>
+            </view>
+          </view>
+
           <!-- brani -->
           <view class="cp-tracks" :style="{ borderTopColor: surface.hairline }">
             <StateView
@@ -385,6 +414,7 @@ function openShare() {
         <view class="bottom-spacer" />
       </view>
     </scroll-view>
+    <PlaylistEditSheet v-if="kind === 'local'" :open="editOpen" :pl="localPlaylist" @close="editOpen = false" />
   </view>
 </template>
 
@@ -494,5 +524,41 @@ function openShare() {
   margin-left: 8px;
   font-size: 14px;
   font-weight: 500;
+}
+.cp-bm {
+  margin: 4px 20px 10px 20px;
+}
+.cp-bm-h {
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+.cp-bm-row {
+  align-items: center;
+  height: 48px;
+}
+.cp-bm-time {
+  flex-direction: row;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  margin-right: 12px;
+  border-radius: 15px;
+}
+.cp-bm-time-t {
+  margin-left: 5px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.cp-bm-t {
+  font-size: 15px;
+  font-weight: 500;
+}
+.cp-bm-x {
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
 }
 </style>

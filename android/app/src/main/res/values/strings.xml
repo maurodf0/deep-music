@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Deep Music</string>
+    <string name="sc_resume_short">Riprendi</string>
+    <string name="sc_resume_long">Riprendi l\'ascolto</string>
+    <string name="sc_mix_short">Mix per te</string>
+    <string name="sc_mix_long">Mix per te</string>
+    <string name="sc_search_short">Cerca</string>
+    <string name="sc_search_long">Cerca musica</string>
+    <string name="sc_liked_short">Mi piace</string>
+    <string name="sc_liked_long">Brani che ti piacciono</string>
 </resources>

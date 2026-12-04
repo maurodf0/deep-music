@@ -4,9 +4,11 @@ import { computed, ref, watch } from 'vue-lynx'
 
 import { screenHeight, screenWidth } from '../config'
 import { usePrefsStore } from '../stores/prefs'
-import { tileGradient } from '../utils/color'
+import { mix, tileGradient } from '../utils/color'
+import { type ShapeName } from '../utils/shapes'
 import { imageFade, topScrim, type Surface } from '../utils/surface'
 import Icon from './Icon.vue'
+import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
 
 /**
@@ -25,6 +27,8 @@ const props = withDefaults(
     ratio?: number
     fallbackColor?: string
     fallbackIcon?: IconName
+    /** copertina «creata da Deep»: forma grande sul colore */
+    shape?: ShapeName
     /** % dell'altezza da cui parte la sfumatura (default: secondo l'intensità scelta) */
     fadeStart?: number
   }>(),
@@ -77,7 +81,10 @@ const tile = computed(() => Math.round(W / 2))
       @error="onError(0)"
     />
     <view v-else class="hart-img hart-empty" :style="{ width: `${W}px`, height: `${H}px`, ...tileGradient(fallbackColor, 155) }">
-      <Icon :name="fallbackIcon" :size="Math.round(W * 0.28)" :color="ink.primary" />
+      <view v-if="shape" class="hart-shape" :style="{ right: `${-Math.round(W * 0.16)}px`, top: `${-Math.round(W * 0.06)}px` }">
+        <M3Shape :name="shape" :size="Math.round(W * 0.95)" :color="mix(fallbackColor, '#ffffff', 0.32)" />
+      </view>
+      <Icon v-else :name="fallbackIcon" :size="Math.round(W * 0.28)" :color="ink.primary" />
     </view>
 
     <view class="hart-scrim" :style="topScrim()" />
@@ -109,6 +116,9 @@ const tile = computed(() => Math.round(W / 2))
   flex-wrap: wrap;
 }
 .hart-tile {
+  position: absolute;
+}
+.hart-shape {
   position: absolute;
 }
 .hart-empty {

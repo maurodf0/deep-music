@@ -175,6 +175,8 @@ export const useUiStore = defineStore('ui', () => {
   /** foglio «Mix con un amico» (con il codice ricevuto da un link) */
   const blendOpen = ref(false)
   const blendCode = ref('')
+  /** dedica: da scrivere per un brano, oppure ricevuta da un link */
+  const dedica = shallowRef<{ mode: 'send'; track: Track } | { mode: 'open'; id: string; msg: string; from: string; title: string; artist: string } | null>(null)
   /** QR di accesso inquadrato: un altro dispositivo chiede l'accesso di questo */
   const giveLogin = ref<{ code: string; pk: string; name: string } | null>(null)
 
@@ -237,6 +239,7 @@ export const useUiStore = defineStore('ui', () => {
     togetherCode,
     blendOpen,
     blendCode,
+    dedica,
     giveLogin,
   }
 })

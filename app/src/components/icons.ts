@@ -36,6 +36,11 @@ export const ICONS = {
   ),
   home: F('M3.5 10.6 12 3.8l8.5 6.8V19a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6h-5.6v6H5A1.5 1.5 0 0 1 3.5 19z'),
   search: `<circle cx="10.5" cy="10.5" r="6.3" fill="none" stroke="C" stroke-width="2.3"/>` + S('M15.4 15.4 20.3 20.3', 2.5),
+  /** cartella (Libreria) */
+  folder: F('M3 6.6A2.1 2.1 0 0 1 5.1 4.5h4.3c.6 0 1.1.25 1.5.7l1.3 1.5h6.7A2.1 2.1 0 0 1 21 8.8v9.1a2.1 2.1 0 0 1-2.1 2.1H5.1A2.1 2.1 0 0 1 3 17.9z'),
+  /** segnalibro (podcast) */
+  bookmark: S('M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z'),
+  bookmarkFill: F('M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z'),
   library:
     `<rect x="3.5" y="4" width="3.3" height="16" rx="1.2" fill="C"/><rect x="8.7" y="4" width="3.3" height="16" rx="1.2" fill="C"/>` +
     F('M14.2 5.3l3-.9a1 1 0 0 1 1.25.68l3.9 13.4a1 1 0 0 1-.68 1.24l-3 .9a1 1 0 0 1-1.24-.68L13.5 6.54a1 1 0 0 1 .7-1.24z'),

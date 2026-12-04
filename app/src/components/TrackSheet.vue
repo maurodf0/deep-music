@@ -9,11 +9,11 @@ import { useLibraryStore } from '../stores/library'
 import { useOfflineStore } from '../stores/offline'
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
-import { tileGradient } from '../utils/color'
 import { artistNames } from '../utils/format'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import PlaylistCover from './PlaylistCover.vue'
 import { useTogetherStore } from '../stores/together'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import type { IconName } from './icons'
@@ -101,6 +101,7 @@ const actions = computed<Action[]>(() => {
       run: () => ui.openShare({ kind: 'track', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork, duration: t.duration }),
     },
   ]
+  if (!t.podcast) list.splice(list.findIndex((a) => a.key === 'share'), 0, { key: 'dedica', label: 'Dedica a qualcuno…', icon: 'heart', run: () => (ui.closeSheet(), (ui.dedica = { mode: 'send', track: t })) })
   if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })
   const artist = t.artists.find((a) => a.id)
   if (artist) list.push({ key: 'artist', label: "Vai all'artista", icon: 'user', run: () => (nav.openArtist(artist), done()) })
@@ -189,7 +190,7 @@ function createAndAdd() {
           </view>
           <view v-for="pl in library.state.playlists" :key="pl.id" class="sheet-item" @tap="addTo(pl.id, pl.name)">
             <view class="row fill">
-              <view class="sheet-pl-cover" :style="tileGradient(pl.color)" />
+              <PlaylistCover class="sheet-pl-cover" :pl="pl" :size="40" :radius="8" />
               <view class="fill">
                 <text class="sheet-item-text" text-maxline="1">{{ pl.name }}</text>
                 <text class="sheet-sub">{{ pl.tracks.length }} brani</text>

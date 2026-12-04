@@ -15,6 +15,7 @@ import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
 import TogetherSheet from './components/TogetherSheet.vue'
 import BlendSheet from './components/BlendSheet.vue'
+import DedicaSheet from './components/DedicaSheet.vue'
 import { useBlendStore } from './stores/blend'
 import SyncRequestSheet from './components/SyncRequestSheet.vue'
 import QrLoginSheet from './components/QrLoginSheet.vue'
@@ -35,7 +36,7 @@ import { askNotifications, moveToBackground, onNativeEvent } from './services/na
 import { useAccountStore } from './stores/account'
 import { useOfflineStore } from './stores/offline'
 import { useLibraryStore } from './stores/library'
-import { usePlayerStore } from './stores/player'
+import { playContext, usePlayerStore } from './stores/player'
 import { usePrefsStore } from './stores/prefs'
 import { useStatsStore } from './stores/stats'
 import { usePodcastsStore } from './stores/podcasts'
@@ -67,6 +68,29 @@ watch(
 
 /* ----------------------------------------------------------- link condivisi */
 let handledLink = ''
+
+/** scorciatoie dell'icona di Deep (pressione lunga su Android) */
+function runShortcut(id: string) {
+  if (id === 'search') return void router.push('/search')
+  if (id === 'liked') return void router.push('/liked')
+  if (id === 'resume') {
+    if (player.current) {
+      player.play()
+      return ui.openNowPlaying()
+    }
+    const recent = stats.recentTracks(30)
+    if (!recent.length) return ui.showToast('Non hai ancora ascoltato niente: cerca un brano')
+    player.playQueue(recent, 0, { context: playContext('library', 'Ascoltati di recente'), shuffle: false })
+    return ui.openNowPlaying()
+  }
+  if (id === 'mix') {
+    let top = stats.topTracks('30d', 40).map((r) => r.track)
+    if (top.length < 8) top = stats.topTracks('all', 40).map((r) => r.track)
+    if (!top.length) return ui.showToast('Ascolta ancora un po\' di musica: il mix si basa sui tuoi brani preferiti')
+    player.playQueue(top, 0, { context: playContext('library', 'Mix per te'), shuffle: true })
+    return ui.openNowPlaying()
+  }
+}
 async function openLink(raw: string) {
   const target = parseLink(raw)
   if (!target || raw === handledLink) return
@@ -89,6 +113,10 @@ async function openLink(raw: string) {
   } else if (target.type === 'together') {
     ui.togetherCode = target.id
     ui.togetherOpen = true
+  } else if (target.type === 'action') {
+    runShortcut(target.id)
+  } else if (target.type === 'dedica') {
+    ui.dedica = { mode: 'open', id: target.id, msg: target.msg, from: target.from, title: target.title, artist: target.artist }
   } else if (target.type === 'blend') {
     ui.blendCode = target.id
     ui.blendOpen = true
@@ -114,6 +142,7 @@ onNativeEvent('deepBack', () => {
   if (ui.shareTarget) return ui.closeShare()
   if (ui.importOpen) return ui.closeImport()
   if (ui.togetherOpen) return (ui.togetherOpen = false)
+  if (ui.dedica) return (ui.dedica = null)
   if (bedside.open) return bedside.close()
   if (ui.giveLogin) return (ui.giveLogin = null)
   if (ui.sheetTrack) return ui.closeSheet()
@@ -263,6 +292,7 @@ onMounted(async () => {
     <ImportSheet />
     <TogetherSheet />
     <BlendSheet />
+    <DedicaSheet />
     <SyncRequestSheet />
     <DevicesSheet />
     <QrLoginSheet />
