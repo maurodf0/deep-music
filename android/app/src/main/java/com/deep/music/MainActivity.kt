@@ -35,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     private fun linkFrom(i: Intent?): String? {
         i ?: return null
+        // riaperta dalle app recenti: Android ripassa il link con cui era partita,
+        // che è già stato aperto (riaprirebbe inviti e fogli mai chiesti)
+        if (i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
         return when (i.action) {
             Intent.ACTION_VIEW -> i.dataString
             Intent.ACTION_SEND -> i.getStringExtra(Intent.EXTRA_TEXT)?.let { Regex("https?://\\S+").find(it)?.value }
@@ -46,16 +49,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val link = linkFrom(intent) ?: return
-        pendingLink = link
-        lynxView?.updateGlobalProps(globalProps())
-        JsEvents.send("deepLink", link)
+        // interfaccia già pronta: lo riceve come evento; altrimenti lo legge all'avvio
+        if (JsEvents.isAlive) JsEvents.send("deepLink", link) else pendingLink = link
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // la notifica «Deep è aggiornata» non serve più: l'app è aperta
         runCatching { getSystemService(android.app.NotificationManager::class.java).cancel(com.deep.music.update.ApkInstaller.NOTIFY_ID) }
-        pendingLink = linkFrom(intent)
+        // schermata ricreata dal sistema (app rimasta in memoria): il link era già stato aperto
+        pendingLink = if (savedInstanceState == null) linkFrom(intent) else null
+        // consumato: se Android ricrea la schermata non lo ripassa di nuovo
+        if (pendingLink != null) setIntent(Intent(intent).setAction(Intent.ACTION_MAIN).setData(null).apply { removeExtra(Intent.EXTRA_TEXT) })
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = Color.TRANSPARENT

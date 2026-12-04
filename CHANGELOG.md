@@ -9,7 +9,8 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Volume uniforme: Deep abbassa un po' i brani registrati più forti, così non devi toccare il volume a ogni canzone. Non alza mai quelli piano e non cambia la qualità. È acceso; si spegne in Impostazioni → Ascolto
 - Cosa ascoltano gli amici: in Libreria tocca «Cosa ascoltano gli amici» e poi «Attiva». Manda il tuo link a chi vuoi: quando lo apre vi vedete a vicenda. In Home compare «I tuoi amici» con quello che stanno ascoltando; un tocco e lo ascolti anche tu. Lo vedono solo gli amici che hai scelto, i dati viaggiano cifrati e i podcast restano tuoi. Puoi togliere un amico, cambiare codice o spegnere tutto quando vuoi
 - Playlist da una frase: in Libreria tocca + e «Playlist da una frase», poi scrivi cosa vuoi ascoltare (per esempio «rock tranquillo per studiare» o «come i Coldplay ma più carica»). Deep capisce genere, umore, momento ed epoca, cerca i brani e aggiunge i tuoi che ci stanno bene. Puoi ascoltarla subito o salvarla
-- Android: questo aggiornamento installa anche la parte nativa dell'app, per il volume uniforme
+- Android: riaprendo Deep dalle app recenti non si riaprono più da soli fogli già chiusi (per esempio l'invito di Ascolta insieme con la riga del Chromecast)
+- Android: questo aggiornamento installa anche la parte nativa dell'app, per il volume uniforme e questa correzione
 
 ## 0.18.9 — 2026-12-04
 
