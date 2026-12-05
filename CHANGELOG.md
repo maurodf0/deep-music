@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.20.2 — 2026-12-05
+
+- Playlist da una frase: la ricerca parte sempre e, se qualcosa non va, mostra il motivo invece di non fare nulla
+
 ## 0.20.1 — 2026-12-05
 
 - Playlist da una frase e Mix con un amico: la freccia accanto al campo ora funziona al primo tocco (prima apriva solo la tastiera)

@@ -119,16 +119,16 @@ function blend(pools: Track[][], own: Track[]): Track[] {
 async function build() {
   const q = text.value.trim()
   if (!q || busy.value) return
-  const d = describe(q)
-  desc.value = d
+  busy.value = true
   error.value = ''
   tracks.value = []
-  if (!d.queries.length && !d.artists.length) {
-    error.value = 'Prova con qualche parola in più: un genere, un momento o un artista'
-    return
-  }
-  busy.value = true
   try {
+    const d = describe(q)
+    desc.value = d
+    if (!d.queries.length && !d.artists.length) {
+      error.value = 'Prova con qualche parola in più: un genere, un momento o un artista'
+      return
+    }
     const jobs: Promise<Track[][]>[] = []
     d.queries.forEach((x, i) => jobs.push(songsFor(x, i === 0).catch(() => [])))
     for (const a of d.artists) jobs.push(songsLike(a).catch(() => []))
@@ -136,8 +136,8 @@ async function build() {
     const list = blend(pools, mine(d))
     if (list.length < 5) error.value = 'Ho trovato poco: prova a descriverla in un altro modo'
     else tracks.value = list
-  } catch {
-    error.value = 'Il motore non risponde: riprova tra poco'
+  } catch (e) {
+    error.value = `Non riesco a creare la playlist (${(e as Error)?.message || 'errore'}): riprova tra poco`
   } finally {
     busy.value = false
   }
