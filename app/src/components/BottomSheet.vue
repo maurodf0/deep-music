@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue-lynx'
 
 import { consumeSheetBlock } from '../composables/sheetDrag'
 import { keyboard, screenHeight } from '../config'
+import { haptic } from '../services/native'
 import { useUiStore } from '../stores/ui'
 
 /**
@@ -92,6 +93,7 @@ function onMove(e: TouchEv) {
   if (!drag.active) {
     if (Math.abs(dy) < 6) return
     drag.active = true
+    haptic('grab')
     drag.y0 += dy > 0 ? 6 : -6
     dy = pointY(e) - drag.y0
   }
@@ -113,6 +115,7 @@ function onEnd() {
   smooth.value = true
   if (props.dismissible && (y.value > 120 || (v > 0.5 && y.value > 24))) {
     y.value = H
+    haptic('tick')
     emit('close')
   } else {
     y.value = 0
