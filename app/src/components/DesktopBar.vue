@@ -53,9 +53,9 @@ function openTab(tab: PlayerTab) {
   ui.openNowPlayingFrom(ART_ID, 8, t.value?.artwork, tab)
 }
 /** coda: con la finestra larga apre e chiude quella fissa a destra, altrimenti la scheda del brano */
-const queueOn = computed(() => tabOn('queue') || (!ui.nowPlayingOpen && layout.sideQueue))
+const queueOn = computed(() => tabOn('queue') || layout.sideQueue)
 function queueTap() {
-  if (!ui.nowPlayingOpen && sideQueueFits()) prefs.state.sideQueue = !prefs.state.sideQueue
+  if (sideQueueFits()) prefs.state.sideQueue = !prefs.state.sideQueue
   else openTab('queue')
 }
 function toggleOpen() {

@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from 'vue-lynx'
 import { LYRICS_LANGS, useLyrics } from '../composables/useLyrics'
 import { useNav } from '../composables/useNav'
 import { useSurface } from '../composables/useSurface'
-import { DESKTOP_BAR_H, SIDEBAR_W, viewport } from '../config'
+import { DESKTOP_BAR_H, layout, SIDE_QUEUE_W, SIDEBAR_W, viewport } from '../config'
 import { useLibraryStore } from '../stores/library'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
@@ -33,7 +33,8 @@ const surface = useSurface(() => player.palette, { tintTabBar: false })
 const tone = surface
 
 /* misure: finestra meno barra laterale e barra in basso */
-const W = computed(() => Math.max(600, viewport.w - SIDEBAR_W))
+const sideW = computed(() => (layout.sideQueue ? SIDE_QUEUE_W : 0))
+const W = computed(() => Math.max(440, viewport.w - SIDEBAR_W - sideW.value))
 const H = computed(() => Math.max(400, viewport.h - DESKTOP_BAR_H))
 const leftW = computed(() => Math.round(Math.min(520, W.value * 0.44)))
 const artSize = computed(() => Math.round(Math.max(200, Math.min(leftW.value - 96, H.value - 260))))
@@ -42,6 +43,7 @@ const rootStyle = computed(() => {
   const s = surface.value
   return {
     left: `${SIDEBAR_W}px`,
+    right: `${sideW.value}px`,
     bottom: `${DESKTOP_BAR_H}px`,
     backgroundColor: s.deep,
     backgroundImage: `radial-gradient(circle at 22% 38%, ${rgba(s.accent, 0.28)} 0%, ${rgba(s.accent, 0)} 55%), linear-gradient(120deg, ${s.bg} 0%, ${mix(s.bg, s.deep, 0.65)} 55%, ${s.deep} 100%)`,
@@ -51,11 +53,20 @@ const accent = computed(() => surface.value.accent)
 const liked = computed(() => (player.current ? library.isLiked(player.current.id) : false))
 
 /* schede: sul Mac si parte dai testi */
-const TABS: Array<{ key: PlayerTab; label: string }> = [
+const ALL_TABS: Array<{ key: PlayerTab; label: string }> = [
   { key: 'lyrics', label: 'Testi' },
   { key: 'queue', label: 'Coda' },
   { key: 'artwork', label: 'Info' },
 ]
+/** con la coda fissa a destra la scheda «Coda» non serve */
+const TABS = computed(() => (layout.sideQueue ? ALL_TABS.filter((t) => t.key !== 'queue') : ALL_TABS))
+watch(
+  () => layout.sideQueue,
+  (on) => {
+    if (on && ui.playerTab === 'queue') setTab('lyrics')
+  },
+  { immediate: true },
+)
 function setTab(t: PlayerTab) {
   ui.playerTab = t
   ui.desktopTab = t

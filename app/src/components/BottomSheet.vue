@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue-lynx'
 
 import { consumeSheetBlock } from '../composables/sheetDrag'
-import { screenHeight } from '../config'
+import { keyboard, screenHeight } from '../config'
 import { useUiStore } from '../stores/ui'
 
 /**
@@ -132,7 +132,7 @@ const dim = computed(() => ({
 </script>
 
 <template>
-  <view v-if="shown" class="bs-root" :style="{ zIndex: z }">
+  <view v-if="shown" class="bs-root" :style="{ zIndex: z, bottom: `${keyboard.h}px` }">
     <view class="bs-dim" :style="dim" />
     <view
       class="bs-panel"

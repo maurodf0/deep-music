@@ -763,7 +763,7 @@ const blobs = computed(() => {
             <M3Button label="Condividi" icon="share" size="sm" @tap="sharePicked" />
           </view>
 
-          <QueuePanel v-else class="anim-rise" :text2="tone.text2" :text3="tone.text3" :panel="panel" />
+          <QueuePanel v-else-if="ui.playerTab === 'queue'" class="anim-rise" :text2="tone.text2" :text3="tone.text3" :panel="panel" />
         </template>
       </view>
 

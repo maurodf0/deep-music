@@ -243,6 +243,22 @@ window.addEventListener('keydown', (e) => {
 window.deepOpenLink = (url) => view.sendGlobalEvent?.('deepLink', [url])
 window.deepEvent = (name, obj) => emit(name, obj)
 
+// tastiera a schermo (iPhone/iPad): il viewport visivo si accorcia ma la pagina no
+if (window.visualViewport) {
+  const vv = window.visualViewport
+  let lastKb = 0
+  const onVv = () => {
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+    const h = kb > 80 ? kb : 0
+    if (h !== lastKb) {
+      lastKb = h
+      emit('deepKeyboard', { h })
+    }
+  }
+  vv.addEventListener('resize', onVv)
+  vv.addEventListener('scroll', onVv)
+}
+
 // finestra ridimensionata: l'app ricalcola il layout (barra laterale / colonna)
 let resizeTimer = null
 window.addEventListener('resize', () => {
