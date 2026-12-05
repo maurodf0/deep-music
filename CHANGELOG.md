@@ -4,6 +4,16 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.20.0 — 2026-12-05
+
+- Tastiera: quando scrivi in un foglio (dedica, playlist, import, amici…) il foglio sale sopra la tastiera e non resta più coperto
+- Player: su telefono «Testi» e «Coda» sono due schede separate; prima la coda compariva anche sotto il testo
+- Computer: da una finestra larga 1024 px in su la coda resta sempre visibile a destra, anche mentre guardi il brano. La chiudi con la X o con il pulsante coda in basso, e Deep ricorda la scelta
+- Riprendi da dove eri: dopo aver chiuso Deep, in Home trovi il brano e la coda di prima, e un tocco ti riporta al punto esatto
+- Ascolta insieme: nuova chat per scrivere a tutti, e «Coda condivisa» con il nome di chi ha proposto ogni brano
+- Vibrazione leggera quando salti brano e quando trascini o chiudi un foglio
+- Android: nuovo widget grande (4×2) con copertina, brano successivo e comandi. Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.19.0 — 2026-12-04
 
 - Volume uniforme: Deep abbassa un po' i brani registrati più forti, così non devi toccare il volume a ogni canzone. Non alza mai quelli piano e non cambia la qualità. È acceso; si spegne in Impostazioni → Ascolto
