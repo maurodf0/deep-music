@@ -32,6 +32,7 @@ import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
 import { api, bridgeUrl } from './api/client'
+import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
 import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
 import { askNotifications, moveToBackground, onNativeEvent } from './services/native'
@@ -144,6 +145,7 @@ onNativeEvent('deepLink', (p) => typeof p === 'string' && openLink(p))
 /** Tasto indietro di Android: chiude fogli e player, poi naviga indietro. */
 onNativeEvent('deepBack', () => {
   if (update.open) return update.close()
+  if (closeTopSheet()) return
   if (ui.shareTarget) return ui.closeShare()
   if (ui.importOpen) return ui.closeImport()
   if (ui.togetherOpen) return (ui.togetherOpen = false)
@@ -159,6 +161,12 @@ onNativeEvent('deepBack', () => {
   if (path !== '/home') return router.push('/home')
   moveToBackground()
 })
+
+// cambio pagina: i fogli rimasti aperti si chiudono
+watch(
+  () => router.currentRoute.value.fullPath,
+  () => closeAllSheets(),
+)
 
 /* --------------------------------------------------- layout (telefono / desktop) */
 // la finestra cambia: il layout (misure in px) si ricostruisce, con un piccolo ritardo

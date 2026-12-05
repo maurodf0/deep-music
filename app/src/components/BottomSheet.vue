@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue-lynx'
 
-import { consumeSheetBlock } from '../composables/sheetDrag'
+import { consumeSheetBlock, registerSheet } from '../composables/sheetDrag'
 import { keyboard, screenHeight } from '../config'
 import { haptic } from '../services/native'
 import { useUiStore } from '../stores/ui'
@@ -64,12 +64,26 @@ function hide() {
   y.value = H
   timer = setTimeout(() => (shown.value = false), ui.reduceMotion ? 0 : DUR * 1000)
 }
+let unregister: (() => void) | null = null
+function track(o: boolean) {
+  unregister?.()
+  unregister = null
+  // tasto indietro e cambio pagina chiudono i fogli che si possono chiudere
+  if (o && props.dismissible) unregister = registerSheet(props.z, () => emit('close'))
+}
 watch(
   () => props.open,
-  (o) => (o ? show() : hide()),
+  (o) => {
+    track(o)
+    if (o) show()
+    else hide()
+  },
   { immediate: true },
 )
-onBeforeUnmount(clear)
+onBeforeUnmount(() => {
+  clear()
+  unregister?.()
+})
 
 /* --------------------------------------------------------------- gesto */
 type TouchEv = { touches?: Array<{ pageY?: number; clientY?: number; y?: number }>; changedTouches?: Array<{ pageY?: number; clientY?: number; y?: number }> }

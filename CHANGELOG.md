@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.20.1 — 2026-12-05
+
+- Playlist da una frase e Mix con un amico: la freccia accanto al campo ora funziona al primo tocco (prima apriva solo la tastiera)
+- Fogli: il tasto indietro chiude il foglio aperto e cambiando pagina i fogli si chiudono da soli, senza restare aperti sopra la pagina nuova
+
 ## 0.20.0 — 2026-12-05
 
 - Tastiera: quando scrivi in un foglio (dedica, playlist, import, amici…) il foglio sale sopra la tastiera e non resta più coperto

@@ -103,8 +103,8 @@ function openMix() {
         <text class="bl-or-t">oppure inserisci quello ricevuto</text>
         <view class="bl-or-line" />
       </view>
-      <view class="bl-join">
-        <view>
+      <view class="row bl-join">
+        <view class="fill">
           <input
             class="bl-input"
             :value="code"
@@ -162,12 +162,12 @@ function openMix() {
   font-size: 13px;
   color: var(--label-2);
 }
-.bl-join {
-  position: relative;
+.-join {
+  align-items: center;
 }
 .bl-input {
   height: 50px;
-  padding: 0 64px 0 16px;
+  padding: 0 16px;
   border-radius: 16px;
   font-size: 18px;
   font-weight: 600;
@@ -176,12 +176,10 @@ function openMix() {
   background-color: rgba(255, 255, 255, 0.08);
 }
 .bl-join-btn {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  width: 48px;
+  height: 48px;
+  margin-left: 8px;
+  border-radius: 24px;
   align-items: center;
   justify-content: center;
   background-color: rgba(255, 255, 255, 0.08);

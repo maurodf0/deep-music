@@ -12,3 +12,28 @@ export function consumeSheetBlock(): boolean {
   blockedAt = 0
   return b
 }
+
+/**
+ * Registro dei fogli aperti: il tasto indietro chiude quello più in alto e
+ * un cambio di pagina li chiude tutti, qualunque foglio sia.
+ */
+const open: Array<{ id: number; z: number; close: () => void }> = []
+let nextId = 1
+export function registerSheet(z: number, close: () => void): () => void {
+  const id = nextId++
+  open.push({ id, z, close })
+  return () => {
+    const i = open.findIndex((s) => s.id === id)
+    if (i >= 0) open.splice(i, 1)
+  }
+}
+/** chiude il foglio più in alto; false se non ce n'è nessuno */
+export function closeTopSheet(): boolean {
+  if (!open.length) return false
+  const top = open.reduce((a, b) => (b.z > a.z || (b.z === a.z && b.id > a.id) ? b : a))
+  top.close()
+  return true
+}
+export function closeAllSheets() {
+  for (const s of [...open]) s.close()
+}

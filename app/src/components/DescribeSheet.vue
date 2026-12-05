@@ -183,8 +183,8 @@ function save() {
       </view>
     </view>
 
-    <view class="ds-field">
-      <view>
+    <view class="row ds-field">
+      <view class="fill">
         <input
           class="ds-input"
           :value="text"
@@ -258,11 +258,11 @@ function save() {
   margin-top: 2px;
 }
 .ds-field {
-  position: relative;
+  align-items: center;
 }
 .ds-input {
   height: 52px;
-  padding: 0 64px 0 16px;
+  padding: 0 16px;
   border-radius: 16px;
   font-size: 16px;
   font-weight: 500;
@@ -270,12 +270,10 @@ function save() {
   background-color: rgba(255, 255, 255, 0.08);
 }
 .ds-go {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
+  width: 48px;
+  height: 48px;
+  margin-left: 8px;
+  border-radius: 24px;
   align-items: center;
   justify-content: center;
   background-color: rgba(255, 255, 255, 0.08);
