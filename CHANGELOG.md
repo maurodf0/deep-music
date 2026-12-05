@@ -7,6 +7,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 ## 0.20.2 — 2026-12-05
 
 - Playlist da una frase: la ricerca parte sempre e, se qualcosa non va, mostra il motivo invece di non fare nulla
+- Fogli aperti da un link (invito, Spotify, dedica): non si richiudono più mentre la pagina si apre; il foglio dell'aggiornamento non si chiude durante l'installazione
 
 ## 0.20.1 — 2026-12-05
 

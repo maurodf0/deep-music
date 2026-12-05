@@ -165,7 +165,7 @@ onNativeEvent('deepBack', () => {
 // cambio pagina: i fogli rimasti aperti si chiudono
 watch(
   () => router.currentRoute.value.fullPath,
-  () => closeAllSheets(),
+  () => closeAllSheets(700),
 )
 
 /* --------------------------------------------------- layout (telefono / desktop) */

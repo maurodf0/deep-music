@@ -80,6 +80,11 @@ watch(
   },
   { immediate: true },
 )
+// aggiornamento in corso: il foglio non si può più chiudere
+watch(
+  () => props.dismissible,
+  () => track(props.open),
+)
 onBeforeUnmount(() => {
   clear()
   unregister?.()
