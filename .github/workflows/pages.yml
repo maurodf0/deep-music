@@ -6,7 +6,7 @@ name: Landing e pagina dei link
 on:
   push:
     branches: [main]
-    paths: [landing/**, app/src/utils/m3.ts, app/src/utils/shapes.ts, app/src/utils/color.ts, app/src/components/icons.ts, .github/workflows/pages.yml]
+    paths: [landing/**, CHANGELOG.md, app/src/utils/m3.ts, app/src/utils/shapes.ts, app/src/utils/color.ts, app/src/components/icons.ts, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
