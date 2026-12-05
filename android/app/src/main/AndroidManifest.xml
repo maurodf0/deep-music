@@ -118,6 +118,18 @@
                 android:resource="@xml/widget_deep_info" />
         </receiver>
 
+        <receiver
+            android:name=".widget.DeepWidgetLarge"
+            android:exported="false"
+            android:label="Deep (grande)">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_deep_large_info" />
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="com.deep.music.files"

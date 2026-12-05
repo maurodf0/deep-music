@@ -28,25 +28,27 @@ export interface SharedState {
   pos: number
   playing: boolean
   /** prossimi brani di chi conduce (solo id, titolo, artista: il messaggio deve restare piccolo) */
-  next?: { id: string; title: string; artist: string }[]
+  next?: { id: string; title: string; artist: string; by?: string }[]
 }
 
 export interface TogetherEvent {
   id: number
-  kind: 'join' | 'leave' | 'react' | 'suggest' | 'end'
+  kind: 'join' | 'leave' | 'react' | 'suggest' | 'say' | 'end'
   from: string
   name: string
   emoji?: string
+  text?: string
   track?: Track
 }
 
 interface Msg {
-  k: 'state' | 'hello' | 'bye' | 'react' | 'suggest' | 'end'
+  k: 'state' | 'hello' | 'bye' | 'react' | 'suggest' | 'say' | 'end'
   from: string
   name: string
   role: Role
   state?: SharedState
   emoji?: string
+  text?: string
   track?: Track
 }
 
@@ -143,6 +145,9 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
     case 'react':
       if (m.emoji && m.emoji.length <= 8) pushEvent(s, { kind: 'react', from: m.from, name: m.name, emoji: m.emoji })
       break
+    case 'say':
+      if (m.text) pushEvent(s, { kind: 'say', from: m.from, name: m.name, text: String(m.text).slice(0, 140) })
+      break
     case 'suggest':
       if (m.track?.id) pushEvent(s, { kind: 'suggest', from: m.from, name: m.name, track: m.track })
       break
@@ -192,7 +197,7 @@ function close(sayBye = true) {
   if (sayBye && !s.ended) void publish(s, s.role === 'host' ? { k: 'end' } : { k: 'bye' })
 }
 
-const nextKey = (st: SharedState) => (st.next ?? []).map((t) => t.id).join(',')
+const nextKey = (st: SharedState) => (st.next ?? []).map((t) => `${t.id}${t.by ?? ''}`).join(',')
 
 function sendState(s: Session, st: SharedState, force = false) {
   const now = Date.now()
@@ -227,13 +232,13 @@ export function leaveSession() {
   return { ok: true }
 }
 
-export function hostState(st: { track?: Track; pos?: number; playing?: boolean; next?: Track[] }) {
+export function hostState(st: { track?: Track; pos?: number; playing?: boolean; next?: Track[]; by?: Record<string, string> }) {
   const s = session
   if (!s || s.role !== 'host' || !st.track?.id) return { ok: false }
   const next = (Array.isArray(st.next) ? st.next : [])
     .filter((t) => t?.id)
     .slice(0, 5)
-    .map((t) => ({ id: String(t.id), title: String(t.title ?? '').slice(0, 80), artist: String(t.artists?.[0]?.name ?? '').slice(0, 50) }))
+    .map((t) => ({ id: String(t.id), title: String(t.title ?? '').slice(0, 80), artist: String(t.artists?.[0]?.name ?? '').slice(0, 50), by: st.by?.[t.id] ? String(st.by[t.id]).slice(0, 30) : undefined }))
   const state: SharedState = { track: slim(st.track), pos: Math.max(0, Number(st.pos) || 0), playing: !!st.playing, next }
   s.state = state
   s.stateAt = Date.now()
@@ -241,12 +246,16 @@ export function hostState(st: { track?: Track; pos?: number; playing?: boolean; 
   return { ok: true }
 }
 
-export function sendToSession(m: { kind?: string; emoji?: string; track?: Track }) {
+export function sendToSession(m: { kind?: string; emoji?: string; text?: string; track?: Track }) {
   const s = session
   if (!s || s.ended) return { ok: false }
   if (m.kind === 'react' && m.emoji) {
     void publish(s, { k: 'react', emoji: String(m.emoji).slice(0, 8) })
     pushEvent(s, { kind: 'react', from: s.me.id, name: s.me.name, emoji: String(m.emoji).slice(0, 8) })
+  } else if (m.kind === 'say' && m.text?.trim()) {
+    const text = String(m.text).trim().slice(0, 140)
+    void publish(s, { k: 'say', text })
+    pushEvent(s, { kind: 'say', from: s.me.id, name: s.me.name, text })
   } else if (m.kind === 'suggest' && m.track?.id) {
     void publish(s, { k: 'suggest', track: slim(m.track) })
   } else return { ok: false }
