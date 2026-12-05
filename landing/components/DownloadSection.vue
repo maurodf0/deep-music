@@ -2,7 +2,8 @@
 import { detectPlatform, type Platform } from '~/composables/useRelease'
 import type { IconName } from '@app/components/icons'
 
-const { rel, page } = useRelease()
+withDefaults(defineProps<{ heading?: boolean }>(), { heading: true })
+const { rel } = useRelease()
 const here = ref<Platform>('other')
 onMounted(() => (here.value = detectPlatform()))
 
@@ -25,10 +26,12 @@ const open = ref<Platform | null>(null)
 
 <template>
   <section id="scarica" class="dl wrap">
-    <h2 class="display dl-h" data-reveal>Scaricala. È gratis.</h2>
-    <p class="lead" data-reveal style="--d: 80ms">
-      Tre versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
-    </p>
+    <template v-if="heading">
+      <h2 class="display dl-h" data-reveal>Scaricala. È gratis.</h2>
+      <p class="lead" data-reveal style="--d: 80ms">
+        Tre versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
+      </p>
+    </template>
 
     <div class="cols">
       <div v-for="(t, i) in targets" :key="t.id" class="col" :class="{ 'col--here': here === t.id }" data-reveal :style="{ '--d': `${i * 90}ms` }">
@@ -43,14 +46,11 @@ const open = ref<Platform | null>(null)
       </div>
     </div>
 
-    <p class="more sub" data-reveal>
-      Tutte le versioni e le novità sono su <a :href="page">GitHub</a>. Su iPhone non c’è ancora una versione.
-    </p>
   </section>
 </template>
 
 <style scoped>
-.dl { padding-top: clamp(80px, 13vw, 180px); padding-bottom: clamp(48px, 6vw, 96px); }
+.dl { padding-top: clamp(40px, 6vw, 72px); }
 .dl-h { font-size: clamp(44px, 7vw, 104px); }
 .lead { margin-top: 18px; }
 .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 5vw, 56px); align-items: start; }
@@ -65,7 +65,5 @@ const open = ref<Platform | null>(null)
 .col .btn { width: 100%; }
 .how { margin-top: 8px; padding: 6px 2px; background: none; border: 0; cursor: pointer; font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
-.more { margin-top: 28px; font-size: 15px; }
-.more a { color: var(--md-primary); font-weight: 700; }
 @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
 </style>

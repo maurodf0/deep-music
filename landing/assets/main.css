@@ -109,3 +109,9 @@ input { caret-color: var(--md-primary); }
 /* entrata dei blocchi: parte da visibile, si nasconde solo se la pagina è pronta e il blocco è sotto la piega */
 .rv-pre { opacity: 0; transform: translateY(28px); filter: blur(6px); }
 .rv-in { opacity: 1; transform: none; filter: none; transition: opacity 900ms var(--ease), transform 900ms var(--ease), filter 900ms var(--ease); transition-delay: var(--d, 0ms); }
+
+/* passaggio tra le pagine */
+.page-enter-active, .page-leave-active { transition: opacity 320ms var(--ease), transform 420ms var(--ease); }
+.page-enter-from { opacity: 0; transform: translateY(18px); }
+.page-leave-to { opacity: 0; transform: translateY(-8px); }
+html { scroll-padding-top: 88px; }

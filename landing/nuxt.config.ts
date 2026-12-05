@@ -14,6 +14,7 @@ export default defineNuxtConfig({
   telemetry: false,
   app: {
     baseURL: '/deep-music/',
+    pageTransition: { name: 'page', mode: 'out-in' },
     head: {
       htmlAttrs: { lang: 'it' },
       title: 'Deep Music · il lettore che si colora con la musica',
@@ -48,6 +49,6 @@ export default defineNuxtConfig({
     '@material/material-color-utilities': r('./node_modules/@material/material-color-utilities'),
   },
   vite: { server: { fs: { allow: [r('..')] } } },
-  nitro: { preset: 'static', prerender: { routes: ['/'] } },
+  nitro: { preset: 'static', prerender: { routes: ['/', '/funzioni', '/scarica', '/novita', '/domande'] } },
   typescript: { typeCheck: false },
 })
