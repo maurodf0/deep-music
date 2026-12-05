@@ -1,12 +1,12 @@
-# Pagina dei link condivisi (site/): https://maurodf0.github.io/deep-music/
-# Apre Deep dai link di brani, album, playlist, artisti e inviti.
+# Landing di Deep (landing/, Nuxt): https://maurodf0.github.io/deep-music/
+# Spiega l'app, offre i download e, in link.html, apre Deep dai link condivisi.
 # Una tantum: Settings → Pages → Source «GitHub Actions».
-name: Pagina dei link
+name: Landing e pagina dei link
 
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/pages.yml]
+    paths: [landing/**, app/src/utils/m3.ts, app/src/utils/shapes.ts, app/src/utils/color.ts, app/src/components/icons.ts, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -26,9 +26,22 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: landing/pnpm-lock.yaml
+      - name: Costruisci la landing
+        working-directory: landing
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm generate
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: landing/.output/public
       - id: deploy
         uses: actions/deploy-pages@v4

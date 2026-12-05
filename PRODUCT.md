@@ -25,7 +25,7 @@ Un'app musicale che cambia aspetto con la musica: la copertina in riproduzione r
 - Download offline di album e playlist.
 - Anche su computer: app Windows (Electron) e Mac (Swift + WKWebView) con la stessa interfaccia, coda fissa a destra quando la finestra è larga. Libreria e statistiche si sincronizzano tra i dispositivi.
 - Funzioni con gli amici, tutte facoltative e cifrate (il relay vede solo byte illeggibili): Ascolta insieme, Mix con un amico, Dedica un brano, Cosa ascoltano gli amici (solo per chi la attiva, amici aggiunti con un link o un codice).
-- Pagina dei link (`site/`, GitHub Pages): apre i link condivisi (brani, album, inviti, dediche, amici) nell'app, o propone il download e YouTube Music a chi non ce l'ha.
+- Landing (`landing/`, Nuxt statico su GitHub Pages) con la pagina dei link (`link.html`): spiega l'app, offre i download e apre i link condivisi (brani, album, inviti, dediche, amici) nell'app, o propone il download e YouTube Music a chi non ce l'ha.
 
 ## Capabilities and Constraints
 

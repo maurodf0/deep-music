@@ -1,0 +1,111 @@
+/*
+ * Deep Music · landing. Token ripresi dall'app: ruoli colore M3 (--md-*)
+ * calcolati dalla copertina attiva, Deep Display per i titoli, forme M3.
+ */
+@font-face {
+  font-family: 'Deep Display';
+  src: url('/fonts/deep-display-800.ttf') format('truetype');
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Deep Display';
+  src: url('/fonts/deep-display-700.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* i ruoli colore si animano quando cambia la copertina */
+@property --md-primary { syntax: '<color>'; inherits: true; initial-value: #c7c6c6; }
+@property --md-on-primary { syntax: '<color>'; inherits: true; initial-value: #303031; }
+@property --md-primary-container { syntax: '<color>'; inherits: true; initial-value: #919190; }
+@property --md-on-primary-container { syntax: '<color>'; inherits: true; initial-value: #161718; }
+@property --md-secondary-container { syntax: '<color>'; inherits: true; initial-value: #474746; }
+@property --md-on-secondary-container { syntax: '<color>'; inherits: true; initial-value: #b7b5b4; }
+@property --md-tertiary { syntax: '<color>'; inherits: true; initial-value: #cac5c7; }
+@property --md-surface { syntax: '<color>'; inherits: true; initial-value: #141313; }
+@property --md-surface-container-low { syntax: '<color>'; inherits: true; initial-value: #1c1b1b; }
+@property --md-surface-container { syntax: '<color>'; inherits: true; initial-value: #201f1f; }
+@property --md-surface-container-high { syntax: '<color>'; inherits: true; initial-value: #2a2a2a; }
+@property --md-surface-container-highest { syntax: '<color>'; inherits: true; initial-value: #353434; }
+@property --md-on-surface { syntax: '<color>'; inherits: true; initial-value: #e5e2e1; }
+@property --md-on-surface-variant { syntax: '<color>'; inherits: true; initial-value: #c4c7c7; }
+@property --md-outline-variant { syntax: '<color>'; inherits: true; initial-value: #444748; }
+
+:root {
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+  --display: 'Deep Display', 'Bricolage Grotesque', system-ui, sans-serif;
+  --text: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --gutter: clamp(20px, 5vw, 72px);
+  --max: 1180px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #101114;
+  color: #e5e2e1;
+  font: 500 17px/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--md-primary-container); color: var(--md-on-primary-container); }
+:focus-visible { outline: 3px solid var(--md-primary); outline-offset: 3px; border-radius: 12px; }
+a { color: inherit; }
+h1, h2, h3, p { margin: 0; }
+button { font: inherit; color: inherit; }
+
+.theme {
+  min-height: 100vh;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  transition:
+    --md-primary 1100ms var(--ease-soft),
+    --md-on-primary 1100ms var(--ease-soft),
+    --md-primary-container 1100ms var(--ease-soft),
+    --md-on-primary-container 1100ms var(--ease-soft),
+    --md-secondary-container 1100ms var(--ease-soft),
+    --md-on-secondary-container 1100ms var(--ease-soft),
+    --md-tertiary 1100ms var(--ease-soft),
+    --md-surface 1100ms var(--ease-soft),
+    --md-surface-container-low 1100ms var(--ease-soft),
+    --md-surface-container 1100ms var(--ease-soft),
+    --md-surface-container-high 1100ms var(--ease-soft),
+    --md-surface-container-highest 1100ms var(--ease-soft),
+    --md-on-surface 1100ms var(--ease-soft),
+    --md-on-surface-variant 1100ms var(--ease-soft),
+    --md-outline-variant 1100ms var(--ease-soft);
+}
+
+.wrap { width: 100%; max-width: calc(var(--max) + var(--gutter) * 2); margin: 0 auto; padding: 0 var(--gutter); }
+.display { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; line-height: 0.98; text-wrap: balance; }
+.lead { font-size: clamp(17px, 1.5vw, 20px); color: var(--md-on-surface-variant); max-width: 46ch; text-wrap: pretty; }
+.sub { color: var(--md-on-surface-variant); }
+
+/* pulsanti: pillole alte 54px come nell'app */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  height: 54px; padding: 0 28px; border-radius: 27px; border: 0; cursor: pointer;
+  font-weight: 700; font-size: 16px; text-decoration: none; white-space: nowrap;
+  transition: transform 260ms var(--ease), border-radius 260ms var(--ease), background-color 400ms, box-shadow 260ms var(--ease);
+}
+.btn:hover { border-radius: 18px; transform: translateY(-2px); }
+.btn:active { transform: translateY(0) scale(0.98); }
+.btn--fill { background: var(--md-primary); color: var(--md-on-primary); box-shadow: 0 10px 28px -10px color-mix(in srgb, var(--md-primary) 70%, transparent); }
+.btn--tonal { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
+.btn--ghost { background: transparent; color: var(--md-on-surface); box-shadow: inset 0 0 0 1.5px var(--md-outline-variant); }
+
+/* barra di scorrimento e caret dello stesso colore della pagina */
+html { scrollbar-color: var(--md-outline-variant) transparent; }
+input { caret-color: var(--md-primary); }
+
+/* movimento ridotto: niente rotazioni, cicli e entrate */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* entrata dei blocchi: parte da visibile, si nasconde solo se la pagina è pronta e il blocco è sotto la piega */
+.rv-pre { opacity: 0; transform: translateY(28px); filter: blur(6px); }
+.rv-in { opacity: 1; transform: none; filter: none; transition: opacity 900ms var(--ease), transform 900ms var(--ease), filter 900ms var(--ease); transition-delay: var(--d, 0ms); }
