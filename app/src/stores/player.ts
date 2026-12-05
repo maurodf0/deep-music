@@ -42,6 +42,14 @@ export interface PlayContext {
   id?: string
 }
 
+/** ultima sessione di ascolto, per «Riprendi da dove eri» */
+export interface LastSession {
+  queue: Track[]
+  pos: number
+  ctx: PlayContext
+  at: number
+}
+
 export const playContext = (kind: PlayContextKind, label: string, id?: string): PlayContext => ({ kind, label, id })
 
 /** contesti in cui la scelta dei brani non è dell'utente: lì si saltano quelli nascosti */
@@ -159,12 +167,6 @@ export const usePlayerStore = defineStore('player', () => {
     saveState('episodes', episodePos, 1500)
   }
   /* ------------------------------- «Riprendi da dove eri»: l'ultima sessione, anche dopo un riavvio */
-  interface LastSession {
-    queue: Track[]
-    pos: number
-    ctx: PlayContext
-    at: number
-  }
   const lastSession = shallowRef<LastSession | null>(null)
   void loadState<LastSession>('lastSession').then((v) => {
     if (v?.queue?.length && !lastSession.value) lastSession.value = v
