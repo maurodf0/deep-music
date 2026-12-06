@@ -19,6 +19,7 @@ const ascolto: Feature[] = [
   { icon: 'lyrics', t: 'Testi sincronizzati', d: 'Da più fonti, a tempo con la musica e con la traduzione in italiano.' },
   { icon: 'volume', t: 'Volume uniforme', d: 'Abbassa un po’ i brani registrati più forti, senza toccare la qualità.' },
   { icon: 'eq', t: 'Equalizzatore e dissolvenza', d: 'Bassi e alti a tuo gusto e passaggio morbido tra un brano e l’altro.' },
+  { icon: 'clock', t: 'Riprendi da dove eri', d: 'Chiudi Deep e, quando lo riapri, un tocco ti riporta al brano e al punto esatto di prima, con la coda.' },
   { icon: 'timer', t: 'Timer di spegnimento', d: 'La musica si ferma da sola quando vuoi tu.' },
   { icon: 'radio', t: 'Podcast', d: 'Velocità, salto dei silenzi, segnalibri e iscrizioni ai programmi.' },
 ]
@@ -29,7 +30,7 @@ const scoperta: Feature[] = [
   { icon: 'radio', t: 'Radio infinita', d: 'Dal brano in corso parte una radio di canzoni simili, senza fine.' },
 ]
 const amici: Feature[] = [
-  { icon: 'together', t: 'Ascolta insieme', d: 'Stesso brano nello stesso istante, con reazioni e coda in comune. Anche sul Chromecast.' },
+  { icon: 'together', t: 'Ascolta insieme', d: 'Stesso brano nello stesso istante, con chat, reazioni e una coda condivisa dove si vede chi ha proposto ogni brano. Anche sul Chromecast.' },
   { icon: 'disc', t: 'Mix con un amico', d: 'Una playlist che unisce i gusti di tutti e due.' },
   { icon: 'heart', t: 'Dedica un brano', d: 'Mandi un brano con un messaggio: chi apre il link lo sente partire.' },
   { icon: 'user', t: 'Cosa ascoltano gli amici', d: 'Vedi cosa suona agli amici che hai scelto. È spento finché non lo attivi.' },
@@ -46,6 +47,7 @@ const ovunque: Feature[] = [
   { icon: 'phone', t: 'Android Auto', d: 'Comandi grandi e copertina sul display dell’auto.' },
   { icon: 'downloaded', t: 'Ascolto senza rete', d: 'Scarica album e playlist per l’aereo, la metro o la montagna.' },
   { icon: 'devices', t: 'Tutti i tuoi dispositivi', d: 'Telefono, PC e Mac si sincronizzano: riprendi da dove avevi lasciato o passi la musica a un altro.' },
+  { icon: 'phone', t: 'Widget', d: 'Su Android un widget grande con copertina, brano successivo e comandi, subito nella schermata Home.' },
   { icon: 'clock', t: 'Modalità comodino', d: 'In carica e in orizzontale diventa un orologio con copertina e testo.' },
 ]
 const privacy: Feature[] = [
