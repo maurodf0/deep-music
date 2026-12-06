@@ -18,7 +18,7 @@ const GROUPS: { t: string; qs: { q: string; a: string }[] }[] = [
     qs: [
       { q: 'Il telefono o il computer dice che il file potrebbe essere pericoloso. È normale?', a: 'Sì. Succede con ogni app che non arriva da uno store o non ha un certificato a pagamento. Su Android consenti l’installazione da questa fonte, su Windows premi «Maggiori informazioni» e poi «Esegui comunque», su Mac fai clic destro su Deep e scegli «Apri».' },
       { q: 'Come si aggiorna?', a: 'Da sola. Quando esce una nuova versione, all’apertura compare un avviso con le novità e il pulsante «Aggiorna».' },
-      { q: 'C’è per iPhone?', a: 'Non ancora: per ora ci sono le versioni per Android, Windows e Mac con chip Apple.' },
+      { q: 'C’è per iPhone?', a: 'Sì, ma non dall’App Store: Deep scarica un file .ipa non firmato, che si installa con AltStore o Sideloadly usando il tuo Apple ID gratuito (la firma dura 7 giorni e va rinnovata). Gli aggiornamenti non arrivano da soli: scarica il nuovo file e reinstallalo.' },
     ],
   },
   {

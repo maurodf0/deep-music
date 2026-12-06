@@ -25,10 +25,10 @@ export default defineNuxtConfig({
         {
           name: 'description',
           content:
-            'Deep Music porta tutto il catalogo di YouTube Music in un lettore curato: i colori seguono la copertina, testi sincronizzati, ascolto insieme, statistiche vere. Per Android, Windows e Mac.',
+            'Deep Music porta tutto il catalogo di YouTube Music in un lettore curato: i colori seguono la copertina, testi sincronizzati, ascolto insieme, statistiche vere. Per Android, iPhone, Windows e Mac.',
         },
         { property: 'og:title', content: 'Deep Music · il lettore che si colora con la musica' },
-        { property: 'og:description', content: 'Testi sincronizzati, ascolto insieme, statistiche vere e un player che cambia colore con la copertina. Android, Windows e Mac.' },
+        { property: 'og:description', content: 'Testi sincronizzati, ascolto insieme, statistiche vere e un player che cambia colore con la copertina. Android, iPhone, Windows e Mac.' },
         { property: 'og:image', content: 'https://maurodf0.github.io/deep-music/icon.png' },
         { property: 'og:type', content: 'website' },
       ],

@@ -33,7 +33,7 @@ useHead({ title: 'Deep Music · il lettore che si colora con la musica' })
           <NuxtLink v-else class="btn btn--fill" to="/scarica"><AppIcon name="download" :size="22" />{{ heroLabel }}</NuxtLink>
           <NuxtLink class="btn btn--ghost" to="/funzioni">Cosa fa</NuxtLink>
         </div>
-        <p class="sub hero-note">Gratis · Android, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
+        <p class="sub hero-note">Gratis · Android, iPhone, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
       </div>
       <div class="hero-demo">
         <PhonePlayer :cover="cover" :index="index" />

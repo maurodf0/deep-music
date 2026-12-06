@@ -11,13 +11,14 @@ export interface Downloads {
   android: string
   windows: string
   mac: string
-  size: { android?: string; windows?: string; mac?: string }
+  ios: string
+  size: { android?: string; windows?: string; mac?: string; ios?: string }
 }
 
 const mb = (n?: number) => (n ? `${Math.round(n / 1048576)} MB` : undefined)
 
 export function useRelease() {
-  const rel = useState<Downloads>('release', () => ({ version: '', android: PAGE, windows: PAGE, mac: PAGE, size: {} }))
+  const rel = useState<Downloads>('release', () => ({ version: '', android: PAGE, windows: PAGE, mac: PAGE, ios: PAGE, size: {} }))
   const loaded = useState('release-loaded', () => false)
 
   async function load() {
@@ -30,12 +31,14 @@ export function useRelease() {
       const apk = a.find((x) => /\.apk$/i.test(x.name))
       const exe = a.find((x) => /setup.*\.exe$/i.test(x.name))
       const dmg = a.find((x) => /arm64\.dmg$/i.test(x.name))
+      const ipa = a.find((x) => /\.ipa$/i.test(x.name))
       rel.value = {
         version: (j.tag_name ?? '').replace(/^v/, ''),
         android: apk?.browser_download_url ?? PAGE,
         windows: exe?.browser_download_url ?? PAGE,
         mac: dmg?.browser_download_url ?? PAGE,
-        size: { android: mb(apk?.size), windows: mb(exe?.size), mac: mb(dmg?.size) },
+        ios: ipa?.browser_download_url ?? PAGE,
+        size: { android: mb(apk?.size), windows: mb(exe?.size), mac: mb(dmg?.size), ios: mb(ipa?.size) },
       }
       loaded.value = true
     } catch {
@@ -45,11 +48,11 @@ export function useRelease() {
   return { rel, load, page: PAGE }
 }
 
-export type Platform = 'android' | 'windows' | 'mac' | 'other'
+export type Platform = 'android' | 'ios' | 'windows' | 'mac' | 'other'
 export function detectPlatform(): Platform {
   const ua = navigator.userAgent
   if (/Android/i.test(ua)) return 'android'
-  if (/iPhone|iPad|iPod/i.test(ua)) return 'other'
+  if (/iPhone|iPad|iPod/i.test(ua)) return 'ios'
   if (/Windows/i.test(ua)) return 'windows'
   if (/Macintosh|Mac OS X/i.test(ua)) return 'mac'
   return 'other'

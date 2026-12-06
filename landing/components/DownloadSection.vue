@@ -13,6 +13,10 @@ const targets = computed<{ id: Platform; icon: IconName; name: string; file: str
     steps: ['Scarica il file e aprilo.', 'Se Android lo chiede, consenti l’installazione da questa fonte.', 'Gli aggiornamenti arrivano da soli nell’app.'],
   },
   {
+    id: 'ios', icon: 'phone', name: 'iPhone', file: 'IPA (non firmato)', href: rel.value.ios, size: rel.value.size.ios,
+    steps: ['Scarica il file .ipa (meglio dal computer).', 'Installalo con AltStore o Sideloadly: usano il tuo Apple ID gratuito per firmare l’app.', 'Con l’Apple ID gratuito la firma dura 7 giorni: poi va rinnovata dallo stesso programma.', 'Gli aggiornamenti non arrivano da soli: scarica il nuovo file e reinstallalo.'],
+  },
+  {
     id: 'windows', icon: 'laptop', name: 'Windows', file: 'Setup.exe', href: rel.value.windows, size: rel.value.size.windows,
     steps: ['Scarica ed esegui il file.', 'Se SmartScreen avvisa, premi «Maggiori informazioni» e poi «Esegui comunque»: l’app non è ancora firmata.', 'Si aggiorna da sola.'],
   },
@@ -29,7 +33,7 @@ const open = ref<Platform | null>(null)
     <template v-if="heading">
       <h2 class="display dl-h" data-reveal>Scaricala. È gratis.</h2>
       <p class="lead" data-reveal style="--d: 80ms">
-        Tre versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
+        Quattro versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
       </p>
     </template>
 
@@ -53,7 +57,7 @@ const open = ref<Platform | null>(null)
 .dl { padding-top: clamp(40px, 6vw, 72px); }
 .dl-h { font-size: clamp(44px, 7vw, 104px); }
 .lead { margin-top: 18px; }
-.cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 5vw, 56px); align-items: start; }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: clamp(32px, 5vw, 56px); align-items: start; }
 .col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 28px; border-radius: 34px; background: var(--md-surface-container-low); box-shadow: 0 0 0 1px var(--md-outline-variant); transition: background-color 400ms, box-shadow 300ms; }
 .col--here { background: var(--md-primary-container); color: var(--md-on-primary-container); box-shadow: none; }
 .col--here .sub { color: inherit; opacity: 0.8; }
@@ -65,5 +69,6 @@ const open = ref<Platform | null>(null)
 .col .btn { width: 100%; }
 .how { margin-top: 8px; padding: 6px 2px; background: none; border: 0; cursor: pointer; font-weight: 700; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
 .steps { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
-@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
 </style>

@@ -10,7 +10,7 @@ const REQ = [
   { k: 'Android', v: 'Android 8 o successivo. Funziona anche con Android Auto e Chromecast.' },
   { k: 'Windows', v: 'Windows 10 o 11, a 64 bit.' },
   { k: 'Mac', v: 'Mac con chip Apple (M1 o successivo). I Mac con processore Intel non sono supportati.' },
-  { k: 'iPhone', v: 'Non c’è ancora una versione da scaricare.' },
+  { k: 'iPhone', v: 'iOS 15 o successivo. Il file non è firmato: si installa con AltStore o Sideloadly (Apple ID gratuito, firma da rinnovare ogni 7 giorni) o con un tuo certificato.' },
 ]
 </script>
 
