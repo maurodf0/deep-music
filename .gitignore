@@ -38,3 +38,9 @@ android/keystore.properties
 # impeccable: impostazioni locali di questo computer
 .claude/settings.local.json
 .impeccable/config.local.json
+
+# landing (Nuxt)
+landing/.nuxt/
+landing/.output/
+landing/dist/
+landing/node_modules/
