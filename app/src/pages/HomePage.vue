@@ -176,6 +176,21 @@ const hero = computed(() => {
       play: () => (paused ? player.play() : ui.openNowPlaying()),
     }
   }
+  const ls = player.lastSession
+  if (ls?.queue.length && Date.now() - ls.at < 7 * 86400_000) {
+    const t = ls.queue[0]
+    const more = ls.queue.length > 1 ? ` · e altri ${ls.queue.length - 1}` : ''
+    return {
+      caption: 'Riprendi da dove eri',
+      title: t.title,
+      subtitle: `${artistNames(t.artists, '')} · da ${formatTime(ls.pos)}${more}`,
+      artwork: t.artwork,
+      seedId: t.id,
+      button: 'Riprendi',
+      icon: 'play' as IconName,
+      play: () => player.resumeLast(),
+    }
+  }
   const last = stats.plays[stats.plays.length - 1]
   if (last && Date.now() - last.at < 12 * 3600_000) {
     const t = stats.recentTracks(1)[0]

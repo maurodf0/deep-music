@@ -64,13 +64,13 @@ onMounted(async () => {
       <view class="mini-progress-fill" :style="fill" />
     </view>
     <view class="mini-dock-ctrl">
-      <view class="mini-btn" @tap.stop="player.previous()">
+      <view class="mini-btn" @tap.stop="haptic(); player.previous()">
         <Icon name="prev" :size="22" />
       </view>
       <view class="mini-play" :style="playBtn" @tap.stop="haptic(); player.toggle()">
         <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="20" :color="prefs.onAccent" />
       </view>
-      <view class="mini-btn" @tap.stop="player.next()">
+      <view class="mini-btn" @tap.stop="haptic(); player.next()">
         <Icon name="next" :size="22" />
       </view>
       <view class="mini-btn" @tap.stop="ui.openNowPlaying('queue')">
@@ -98,7 +98,7 @@ onMounted(async () => {
       <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="haptic(); player.toggle()">
         <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />
       </view>
-      <view class="mini-btn" @tap.stop="player.next()">
+      <view class="mini-btn" @tap.stop="haptic(); player.next()">
         <Icon name="next" :size="24" :color="prefs.scheme.onSurfaceVariant" />
       </view>
     </view>

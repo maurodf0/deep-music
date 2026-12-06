@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue-lynx'
 
-import { consumeSheetBlock } from '../composables/sheetDrag'
-import { screenHeight } from '../config'
+import { consumeSheetBlock, registerSheet } from '../composables/sheetDrag'
+import { keyboard, screenHeight } from '../config'
+import { haptic } from '../services/native'
 import { useUiStore } from '../stores/ui'
 
 /**
@@ -63,12 +64,31 @@ function hide() {
   y.value = H
   timer = setTimeout(() => (shown.value = false), ui.reduceMotion ? 0 : DUR * 1000)
 }
+let unregister: (() => void) | null = null
+function track(o: boolean) {
+  unregister?.()
+  unregister = null
+  // tasto indietro e cambio pagina chiudono i fogli che si possono chiudere
+  if (o && props.dismissible) unregister = registerSheet(props.z, () => emit('close'))
+}
 watch(
   () => props.open,
-  (o) => (o ? show() : hide()),
+  (o) => {
+    track(o)
+    if (o) show()
+    else hide()
+  },
   { immediate: true },
 )
-onBeforeUnmount(clear)
+// aggiornamento in corso: il foglio non si può più chiudere
+watch(
+  () => props.dismissible,
+  () => track(props.open),
+)
+onBeforeUnmount(() => {
+  clear()
+  unregister?.()
+})
 
 /* --------------------------------------------------------------- gesto */
 type TouchEv = { touches?: Array<{ pageY?: number; clientY?: number; y?: number }>; changedTouches?: Array<{ pageY?: number; clientY?: number; y?: number }> }
@@ -92,6 +112,7 @@ function onMove(e: TouchEv) {
   if (!drag.active) {
     if (Math.abs(dy) < 6) return
     drag.active = true
+    haptic('grab')
     drag.y0 += dy > 0 ? 6 : -6
     dy = pointY(e) - drag.y0
   }
@@ -113,6 +134,7 @@ function onEnd() {
   smooth.value = true
   if (props.dismissible && (y.value > 120 || (v > 0.5 && y.value > 24))) {
     y.value = H
+    haptic('tick')
     emit('close')
   } else {
     y.value = 0
@@ -132,7 +154,7 @@ const dim = computed(() => ({
 </script>
 
 <template>
-  <view v-if="shown" class="bs-root" :style="{ zIndex: z }">
+  <view v-if="shown" class="bs-root" :style="{ zIndex: z, bottom: `${keyboard.h}px` }">
     <view class="bs-dim" :style="dim" />
     <view
       class="bs-panel"

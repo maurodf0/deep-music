@@ -32,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private var startedAt = 0L
     private var insetsTop = 0f
     private var insetsBottom = 0f
+    private var keyboardH = 0f
 
     private fun linkFrom(i: Intent?): String? {
         i ?: return null
@@ -82,6 +83,12 @@ class MainActivity : ComponentActivity() {
             insetsTop = bars.top / d
             insetsBottom = bars.bottom / d
             lynxView?.updateGlobalProps(globalProps())
+            // tastiera: l'interfaccia solleva i drawer (la finestra non si ridimensiona da sola)
+            val kb = maxOf(0, (insets.getInsets(WindowInsetsCompat.Type.ime()).bottom - bars.bottom)) / d
+            if (kb != keyboardH) {
+                keyboardH = kb
+                if (JsEvents.isAlive) JsEvents.send("deepKeyboard", "{\"h\":${kb.toInt()}}")
+            }
             insets
         }
 

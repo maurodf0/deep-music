@@ -38,6 +38,10 @@ export const useTogetherStore = defineStore('together', () => {
   const busy = ref(false)
   const error = ref('')
   const reactions = ref<FloatingReaction[]>([])
+  /** messaggi della sessione (gli ultimi 30) */
+  const chat = ref<{ id: number; name: string; text: string; mine: boolean }[]>([])
+  /** chi conduce: chi ha proposto cosa (id brano → nome) */
+  const suggestedBy: Record<string, string> = {}
 
   const active = computed(() => !!status.value.active && !status.value.ended)
   const isHost = computed(() => active.value && status.value.role === 'host')
@@ -92,6 +96,14 @@ export const useTogetherStore = defineStore('together', () => {
     await api.together.leave().catch(() => undefined)
     status.value = { active: false }
     reactions.value = []
+    chat.value = []
+    for (const k of Object.keys(suggestedBy)) delete suggestedBy[k]
+  }
+
+  function say(text: string) {
+    const t = text.trim().slice(0, 140)
+    if (!t) return
+    void api.together.say(t).catch(() => undefined)
   }
 
   function invite() {
@@ -173,7 +185,11 @@ export const useTogetherStore = defineStore('together', () => {
       ui.showToast(`${e.name} ascolta con te`)
     } else if (e.kind === 'leave') {
       ui.showToast(`${e.name} è uscito dalla sessione`)
+    } else if (e.kind === 'say' && e.text) {
+      chat.value = [...chat.value.slice(-29), { id: e.id, name: mine ? 'Tu' : e.name, text: e.text, mine }]
+      if (!mine && !ui.togetherOpen) ui.showToast(`${e.name}: ${e.text}`, { icon: 'together' })
     } else if (e.kind === 'suggest' && e.track && isHost.value) {
+      suggestedBy[e.track.id] = e.name
       player.addToQueue(e.track)
       ui.showToast(`${e.name} ha aggiunto «${e.track.title}»`)
     }
@@ -203,7 +219,7 @@ export const useTogetherStore = defineStore('together', () => {
   function pushState(force = false) {
     const t = player.current
     if (!t || (!force && !isHost.value)) return
-    void api.together.state(t, player.position, player.isPlaying || player.isLoading, player.upNext.slice(0, 5)).catch(() => undefined)
+    void api.together.state(t, player.position, player.isPlaying || player.isLoading, player.upNext.slice(0, 5), suggestedBy).catch(() => undefined)
   }
   // cambi immediati: brano e play/pausa
   watch(
@@ -211,7 +227,7 @@ export const useTogetherStore = defineStore('together', () => {
     () => isHost.value && pushState(),
   )
   /** ospite: i prossimi brani di chi conduce */
-  const upNext = computed<{ id: string; title: string; artist: string }[]>(() => (isGuest.value ? (status.value.state?.next ?? []) : []))
+  const upNext = computed<{ id: string; title: string; artist: string; by?: string }[]>(() => (isGuest.value ? (status.value.state?.next ?? []) : []))
 
   /** All'avvio: se il motore ha ancora una sessione aperta, si riprende. */
   async function resume() {
@@ -219,5 +235,5 @@ export const useTogetherStore = defineStore('together', () => {
     if (status.value.active) run()
   }
 
-  return { status, busy, error, reactions, active, isHost, isGuest, host, people, upNext, start, join, leave, invite, copyCode, react, suggest, resume, myName }
+  return { status, busy, error, reactions, chat, say, active, isHost, isGuest, host, people, upNext, start, join, leave, invite, copyCode, react, suggest, resume, myName }
 })

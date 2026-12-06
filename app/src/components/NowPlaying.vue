@@ -291,9 +291,11 @@ function artEnd() {
   dragX.value = 0
   if (dx < -90 && player.index < player.queue.length - 1) {
     swipeFrom = dx
+    haptic('tick')
     player.next()
   } else if (dx > 90 && player.index > 0) {
     swipeFrom = dx
+    haptic('tick')
     player.jumpTo(player.index - 1)
   }
 }
@@ -763,7 +765,7 @@ const blobs = computed(() => {
             <M3Button label="Condividi" icon="share" size="sm" @tap="sharePicked" />
           </view>
 
-          <QueuePanel v-else class="anim-rise" :text2="tone.text2" :text3="tone.text3" :panel="panel" />
+          <QueuePanel v-else-if="ui.playerTab === 'queue'" class="anim-rise" :text2="tone.text2" :text3="tone.text3" :panel="panel" />
         </template>
       </view>
 
@@ -821,7 +823,7 @@ const blobs = computed(() => {
             @touchstart="press('prev')"
             @touchend="release"
             @touchcancel="release"
-            @tap="player.previous()"
+            @tap="haptic(); player.previous()"
           >
             <Icon name="skipPrev" :size="28" :color="minimal ? ink.primary : skipIconColor" />
           </view>
@@ -843,7 +845,7 @@ const blobs = computed(() => {
             @touchstart="press('next')"
             @touchend="release"
             @touchcancel="release"
-            @tap="player.next()"
+            @tap="haptic(); player.next()"
           >
             <Icon name="skipNext" :size="28" :color="minimal ? ink.primary : skipIconColor" />
           </view>

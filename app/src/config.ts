@@ -41,6 +41,9 @@ export const viewport = reactive({ w: 0, h: 0 })
   viewport.h = Number(gp.winH) || 0
 }
 
+/** Altezza della tastiera a schermo in px (0 = chiusa): i drawer salgono sopra. */
+export const keyboard = reactive({ h: 0 })
+
 /** Larghezza della barra laterale nel layout desktop. */
 export const SIDEBAR_W = 232
 /** Altezza della barra del player in basso nel layout desktop. */
@@ -50,7 +53,8 @@ const MAX_CONTENT = 1200
 /** Larghezza della coda fissa a destra (desktop con finestra larga). */
 export const SIDE_QUEUE_W = 340
 /** Spazio minimo che deve restare ai contenuti per mostrare la coda a destra. */
-const SIDE_QUEUE_MIN_CONTENT = 720
+const SIDE_QUEUE_MIN_CONTENT = 440
+/** (finestra da 1024 px in su: 1024 − barra laterale − coda ≈ 450) */
 /** Coda a destra visibile (lo decide App.vue: preferenza, brano in corso, larghezza). */
 export const layout = reactive({ sideQueue: false })
 

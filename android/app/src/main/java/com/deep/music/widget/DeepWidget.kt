@@ -16,7 +16,7 @@ import com.deep.music.auto.PlayerHub
 import okhttp3.Request
 
 /** Widget: copertina, titolo, artista e comandi del brano in riproduzione. */
-class DeepWidget : AppWidgetProvider() {
+open class DeepWidget : AppWidgetProvider() {
     companion object {
         private const val ACTION = "com.deep.music.WIDGET"
         private var lastArt: String? = null
@@ -24,13 +24,22 @@ class DeepWidget : AppWidgetProvider() {
 
         fun refresh(context: Context) {
             val mgr = AppWidgetManager.getInstance(context)
-            val ids = mgr.getAppWidgetIds(ComponentName(context, DeepWidget::class.java))
-            if (ids.isEmpty()) return
+            for ((cls, layout) in listOf(DeepWidget::class.java to R.layout.widget_deep, DeepWidgetLarge::class.java to R.layout.widget_deep_large)) {
+                val ids = mgr.getAppWidgetIds(ComponentName(context, cls))
+                if (ids.isNotEmpty()) update(context, mgr, ids, layout)
+            }
+        }
+
+        private fun update(context: Context, mgr: AppWidgetManager, ids: IntArray, layout: Int) {
             val p = PlayerHub.active
             val m = p?.mediaMetadata
-            val views = RemoteViews(context.packageName, R.layout.widget_deep)
+            val views = RemoteViews(context.packageName, layout)
             views.setTextViewText(R.id.w_title, m?.title ?: "Deep")
             views.setTextViewText(R.id.w_artist, m?.artist ?: "Tocca per aprire")
+            if (layout == R.layout.widget_deep_large) {
+                val next = if (p != null && p.hasNextMediaItem()) p.getMediaItemAt(p.nextMediaItemIndex).mediaMetadata.title else null
+                views.setTextViewText(R.id.w_next_title, if (next != null) "Dopo: $next" else "")
+            }
             views.setImageViewResource(R.id.w_play, if (p?.isPlaying == true) R.drawable.ic_w_pause else R.drawable.ic_w_play)
             views.setOnClickPendingIntent(R.id.w_root, PendingIntent.getActivity(
                 context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
@@ -50,7 +59,7 @@ class DeepWidget : AppWidgetProvider() {
                         Bridge.http.newCall(Request.Builder().url(art).build()).execute().use { res ->
                             val bytes = res.body?.bytes() ?: return@use
                             val b = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@use
-                            artBitmap = Bitmap.createScaledBitmap(b, 240, (240f * b.height / b.width).toInt(), true)
+                            artBitmap = Bitmap.createScaledBitmap(b, 400, (400f * b.height / b.width).toInt(), true)
                             refresh(context)
                         }
                     } catch (_: Exception) {
@@ -78,3 +87,6 @@ class DeepWidget : AppWidgetProvider() {
         }
     }
 }
+
+/** Versione grande: copertina in grande, brano successivo e comandi. */
+class DeepWidgetLarge : DeepWidget()

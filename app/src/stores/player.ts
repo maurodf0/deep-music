@@ -42,6 +42,14 @@ export interface PlayContext {
   id?: string
 }
 
+/** ultima sessione di ascolto, per «Riprendi da dove eri» */
+export interface LastSession {
+  queue: Track[]
+  pos: number
+  ctx: PlayContext
+  at: number
+}
+
 export const playContext = (kind: PlayContextKind, label: string, id?: string): PlayContext => ({ kind, label, id })
 
 /** contesti in cui la scelta dei brani non è dell'utente: lì si saltano quelli nascosti */
@@ -158,6 +166,35 @@ export const usePlayerStore = defineStore('player', () => {
     if (ids.length > 200) for (const id of ids.slice(0, ids.length - 200)) delete episodePos[id]
     saveState('episodes', episodePos, 1500)
   }
+  /* ------------------------------- «Riprendi da dove eri»: l'ultima sessione, anche dopo un riavvio */
+  const lastSession = shallowRef<LastSession | null>(null)
+  void loadState<LastSession>('lastSession').then((v) => {
+    if (v?.queue?.length && !lastSession.value) lastSession.value = v
+  })
+  let lastSavedAt = 0
+  function rememberSession(force = false) {
+    const t = current.value
+    if (!t || position.value < 3 || soundtrack.value) return
+    const now = Date.now()
+    if (!force && now - lastSavedAt < 5000) return
+    lastSavedAt = now
+    const s: LastSession = {
+      queue: queue.value.slice(Math.max(0, index.value), Math.max(0, index.value) + 30),
+      pos: Math.floor(position.value),
+      ctx: context.value ?? playContext('single', t.title, t.id),
+      at: now,
+    }
+    lastSession.value = s
+    saveState('lastSession', s, 1000)
+  }
+  /** Riparte dall'ultimo brano, al punto esatto. */
+  function resumeLast() {
+    const s = lastSession.value
+    if (!s?.queue.length) return
+    pendingStart = { id: s.queue[0].id, pos: s.pos }
+    playQueue(s.queue, 0, { context: s.ctx, shuffle: false })
+  }
+
   /** punto di partenza scelto (segnalibro) per il prossimo brano caricato */
   let pendingStart: { id: string; pos: number } | null = null
   /** Riproduce un episodio da un punto preciso (segnalibri). */
@@ -183,6 +220,7 @@ export const usePlayerStore = defineStore('player', () => {
       position.value = e.position
       if (e.duration && e.duration > 0) duration.value = e.duration
       if (current.value?.podcast) rememberEpisode(current.value, e.position, duration.value)
+      rememberSession()
       // timer: negli ultimi 12 secondi il volume scende dolcemente
       if (typeof sleepAt.value === 'number' && Date.now() >= sleepAt.value - 12000) {
         sleepAt.value = null
@@ -193,6 +231,7 @@ export const usePlayerStore = defineStore('player', () => {
       // (cambio di stato + stop della riproduzione): si avanza una volta sola
       const wasEnded = state.value === 'ended'
       state.value = e.state
+      if (e.state === 'paused') rememberSession(true)
       if (e.state === 'paused' && current.value?.podcast) rememberEpisode(current.value, position.value, duration.value, true)
       if (e.state === 'error') lastError.value = e.error ?? 'Riproduzione non riuscita'
       if (e.state === 'ended' && !wasEnded) onEnded()
@@ -804,6 +843,8 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   return {
+    lastSession,
+    resumeLast,
     playFrom,
     speed,
     setSpeed,

@@ -92,6 +92,11 @@ async function join() {
   await together.join(code.value)
   if (together.active) joining.value = false
 }
+const msg = ref('')
+function sendMsg() {
+  together.say(msg.value)
+  msg.value = ''
+}
 function initial(n: string) {
   return (n.trim()[0] ?? '?').toUpperCase()
 }
@@ -203,14 +208,24 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       </view>
 
       <view v-if="together.upNext.length">
-        <text class="tg-label">Dopo questo brano</text>
+        <text class="tg-label">Coda condivisa</text>
         <view v-for="nx in together.upNext" :key="nx.id" class="row tg-next">
           <Artwork :src="thumb(nx.id)" :size="40" :seed="nx.id" :radius="8" />
           <view class="fill tg-next-text">
             <text class="tg-next-t" text-maxline="1">{{ nx.title }}</text>
-            <text class="tg-next-a" text-maxline="1">{{ nx.artist }}</text>
+            <text class="tg-next-a" text-maxline="1">{{ nx.artist }}{{ nx.by ? ` · proposto da ${nx.by}` : '' }}</text>
           </view>
         </view>
+      </view>
+
+      <text class="tg-label">Chat</text>
+      <view v-for="m in together.chat.slice(-5)" :key="m.id" class="tg-msg" :class="{ 'tg-msg--me': m.mine }">
+        <text class="tg-msg-n">{{ m.name }}</text>
+        <text class="tg-msg-t">{{ m.text }}</text>
+      </view>
+      <view class="row tg-say">
+        <input class="tg-input fill" :value="msg" placeholder="Scrivi a tutti…" :maxlength="140" confirm-type="send" @input="(e: any) => (msg = e.detail.value)" @confirm="sendMsg" />
+        <view class="tg-say-btn" :style="{ backgroundColor: accent }" @tap="sendMsg"><Icon name="chevronRight" :size="20" :color="onAccent" /></view>
       </view>
 
       <text class="tg-label">Reazioni</text>
@@ -518,5 +533,35 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   margin-top: 1px;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.6);
+}
+.tg-msg {
+  margin-top: 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.07);
+}
+.tg-msg--me {
+  background-color: rgba(255, 255, 255, 0.13);
+}
+.tg-msg-n {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.6);
+}
+.tg-msg-t {
+  font-size: 15px;
+  color: #ffffff;
+}
+.tg-say {
+  align-items: center;
+  margin-top: 8px;
+}
+.tg-say-btn {
+  width: 44px;
+  height: 44px;
+  margin-left: 8px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
 }
 </style>

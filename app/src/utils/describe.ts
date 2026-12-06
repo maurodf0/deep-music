@@ -92,8 +92,11 @@ const STOP = new Set(
 const fold = (s: string) =>
   s
     .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[àáâäã]/g, 'a')
+    .replace(/[èéêë]/g, 'e')
+    .replace(/[ìíîï]/g, 'i')
+    .replace(/[òóôöõ]/g, 'o')
+    .replace(/[ùúûü]/g, 'u')
     .replace(/[^a-z0-9& ]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
