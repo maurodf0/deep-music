@@ -140,6 +140,10 @@ desktop/mac/build.sh          # app Mac
 ios/build.sh [device]         # app iPhone (simulatore o dispositivo)
 ```
 
+La release contiene anche `Deep-Music-<versione>-ios-unsigned.ipa`, costruito
+da [`ios.yml`](.github/workflows/ios.yml) dopo ogni release. Non è firmato:
+per installarlo su iPhone serve AltStore, Sideloadly o un certificato tuo.
+
 ### Pubblicare una versione
 
 Segreti del repository richiesti da `release.yml`:

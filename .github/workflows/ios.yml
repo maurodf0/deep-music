@@ -1,0 +1,113 @@
+# App iPhone: compila Deep Music per iOS (senza firma) e allega l'.ipa alla
+# release. Parte da sola dopo ogni «Release» riuscita, oppure a mano.
+# L'.ipa non è firmato: si installa con AltStore, Sideloadly o il proprio
+# certificato (vedi README).
+name: iOS
+
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios
+  cancel-in-progress: false
+
+jobs:
+  web:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            bridge/pnpm-lock.yaml
+      - name: Motore e interfaccia
+        run: |
+          (cd bridge && pnpm install --frozen-lockfile && pnpm build:mobile)
+          (cd app && pnpm install --frozen-lockfile && pnpm build)
+          bash desktop/build-web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-files
+          retention-days: 1
+          path: |
+            bridge/dist/bridge.mjs
+            desktop/web-dist
+
+  ios:
+    needs: web
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-files
+
+      - name: NodeMobile per iOS
+        run: |
+          mkdir -p ios/vendor/nm-ios /tmp/nm
+          curl -sSL -o /tmp/nm.zip https://github.com/nodejs-mobile/nodejs-mobile/releases/download/v18.20.4/nodejs-mobile-v18.20.4-ios.zip
+          unzip -q /tmp/nm.zip -d /tmp/nm
+          X=$(find /tmp/nm -name NodeMobile.xcframework -maxdepth 4 | head -1)
+          test -n "$X"
+          cp -R "$X" ios/vendor/nm-ios/
+
+      - name: Progetto Xcode
+        working-directory: ios
+        run: |
+          sudo gem install xcodeproj --no-document
+          rm -rf Resources && mkdir -p Resources/engine
+          cp ../bridge/dist/bridge.mjs ../desktop/engine-main.mjs ../desktop/ios-fetch.mjs Resources/engine/
+          cp -R ../desktop/web-dist Resources/web
+          ruby gen.rb
+
+      - name: Compila (iPhone, senza firma)
+        working-directory: ios
+        run: |
+          xcodebuild -project DeepMusic.xcodeproj -target DeepMusic -sdk iphoneos -configuration Release \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO SYMROOT="$PWD/build" build | tail -15
+
+      - name: Pacchetto .ipa
+        id: ipa
+        working-directory: ios
+        run: |
+          V=$(node -p "require('../version.json').version")
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R build/Release-iphoneos/DeepMusic.app build/ipa/Payload/
+          (cd build/ipa && zip -qry "../Deep-Music-$V-ios-unsigned.ipa" Payload)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          ls -lh build/*.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Deep-Music-ios-unsigned
+          path: ios/build/*.ipa
+
+      - name: Carica nella release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=${{ steps.ipa.outputs.version }}
+          if gh release view "v$V" >/dev/null 2>&1; then
+            gh release upload "v$V" ios/build/*.ipa --clobber
+          else
+            echo "Nessuna release v$V: l'.ipa resta tra gli artifact del run."
+          fi
