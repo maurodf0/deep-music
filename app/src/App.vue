@@ -296,10 +296,10 @@ onMounted(async () => {
   <page class="app" :style="prefs.themeVars">
     <Sidebar v-if="desktop && !fullscreen" />
     <view :key="layoutKey" class="stage" :style="stageStyle">
-    <ColorWave :color="prefs.accent.colors[0]" :strength="0.22" />
+    <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
     <view class="route-shell">
       <RouterView v-slot="{ Component, route }">
-        <Transition name="page" mode="out-in">
+        <Transition name="page" mode="out-in" :css="!ui.reduceMotion">
           <KeepAlive :max="10">
             <component :is="Component" :key="route.fullPath" />
           </KeepAlive>

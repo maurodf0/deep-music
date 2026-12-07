@@ -625,7 +625,7 @@ const blobs = computed(() => {
     </view>
 
     <!-- cambio brano: il nuovo colore entra dal centro -->
-    <ColorWave v-if="prefs.state.animatedPlayer" :color="surface.accent" :strength="0.26" />
+    <ColorWave v-if="prefs.state.animatedPlayer && !ui.reduceMotion" :color="surface.accent" :strength="0.26" />
 
     <!-- colori animati: macchie di colore della copertina che si muovono piano -->
     <view v-if="prefs.state.animatedPlayer" class="np-blobs" :style="blobArea">
