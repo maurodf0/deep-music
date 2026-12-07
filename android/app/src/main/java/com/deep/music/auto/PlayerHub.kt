@@ -92,10 +92,7 @@ object PlayerHub {
         val ds = OkHttpDataSource.Factory(Bridge.http)
         return ExoPlayer.Builder(appContext)
             .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setDataSourceFactory(ds))
-            .setAudioAttributes(
-                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
-                false,
-            )
+            .setAudioAttributes(attributes(), false)
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
@@ -341,6 +338,25 @@ object PlayerHub {
         } catch (_: Exception) {
             // alcuni dispositivi non espongono l'equalizzatore
         }
+    }
+
+    /* ------------------------------------------------------ audio spaziale */
+    private var spatial = false
+
+    private fun attributes(): AudioAttributes =
+        AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            // spento: stereo com'è registrato; acceso: il sistema spazializza con le cuffie compatibili
+            .setSpatializationBehavior(if (spatial) C.SPATIALIZATION_BEHAVIOR_AUTO else C.SPATIALIZATION_BEHAVIOR_NEVER)
+            .build()
+
+    fun setSpatial(on: Boolean) = main.post {
+        if (on == spatial || !ready) { spatial = on; return@post }
+        spatial = on
+        // solo il player attivo gestisce il focus audio
+        exo.setAudioAttributes(attributes(), true)
+        standby.setAudioAttributes(attributes(), false)
     }
 
     /* ------------------------------------------- equalizzatore a 10 bande */

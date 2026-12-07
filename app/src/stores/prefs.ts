@@ -85,6 +85,8 @@ interface PrefsState {
   eq: EqPreset
   /** bande dell'equalizzatore personalizzato (dB, 10 valori) */
   eqBands: number[]
+  /** audio spaziale per le cuffie compatibili (Android 13+) */
+  spatialAudio: boolean
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -146,6 +148,7 @@ const DEFAULTS: PrefsState = {
   crossfade: 0,
   eq: 'flat',
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  spatialAudio: false,
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,

@@ -151,6 +151,11 @@ export const usePlayerStore = defineStore('player', () => {
     },
     { immediate: true },
   )
+  watch(
+    () => [prefs.loaded, prefs.state.spatialAudio] as const,
+    ([loaded, on]) => loaded && engine.setSpatial?.(on),
+    { immediate: true },
+  )
 
   /* ------------------------------------------- podcast: riprendi dall'ultimo punto */
   // id episodio → secondi ascoltati (solo su questo dispositivo, ultimi 200 episodi)

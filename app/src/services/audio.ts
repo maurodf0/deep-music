@@ -46,6 +46,8 @@ export interface AudioEngine {
    * limitatore contro la distorsione. false se il motore non lo supporta.
    */
   setEqBands?(gains: number[]): boolean
+  /** audio spaziale per le cuffie compatibili (Android 13+); false se non supportato */
+  setSpatial?(on: boolean): boolean
   /** timer di spegnimento: sfuma e mette in pausa */
   fadeOutAndPause(sec: number): void
   /**
@@ -145,6 +147,11 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   setEqBands(gains: number[]) {
     if (!this.mod.setEqBands) return false
     this.mod.setEqBands(JSON.stringify(gains.map((g) => Math.round(g * 10) / 10)))
+    return true
+  }
+  setSpatial(on: boolean) {
+    if (!this.mod.setSpatial) return false
+    this.mod.setSpatial(on)
     return true
   }
   fadeOutAndPause(sec: number) {

@@ -338,6 +338,19 @@ const SERVICES = [
             </view>
           </view>
 
+          <template v-if="platform === 'Android'">
+            <text class="set-label">Audio spaziale</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="prefs.state.spatialAudio = !prefs.state.spatialAudio">
+                <view class="fill">
+                  <text class="set-row-title">Suono che ti avvolge in cuffia</text>
+                  <text class="set-row-sub">Con cuffie compatibili e Android 13 o successivo la musica sembra arrivare da intorno a te. Spento, il suono resta stereo com'è stato registrato.</text>
+                </view>
+                <M3Switch :on="prefs.state.spatialAudio" />
+              </view>
+            </view>
+          </template>
+
           <text class="set-label">Timer di spegnimento</text>
           <view class="set-card">
             <text class="set-row-sub">Si imposta dal player: pulsante con i cursori → Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>
