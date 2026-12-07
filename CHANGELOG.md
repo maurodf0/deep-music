@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.21.1 — 2026-12-07
+
+- Nuove aperture del player: «Scheda» (il player sale come una carta e la pagina dietro arretra) e «Zoom» (il player emerge dal mini player). Le trovi in Aspetto → «Apertura del player», insieme a «Dal basso»
+
 ## 0.21.0 — 2026-12-07
 
 - Equalizzatore a 10 bande: 8 preset (Rock, Elettronica, Acustico…) o le tue bande, con un margine automatico che evita la distorsione. Lo trovi nelle Impostazioni e nel pannello audio del player (Android, Mac e Windows)
