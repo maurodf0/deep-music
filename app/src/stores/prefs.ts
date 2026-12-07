@@ -9,6 +9,7 @@ import { accentPair } from '../utils/color'
 import { m3Scheme, m3Vars, type ColorStyle } from '../utils/m3'
 import { setInk } from '../utils/tokens'
 import { type Intensity, type SurfaceStyle } from '../utils/surface'
+import type { PlayerTransition } from './ui'
 import type { EqPreset } from '../services/audio'
 
 export const ACCENTS = {
@@ -97,7 +98,7 @@ interface PrefsState {
   /** il player pulsa con la musica (alone e colori animati) */
   reactivePlayer: boolean
   /** apertura del player sul telefono: si allarga il mini player, vola la copertina o sale dal basso */
-  playerTransition: 'expand' | 'fly' | 'slide'
+  playerTransition: PlayerTransition
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -161,7 +162,7 @@ const DEFAULTS: PrefsState = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
   reactivePlayer: true,
-  playerTransition: 'expand',
+  playerTransition: 'sheet',
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,
@@ -176,7 +177,7 @@ const DEFAULTS: PrefsState = {
   skipSilence: false,
   recapPreview: false,
   autoUpdate: true,
-  v: 7,
+  v: 8,
 }
 
 export const usePrefsStore = defineStore('prefs', () => {
@@ -207,6 +208,11 @@ export const usePrefsStore = defineStore('prefs', () => {
         order.splice(at >= 0 ? at + 1 : 0, 0, 'local-mix-now')
         const hidden = [...state.homeHidden, ...OPTIONAL_SHELVES.filter((id) => !state.homeHidden.includes(id))]
         Object.assign(state, { homeOrder: order, homeHidden: hidden, v: 7 })
+      }
+      // v8: «Si allarga» e «Copertina» non ci sono più: si passa alla scheda
+      if (!saved.v || saved.v < 8) {
+        if (!['sheet', 'zoom', 'slide'].includes(state.playerTransition)) state.playerTransition = 'sheet'
+        state.v = 8
       }
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura

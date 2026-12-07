@@ -4,7 +4,6 @@ import { RouterView, useRouter } from 'vue-router'
 
 import ColorWave from './components/ColorWave.vue'
 import CoverFlight from './components/CoverFlight.vue'
-import PlayerMorph from './components/PlayerMorph.vue'
 import DesktopBar from './components/DesktopBar.vue'
 import DesktopNowPlaying from './components/DesktopNowPlaying.vue'
 import SideQueue from './components/SideQueue.vue'
@@ -203,6 +202,11 @@ watch(
     stats.newBadge = null
   },
 )
+/** la pagina sotto il player: arretra (scheda) o si allontana (zoom) */
+const behindClass = computed(() => {
+  if (desktop.value || !ui.nowPlayingOpen) return ''
+  return ui.playerMotion === 'sheet' ? 'behind-sheet' : ui.playerMotion === 'zoom' ? 'behind-zoom' : ''
+})
 const stageStyle = computed(() => {
   if (!desktop.value) return {}
   const cw = contentWidth()
@@ -250,7 +254,7 @@ watch(
 )
 watch(
   () => prefs.state.playerTransition,
-  (v) => (ui.playerTransition = v ?? 'expand'),
+  (v) => (ui.playerTransition = v ?? 'sheet'),
   { immediate: true },
 )
 
@@ -297,7 +301,7 @@ onMounted(async () => {
     <Sidebar v-if="desktop && !fullscreen" />
     <view :key="layoutKey" class="stage" :style="stageStyle">
     <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
-    <view class="route-shell">
+    <view class="route-shell" :class="behindClass">
       <RouterView v-slot="{ Component, route }">
         <Transition name="page" mode="out-in" :css="!ui.reduceMotion">
           <KeepAlive :max="10">
@@ -309,10 +313,13 @@ onMounted(async () => {
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
     <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
-    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion === 'slide' }" :style="miniBottom" />
+    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' }" :style="miniBottom" />
     <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
 
-    <Transition :name="ui.playerMotion === 'fly' ? 'np-fade' : ui.playerMotion === 'expand' ? 'np-expand' : 'np-slide'">
+    <Transition name="np-dim">
+      <view v-if="ui.nowPlayingOpen && !desktop && ui.playerMotion === 'sheet'" class="np-dim" :user-interaction-enabled="false" />
+    </Transition>
+    <Transition :name="`np-${ui.playerMotion === 'fly' ? 'fade' : ui.playerMotion}`">
       <NowPlaying v-if="ui.nowPlayingOpen && !desktop" />
     </Transition>
 
@@ -348,7 +355,6 @@ onMounted(async () => {
     <DesktopBar v-if="desktop && !fullscreen && player.current" />
     <!-- copertina in volo e mini player che si allarga: sopra tutto, coordinate della finestra -->
     <CoverFlight />
-    <PlayerMorph />
   </page>
 </template>
 
@@ -394,15 +400,63 @@ onMounted(async () => {
   transform: translateY(100%);
   opacity: 0.85;
 }
-/* «Espandi»: la scheda che cresce copre il player, che intanto compare */
-.np-expand-enter-active {
-  transition: opacity 0.22s ease-out 0.12s;
+/*
+ * «Scheda»: il player sale come una carta e la pagina dietro arretra
+ * (si rimpicciolisce, si arrotonda e si scurisce); in chiusura il contrario.
+ */
+.route-shell {
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.4s cubic-bezier(0.2, 0, 0, 1), border-radius 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.np-expand-leave-active {
-  transition: opacity 0.16s ease-in;
+.behind-sheet {
+  transform: scale(0.92);
+  border-radius: 28px;
+  overflow: hidden;
 }
-.np-expand-enter-from,
-.np-expand-leave-to {
+.np-dim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+.np-dim-enter-active,
+.np-dim-leave-active {
+  transition: opacity 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.np-dim-enter-from,
+.np-dim-leave-to {
+  opacity: 0;
+}
+.np-sheet-enter-active {
+  transition: transform 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.np-sheet-leave-active {
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.np-sheet-enter-from,
+.np-sheet-leave-to {
+  transform: translateY(100%);
+}
+/*
+ * «Zoom»: il player emerge dal basso crescendo e schiarendosi, la pagina
+ * dietro si allontana e svanisce (asse Z di Material).
+ */
+.behind-zoom {
+  transform: scale(1.06);
+  opacity: 0;
+}
+.np-zoom-enter-active {
+  transform-origin: 50% 100%;
+  transition: transform 0.42s cubic-bezier(0.2, 0, 0, 1), opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+}
+.np-zoom-leave-active {
+  transform-origin: 50% 100%;
+  transition: transform 0.3s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.24s cubic-bezier(0.3, 0, 0.8, 0.15);
+}
+.np-zoom-enter-from,
+.np-zoom-leave-to {
+  transform: scale(0.88);
   opacity: 0;
 }
 /* con la copertina in volo il player entra ed esce in dissolvenza */

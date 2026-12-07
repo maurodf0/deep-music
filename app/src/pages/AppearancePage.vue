@@ -60,8 +60,8 @@ const previewBand = computed(() => ({
 /** interruttori del player (la barra ondulata solo con i colori Material 3) */
 const desktop = isDesktop()
 const TRANSITION_SUB: Record<string, string> = {
-  expand: 'Il mini player si allarga fino a diventare il player',
-  fly: 'La copertina vola dal mini player al player',
+  sheet: 'Il player sale come una carta e la pagina dietro arretra',
+  zoom: 'Il player emerge dal mini player e la pagina si allontana',
   slide: 'Il player sale dal basso',
 }
 type ToggleKey = 'wavyProgress' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
@@ -239,8 +239,8 @@ const fakeRows = [
             <ButtonGroup
               v-model="prefs.state.playerTransition"
               :options="[
-                { key: 'expand', label: 'Si allarga' },
-                { key: 'fly', label: 'Copertina' },
+                { key: 'sheet', label: 'Scheda' },
+                { key: 'zoom', label: 'Zoom' },
                 { key: 'slide', label: 'Dal basso' },
               ]"
             />
