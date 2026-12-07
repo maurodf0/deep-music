@@ -31,6 +31,12 @@ export interface SmartPlaylist {
 
 export type StatsRange = '7d' | '30d' | 'year' | 'all'
 
+export type DayPart = 'morning' | 'afternoon' | 'evening' | 'night'
+/** mattino 5–12, pomeriggio 12–18, sera 18–23, notte 23–5 */
+export function dayPartOf(hour: number): DayPart {
+  return hour >= 5 && hour < 12 ? 'morning' : hour >= 12 && hour < 18 ? 'afternoon' : hour >= 18 && hour < 23 ? 'evening' : 'night'
+}
+
 const MAX_EVENTS = 20000
 /** Come Spotify: un ascolto "conta" dopo 30 secondi (o metà brano se più corto). */
 const MIN_PLAY_MS = 30_000
@@ -525,6 +531,37 @@ export const useStatsStore = defineStore('stats', () => {
     return out
   }
 
+  /* ---------------------------------------------- mix per momento del giorno */
+  /**
+   * I brani che ascolti in quel momento della giornata (ultimi 90 giorni, i
+   * più recenti pesano di più). Si rimescola ogni giorno: stessi gusti, ordine
+   * e scelta un po' diversi. Vuoto se gli ascolti in quella fascia sono pochi.
+   */
+  function dayMix(part: DayPart, n = 30): Track[] {
+    const now = Date.now()
+    const score = new Map<string, { p: PlayEvent; s: number }>()
+    for (const p of inWindow(now - 90 * DAY)) {
+      if (dayPartOf(new Date(p.at).getHours()) !== part || p.ms < 30_000) continue
+      const e = score.get(p.id) ?? { p, s: 0 }
+      e.s += Math.pow(0.5, (now - p.at) / (30 * DAY))
+      e.p = p
+      score.set(p.id, e)
+    }
+    if (score.size < 6) return []
+    const day = Math.floor((now - new Date().getTimezoneOffset() * 60000) / DAY)
+    let seed = (day * 2654435761 + part.length * 97) >>> 0
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0
+      return seed / 4294967296
+    }
+    // ordine per gusto, con un po' di caso ogni giorno
+    return [...score.values()]
+      .map((e) => ({ e, k: e.s * (0.6 + rnd() * 0.8) }))
+      .sort((a, b) => b.k - a.k)
+      .slice(0, n)
+      .map((x) => toTrack(x.e.p))
+  }
+
   function recentTracks(n = 12): Track[] {
     const seen = new Set<string>()
     const out: Track[] = []
@@ -569,6 +606,7 @@ export const useStatsStore = defineStore('stats', () => {
     newBadge,
     checkBadges,
     recentTracks,
+    dayMix,
     clear,
   }
 })

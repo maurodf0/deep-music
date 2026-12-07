@@ -38,8 +38,15 @@ export const LOCAL_SHELVES = {
   'local-for-you': 'Consigliati per te',
   'local-top': 'I tuoi più ascoltati',
   'local-liked': 'Brani che ti piacciono',
+  'local-mix-now': 'Il mix di adesso',
+  'local-mix-morning': 'Mix del mattino',
+  'local-mix-afternoon': 'Mix del pomeriggio',
+  'local-mix-evening': 'Mix della sera',
+  'local-mix-night': 'Mix della notte',
 } as const
 export type LocalShelfId = keyof typeof LOCAL_SHELVES
+/** mix per momento della giornata: nascosti finché non li accendi da «Personalizza Home» */
+export const OPTIONAL_SHELVES: LocalShelfId[] = ['local-mix-morning', 'local-mix-afternoon', 'local-mix-evening', 'local-mix-night']
 
 interface PrefsState {
   bridgeUrl: string
@@ -136,8 +143,8 @@ const DEFAULTS: PrefsState = {
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
   artworkCorners: 'rounded',
-  homeOrder: ['local-recent', 'local-releases', 'local-for-you'],
-  homeHidden: [],
+  homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
+  homeHidden: [...OPTIONAL_SHELVES],
   pinnedMoods: [],
   recentSearches: [],
   lyricsTranslate: false,
@@ -169,7 +176,7 @@ const DEFAULTS: PrefsState = {
   skipSilence: false,
   recapPreview: false,
   autoUpdate: true,
-  v: 6,
+  v: 7,
 }
 
 export const usePrefsStore = defineStore('prefs', () => {
@@ -192,6 +199,14 @@ export const usePrefsStore = defineStore('prefs', () => {
         const at = order.indexOf('local-recent')
         order.splice(at >= 0 ? at + 1 : 0, 0, 'local-releases')
         Object.assign(state, { homeOrder: order, v: 6 })
+      }
+      // v7: «Il mix di adesso» dopo le nuove uscite; i mix fissi partono nascosti
+      if (!saved.v || saved.v < 7) {
+        const order = state.homeOrder.filter((id) => id !== 'local-mix-now')
+        const at = order.indexOf('local-releases')
+        order.splice(at >= 0 ? at + 1 : 0, 0, 'local-mix-now')
+        const hidden = [...state.homeHidden, ...OPTIONAL_SHELVES.filter((id) => !state.homeHidden.includes(id))]
+        Object.assign(state, { homeOrder: order, homeHidden: hidden, v: 7 })
       }
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
@@ -345,7 +360,7 @@ export const usePrefsStore = defineStore('prefs', () => {
 
   function resetHome() {
     state.homeOrder = [...DEFAULTS.homeOrder]
-    state.homeHidden = []
+    state.homeHidden = [...DEFAULTS.homeHidden]
     state.pinnedMoods = []
   }
 

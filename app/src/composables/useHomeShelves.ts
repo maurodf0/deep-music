@@ -1,13 +1,20 @@
-import { computed, watch } from 'vue-lynx'
+import { computed, ref, watch } from 'vue-lynx'
 
 import type { ExploreFeed, HomeFeed, MoodChip, Shelf, ShelfItem, Track } from '../../../shared/music'
 import { api } from '../api/client'
 import { useLibraryStore } from '../stores/library'
-import { LOCAL_SHELVES, usePrefsStore } from '../stores/prefs'
-import { useStatsStore } from '../stores/stats'
+import { LOCAL_SHELVES, usePrefsStore, type LocalShelfId } from '../stores/prefs'
+import { dayPartOf, useStatsStore, type DayPart } from '../stores/stats'
 import { useReleasesStore } from '../stores/releases'
 import { artistNames } from '../utils/format'
 import { useResource } from './useResource'
+
+/** ora corrente: il «mix di adesso» cambia quando cambia la fascia del giorno */
+const clockHour = ref(new Date().getHours())
+setInterval(() => {
+  const h = new Date().getHours()
+  if (h !== clockHour.value) clockHour.value = h
+}, 60_000)
 
 const asItems = (tracks: Track[]): ShelfItem[] => tracks.map((track) => ({ type: 'track', track }))
 
@@ -79,6 +86,23 @@ export function useHomeShelves() {
         items: picks.items,
         source: 'local',
       })
+    }
+    const MIX: Record<DayPart, { id: LocalShelfId; now: string; sub: string }> = {
+      morning: { id: 'local-mix-morning', now: 'Il tuo mix del mattino', sub: 'Quello che ascolti di mattina' },
+      afternoon: { id: 'local-mix-afternoon', now: 'Il tuo mix del pomeriggio', sub: 'Quello che ascolti di pomeriggio' },
+      evening: { id: 'local-mix-evening', now: 'Il tuo mix della sera', sub: 'Quello che ascolti la sera' },
+      night: { id: 'local-mix-night', now: 'Il tuo mix della notte', sub: 'Quello che ascolti di notte' },
+    }
+    const current = dayPartOf(clockHour.value)
+    const nowMix = stats.dayMix(current)
+    if (nowMix.length) {
+      out.push({ id: 'local-mix-now', title: MIX[current].now, subtitle: 'Cambia con l\'ora · nuovo ogni giorno', layout: 'cards', items: asItems(nowMix), source: 'local' })
+    }
+    for (const part of Object.keys(MIX) as DayPart[]) {
+      // i mix fissi si calcolano solo se accesi
+      if (prefs.state.homeHidden.includes(MIX[part].id)) continue
+      const t = part === current ? nowMix : stats.dayMix(part)
+      if (t.length) out.push({ id: MIX[part].id, title: LOCAL_SHELVES[MIX[part].id], subtitle: `${MIX[part].sub} · nuovo ogni giorno`, layout: 'cards', items: asItems(t), source: 'local' })
     }
     const top = stats.topTracks('30d', 16).map((r) => r.track)
     if (top.length >= 4) {
