@@ -12,7 +12,6 @@ import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore, type PlayerTab } from '../stores/ui'
 import { contrast, glow, mix, playerBackground, rgba } from '../utils/color'
-import type { EqPreset } from '../services/audio'
 import { useCastStore } from '../stores/cast'
 import { useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
@@ -27,6 +26,8 @@ import Icon from './Icon.vue'
 import { hasBedsideNative, haptic } from '../services/native'
 import { copyText, shareCard } from '../services/share'
 import { useBedsideStore } from '../stores/bedside'
+import { blockSheetDrag } from '../composables/sheetDrag'
+import EqEditor from './EqEditor.vue'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
@@ -441,13 +442,6 @@ const sleepLabel = computed(() => {
   return ''
 })
 const CROSSFADE = [0, 3, 6, 9, 12]
-const EQS: Array<{ key: EqPreset; label: string }> = [
-  { key: 'flat', label: 'Normale' },
-  { key: 'bass', label: 'Bassi' },
-  { key: 'vocal', label: 'Voce' },
-  { key: 'treble', label: 'Acuti' },
-  { key: 'loud', label: 'Loudness' },
-]
 const chipOn = computed(() => ({ backgroundColor: surface.value.primaryBg }))
 const chipOnText = computed(() => ({ color: surface.value.primaryText }))
 
@@ -898,6 +892,7 @@ const blobs = computed(() => {
     <!-- pannello audio: timer, dissolvenza, equalizzatore -->
     <BottomSheet :open="!!audioPanel" :z="60" panel-class="np-sheet" :panel-style="popStyle" @close="audioPanel = false">
         <text class="np-pop-title">Audio</text>
+        <scroll-view class="np-au-scroll" :style="{ maxHeight: `${Math.round(screenHeight() * 0.72)}px` }" scroll-orientation="vertical" @touchstart="blockSheetDrag">
 
         <template v-if="player.current?.podcast">
           <view class="row np-au-head">
@@ -940,10 +935,8 @@ const blobs = computed(() => {
           <Icon name="eq" :size="18" :color="tone.text2" />
           <text class="np-au-label" :style="{ color: tone.text2 }">Equalizzatore</text>
         </view>
-        <view class="row np-chips">
-          <view v-for="e in EQS" :key="e.key" class="np-chip" :style="prefs.state.eq === e.key ? chipOn : panel" @tap="prefs.state.eq = e.key">
-            <text class="np-chip-text" :style="prefs.state.eq === e.key ? chipOnText : undefined">{{ e.label }}</text>
-          </view>
+        <view class="np-eq">
+          <EqEditor collapsible :accent="surface.primaryBg" :on-accent="surface.primaryText" :text2="tone.text2" :chip-bg="panel" :track-color="rgba(ink.primary, 0.14)" />
         </view>
 
         <view class="row np-au-head">
@@ -962,6 +955,7 @@ const blobs = computed(() => {
         <view class="np-pop-off" :style="panel" @tap="audioPanel = false; ui.closeNowPlaying(); router.push('/settings/appearance')">
           <text class="np-pop-off-text">Colori e stile del player</text>
         </view>
+        </scroll-view>
     </BottomSheet>
 
     <!-- Connetti: trasmetti, ascolta insieme, altri dispositivi -->
@@ -1791,5 +1785,8 @@ const blobs = computed(() => {
   align-items: center;
   justify-content: center;
   margin-right: 4px;
+}
+.np-eq {
+  margin-top: 4px;
 }
 </style>

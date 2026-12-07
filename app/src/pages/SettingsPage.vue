@@ -32,7 +32,7 @@ interface Row {
   tone: 'primary' | 'secondary' | 'tertiary' | 'neutral'
 }
 
-const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness' }
+const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness', rock: 'rock', electronic: 'elettronica', acoustic: 'acustica', custom: 'equalizzatore personalizzato' }
 
 /** Le 4 pagine: ogni voce ha titolo, una riga che dice cosa contiene e porta a una sola pagina. */
 const rows = computed<Row[]>(() => {

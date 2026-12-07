@@ -39,8 +39,13 @@ export interface AudioEngine {
   subscribe(listener: (e: AudioEvent) => void): () => void
   /** secondi di dissolvenza tra i brani (0 = off) */
   setCrossfade(sec: number): void
-  /** preset dell'equalizzatore */
+  /** preset dell'equalizzatore (motori senza bande) */
   setEq(preset: EqPreset): void
+  /**
+   * Equalizzatore a 10 bande (dB, frequenze in EQ_FREQS), con margine e
+   * limitatore contro la distorsione. false se il motore non lo supporta.
+   */
+  setEqBands?(gains: number[]): boolean
   /** timer di spegnimento: sfuma e mette in pausa */
   fadeOutAndPause(sec: number): void
   /**
@@ -56,7 +61,36 @@ export interface AudioEngine {
   setGain?(g: number): void
 }
 
-export type EqPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'loud'
+export type EqPreset = 'flat' | 'bass' | 'vocal' | 'treble' | 'loud' | 'rock' | 'electronic' | 'acoustic' | 'custom'
+
+/** centri delle 10 bande (Hz) */
+export const EQ_FREQS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+/** escursione di ogni banda (±dB) */
+export const EQ_RANGE = 12
+export const EQ_FLAT = EQ_FREQS.map(() => 0)
+
+/** curve dei preset a 10 bande (dB) */
+export const EQ_CURVES: Record<Exclude<EqPreset, 'custom'>, number[]> = {
+  flat: EQ_FLAT,
+  bass: [6, 5.5, 4.5, 2.5, 0.5, 0, 0, 0, 0, 0],
+  vocal: [-2, -2, -1, 0, 1.5, 3, 4, 3.5, 2, 1],
+  treble: [0, 0, 0, 0, 0, 0.5, 1.5, 3, 4.5, 5],
+  loud: [5, 4.5, 3, 0.5, -0.5, 0, 1, 2.5, 3.5, 4],
+  rock: [4, 3, 1.5, -0.5, -1, 0, 1.5, 3, 3.5, 3.5],
+  electronic: [5, 4, 2, 0, -1, 0.5, 0, 1.5, 3, 4],
+  acoustic: [2, 2, 1.5, 0.5, 1, 1, 2, 2.5, 2, 1.5],
+}
+
+/** guadagni delle 10 bande per il preset scelto (o le bande personalizzate) */
+export function eqGains(preset: EqPreset, custom?: number[]): number[] {
+  if (preset === 'custom') return EQ_FREQS.map((_, i) => Math.max(-EQ_RANGE, Math.min(EQ_RANGE, Number(custom?.[i]) || 0)))
+  return EQ_CURVES[preset] ?? EQ_FLAT
+}
+
+/** il preset più vicino tra quelli dei motori senza bande */
+export function legacyPreset(preset: EqPreset): EqPreset {
+  return ['flat', 'bass', 'vocal', 'treble', 'loud'].includes(preset) ? preset : preset === 'rock' || preset === 'electronic' ? 'loud' : 'flat'
+}
 
 class Emitter {
   private listeners = new Set<(e: AudioEvent) => void>()
@@ -107,6 +141,11 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   }
   setEq(preset: EqPreset) {
     this.mod.setEq?.(preset)
+  }
+  setEqBands(gains: number[]) {
+    if (!this.mod.setEqBands) return false
+    this.mod.setEqBands(JSON.stringify(gains.map((g) => Math.round(g * 10) / 10)))
+    return true
   }
   fadeOutAndPause(sec: number) {
     if (this.mod.fadeOutAndPause) this.mod.fadeOutAndPause(sec)

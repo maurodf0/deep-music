@@ -3,7 +3,7 @@ import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
 import type { Palette, Track } from '../../../shared/music'
 import { api, streamUrl } from '../api/client'
-import { getAudioEngine, type AudioState } from '../services/audio'
+import { eqGains, getAudioEngine, legacyPreset, type AudioState } from '../services/audio'
 import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
 import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
 import { neutralPalette } from '../utils/color'
@@ -142,11 +142,12 @@ export const usePlayerStore = defineStore('player', () => {
 
   /* --------------------------------------------------- impostazioni audio */
   watch(
-    () => [prefs.loaded, prefs.state.crossfade, prefs.state.eq] as const,
+    () => [prefs.loaded, prefs.state.crossfade, prefs.state.eq, (prefs.state.eqBands ?? []).join(',')] as const,
     ([loaded, cf, eq]) => {
       if (!loaded) return
       engine.setCrossfade(cf)
-      engine.setEq(eq)
+      // 10 bande dove il motore le supporta, altrimenti il preset più vicino
+      if (!engine.setEqBands?.(eqGains(eq, prefs.state.eqBands))) engine.setEq(legacyPreset(eq))
     },
     { immediate: true },
   )

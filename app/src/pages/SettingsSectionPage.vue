@@ -8,6 +8,7 @@ import { api } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import DeepLogo from '../components/DeepLogo.vue'
 import Icon from '../components/Icon.vue'
+import EqEditor from '../components/EqEditor.vue'
 import M3Shape from '../components/M3Shape.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { appVersion, isStandalone, platform } from '../config'
@@ -77,13 +78,6 @@ const syncLabel = computed(() => {
 
 /* ---------------------------------------------------------- playback */
 const CROSSFADE = [0, 3, 6, 9, 12]
-const EQS = [
-  { key: 'flat', label: 'Normale' },
-  { key: 'bass', label: 'Bassi' },
-  { key: 'vocal', label: 'Voce' },
-  { key: 'treble', label: 'Acuti' },
-  { key: 'loud', label: 'Loudness' },
-] as const
 const chipOn = computed(() => ({ backgroundColor: prefs.accent.colors[0] }))
 const chipOnText = computed(() => ({ color: prefs.onAccent }))
 const QUALITIES = [
@@ -103,9 +97,6 @@ function setQuality(k: (typeof QUALITIES)[number]['key']) {
 }
 function setCrossfade(c: number) {
   prefs.state.crossfade = c
-}
-function setEq(k: (typeof EQS)[number]['key']) {
-  prefs.state.eq = k
 }
 const engineLabel = computed(() =>
   player.engineKind === 'native' ? 'Nativo (Media3) · notifica, cuffie, Android Auto' : 'Simulato: nell\'anteprima non c\'è audio reale',
@@ -330,11 +321,9 @@ const SERVICES = [
 
           <text class="set-label">Equalizzatore</text>
           <view class="set-card">
-            <text class="set-row-sub">Vale per tutta la musica di Deep, anche in cuffia e in auto.</text>
-            <view class="row set-chips">
-              <view v-for="e in EQS" :key="e.key" class="set-chip" :style="prefs.state.eq === e.key ? chipOn : undefined" @tap="setEq(e.key)">
-                <text class="set-chip-text" :style="prefs.state.eq === e.key ? chipOnText : undefined">{{ e.label }}</text>
-              </view>
+            <text class="set-row-sub">Vale per tutta la musica di Deep, anche in cuffia e in auto. Scegli un preset o regola le 10 bande.</text>
+            <view class="set-eq">
+              <EqEditor :accent="prefs.accent.colors[0]" :on-accent="prefs.onAccent" :text2="ink.secondary" :track-color="ink.faint" />
             </view>
           </view>
 

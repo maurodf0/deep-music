@@ -2,7 +2,9 @@ package com.deep.music.auto
 
 import android.content.Context
 import android.media.AudioManager
+import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
+import android.os.Build
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -60,6 +62,7 @@ object PlayerHub {
     private var ready = false
     private var audioSession = 0
     private var eq: Equalizer? = null
+    private var dyn: DynamicsProcessing? = null
 
     /** secondi di dissolvenza (0 = disattivata) */
     var crossfade = 0
@@ -316,6 +319,7 @@ object PlayerHub {
     /** preset: flat | bass | vocal | treble | loud */
     fun setEq(preset: String) = main.post {
         try {
+            dyn?.enabled = false
             if (preset == "flat") {
                 eq?.enabled = false
                 return@post
@@ -336,6 +340,61 @@ object PlayerHub {
             e.enabled = true
         } catch (_: Exception) {
             // alcuni dispositivi non espongono l'equalizzatore
+        }
+    }
+
+    /* ------------------------------------------- equalizzatore a 10 bande */
+    private val EQ_HZ = floatArrayOf(31f, 62f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
+
+    /**
+     * 10 bande (dB). Su Android 9+ DynamicsProcessing: equalizzatore prima,
+     * guadagno d'ingresso negativo quanto la banda più alta (margine) e un
+     * limitatore a -1 dB, così le bande alzate non distorcono. Tutto a zero:
+     * effetto spento, il segnale passa intatto. Prima di Android 9 si usa
+     * l'equalizzatore di sistema con le sue bande.
+     */
+    fun setEqBands(json: String) = main.post {
+        val g = try {
+            val a = org.json.JSONArray(json)
+            FloatArray(EQ_HZ.size) { i -> a.optDouble(i, 0.0).toFloat().coerceIn(-12f, 12f) }
+        } catch (_: Exception) { return@post }
+        val flat = g.all { it == 0f }
+        try {
+            if (Build.VERSION.SDK_INT >= 28) {
+                eq?.enabled = false
+                if (flat) { dyn?.enabled = false; return@post }
+                val d = dyn ?: DynamicsProcessing(
+                    0, audioSession,
+                    DynamicsProcessing.Config.Builder(
+                        DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION, 2,
+                        true, EQ_HZ.size, false, 0, false, 0, true,
+                    ).build(),
+                ).also { dyn = it }
+                for (i in EQ_HZ.indices) {
+                    // ogni banda copre fino a metà strada (geometrica) dalla successiva
+                    val cut = if (i < EQ_HZ.size - 1) Math.sqrt((EQ_HZ[i] * EQ_HZ[i + 1]).toDouble()).toFloat() else 20000f
+                    d.setPreEqBandAllChannelsTo(i, DynamicsProcessing.EqBand(true, cut, g[i]))
+                }
+                val headroom = g.fold(0f) { a, b -> maxOf(a, b) }
+                d.setInputGainAllChannelsTo(-headroom)
+                d.setLimiterAllChannelsTo(DynamicsProcessing.Limiter(true, true, 0, 1f, 60f, 10f, -1f, 0f))
+                d.enabled = true
+            } else {
+                if (flat) { eq?.enabled = false; return@post }
+                val e = eq ?: Equalizer(0, audioSession).also { eq = it }
+                val (min, max) = e.bandLevelRange.let { it[0].toInt() to it[1].toInt() }
+                // margine: si toglie a tutte le bande quanto alzata la più alta
+                val headroom = g.fold(0f) { a, b -> maxOf(a, b) }
+                for (b in 0 until e.numberOfBands) {
+                    val hz = e.getCenterFreq(b.toShort()) / 1000f
+                    // banda del sistema → la nostra più vicina (in ottave)
+                    val i = EQ_HZ.indices.minByOrNull { Math.abs(Math.log((EQ_HZ[it] / hz).toDouble())) } ?: 0
+                    e.setBandLevel(b.toShort(), (((g[i] - headroom / 2) * 100).toInt()).coerceIn(min, max).toShort())
+                }
+                e.enabled = true
+            }
+        } catch (_: Exception) {
+            // alcuni dispositivi non espongono gli effetti audio
         }
     }
 

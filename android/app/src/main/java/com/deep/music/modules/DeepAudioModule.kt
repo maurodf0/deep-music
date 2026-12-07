@@ -27,6 +27,8 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     @LynxMethod fun setCrossfade(sec: Double) { PlayerHub.crossfade = sec.toInt().coerceIn(0, 12) }
     /** flat | bass | vocal | treble | loud */
     @LynxMethod fun setEq(preset: String) = PlayerHub.setEq(preset)
+    /** 10 bande in dB (JSON), con margine e limitatore */
+    @LynxMethod fun setEqBands(gains: String) = PlayerHub.setEqBands(gains)
 
     /** velocità (0,5–3) e salto dei silenzi, usati dai podcast */
     @LynxMethod fun setPlayback(rate: Double, skipSilence: Boolean) = PlayerHub.setPlayback(rate.toFloat(), skipSilence)

@@ -83,6 +83,8 @@ interface PrefsState {
   crossfade: number
   /** equalizzatore */
   eq: EqPreset
+  /** bande dell'equalizzatore personalizzato (dB, 10 valori) */
+  eqBands: number[]
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -143,6 +145,7 @@ const DEFAULTS: PrefsState = {
   audioQuality: 'high',
   crossfade: 0,
   eq: 'flat',
+  eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,

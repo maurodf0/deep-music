@@ -53,11 +53,59 @@ if (ms) {
   set('seekto', (d) => remote('seek', { position: d.seekTime }))
 }
 
+/*
+ * Equalizzatore a 10 bande (Web Audio): filtri, margine e un compressore
+ * usato come limitatore. Il grafo si crea solo al primo uso (poi l'audio passa
+ * sempre da lì). Su iPhone/iPad no: con Web Audio la musica si ferma quando
+ * lo schermo si spegne.
+ */
+/* volume d'uscita: con l'equalizzatore attivo passa da un nodo (WebKit ignora audio.volume) */
+let outVol = 1
+const setOut = (v) => {
+  outVol = v
+  if (eqGraph) { eqGraph.vol.gain.value = v; audio.volume = 1 } else audio.volume = v
+}
+const EQ_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
+const isIOS = /iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+let eqGraph = null
+function eqApply(gains) {
+  const flat = gains.every((g) => !g)
+  if (!eqGraph) {
+    if (flat || isIOS || !window.AudioContext) return
+    try {
+      const ctx = new AudioContext()
+      const src = ctx.createMediaElementSource(audio)
+      const filters = EQ_HZ.map((hz, i) => {
+        const f = ctx.createBiquadFilter()
+        f.type = i === 0 ? 'lowshelf' : i === EQ_HZ.length - 1 ? 'highshelf' : 'peaking'
+        f.frequency.value = hz
+        f.Q.value = 1.1
+        return f
+      })
+      const vol = ctx.createGain()
+      const pre = ctx.createGain()
+      const lim = ctx.createDynamicsCompressor()
+      lim.threshold.value = -1; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.08
+      src.connect(vol)
+      vol.connect(pre)
+      filters.reduce((prev, f) => (prev.connect(f), f), pre).connect(lim)
+      lim.connect(ctx.destination)
+      eqGraph = { ctx, filters, pre, vol }
+      setOut(outVol)
+      audio.addEventListener('play', () => ctx.resume().catch(() => {}))
+    } catch { return }
+  }
+  const headroom = Math.max(0, ...gains)
+  eqGraph.filters.forEach((f, i) => { f.gain.value = Number(gains[i]) || 0 })
+  eqGraph.pre.gain.value = Math.pow(10, -headroom / 20)
+  eqGraph.ctx.resume().catch(() => {})
+}
+
 let fade = null
 /* volume chiesto dall'app e guadagno del volume uniforme */
 let userVol = 1
 let gain = 1
-const applyVol = () => { audio.volume = Math.max(0, Math.min(1, userVol * gain)) }
+const applyVol = () => setOut(Math.max(0, Math.min(1, userVol * gain)))
 const handlers = {
   load([url, metaJson, autoplay]) {
     try { meta = JSON.parse(metaJson) } catch { meta = {} }
@@ -82,14 +130,17 @@ const handlers = {
   setGain([g]) { gain = Math.max(0.1, Math.min(1, g)); if (!fade) applyVol() },
   setCrossfade() {},
   setEq() {},
+  setEqBands([json]) {
+    try { eqApply(JSON.parse(json).map((g) => Math.max(-12, Math.min(12, Number(g) || 0)))) } catch { /* valori non validi */ }
+  },
   fadeOutAndPause([sec]) {
-    const start = audio.volume
+    const start = outVol
     const t0 = Date.now()
     if (fade) clearInterval(fade)
     fade = setInterval(() => {
       const k = Math.min(1, (Date.now() - t0) / (sec * 1000))
-      audio.volume = start * (1 - k)
-      if (k >= 1) { clearInterval(fade); audio.pause(); audio.volume = start }
+      setOut(start * (1 - k))
+      if (k >= 1) { clearInterval(fade); audio.pause(); setOut(start) }
     }, 100)
   },
   /* condivisione */

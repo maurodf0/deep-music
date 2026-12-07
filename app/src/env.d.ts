@@ -33,6 +33,8 @@ declare global {
           setGain?(g: number): void
           setCrossfade?(sec: number): void
           setEq?(preset: string): void
+          /** 10 bande in dB (JSON), con margine e limitatore */
+          setEqBands?(gains: string): void
           /** velocità e salto dei silenzi (podcast) */
           setPlayback?(rate: number, skipSilence: boolean): void
           fadeOutAndPause?(sec: number): void
