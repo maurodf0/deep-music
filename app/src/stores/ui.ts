@@ -5,7 +5,7 @@ import type { Track } from '../../../shared/music'
 import type { IconName } from '../components/icons'
 import type { ShareTarget } from '../services/share'
 import { measure, type Rect } from '../utils/measure'
-import { isDesktop } from '../config'
+import { isDesktop, screenHeight, screenWidth } from '../config'
 
 export interface Toast {
   id: number
@@ -98,7 +98,40 @@ export const useUiStore = defineStore('ui', () => {
   /* ------------------------------------------------ copertina che vola */
   const flight = shallowRef<Flight | null>(null)
   /** 'fly' = il player entra ed esce in dissolvenza mentre la copertina vola */
-  const playerMotion = ref<'fly' | 'slide'>('slide')
+  const playerMotion = ref<'fly' | 'slide' | 'expand'>('slide')
+  /** come si apre il player sul telefono (impostato da prefs) */
+  const playerTransition = ref<'expand' | 'fly' | 'slide'>('expand')
+
+  /* ------------------------------------- «Espandi»: il mini player diventa il player */
+  type MorphRect = Rect & { r: number }
+  const morph = shallowRef<{ id: number; dir: 'open' | 'close'; from: MorphRect; to: MorphRect | null } | null>(null)
+  let morphSeq = 0
+  const fullRect = (): MorphRect => ({ x: 0, y: 0, w: screenWidth(), h: screenHeight(), r: 0 })
+  /** il mini player appena ricomparso dice dove stringersi */
+  function landMorph(to: Rect, r: number) {
+    const x = morph.value
+    if (x && x.dir === 'close' && !x.to) morph.value = { ...x, to: { ...to, r } }
+  }
+  function endMorph(id: number) {
+    if (morph.value?.id === id) morph.value = null
+  }
+  /** apertura o chiusura con «Espandi»; false se non si applica (si usa l'altra animazione) */
+  async function startMorph(dir: 'open' | 'close', boxId: string, r: number): Promise<boolean> {
+    if (reduceMotion.value || playerTransition.value !== 'expand' || isDesktop()) return false
+    const id = ++morphSeq
+    if (dir === 'open') {
+      const from = await measure(boxId)
+      if (!from) return false
+      morph.value = { id, dir, from: { ...from, r }, to: fullRect() }
+    } else {
+      morph.value = { id, dir, from: fullRect(), to: null }
+    }
+    // se il mini player non risponde la scheda non resta a metà
+    setTimeout(() => {
+      if (morph.value?.id === id && !morph.value.to) morph.value = null
+    }, 700)
+    return true
+  }
   /** id dell'elemento copertina visibile nel player ('' = nessuna, es. su Testi) */
   const playerArtId = ref('')
   /** riduci animazioni: impostato da prefs */
@@ -138,8 +171,14 @@ export const useUiStore = defineStore('ui', () => {
   /** Mac: la schermata del brano si apre sui testi (oppure sull'ultima scheda scelta). */
   const desktopTab = ref<PlayerTab>('lyrics')
   /** Apre il player facendo volare la copertina dall'elemento `srcId`. */
-  async function openNowPlayingFrom(srcId: string, radius: number, art?: string, tab?: PlayerTab) {
+  async function openNowPlayingFrom(srcId: string, radius: number, art?: string, tab?: PlayerTab, boxId?: string, boxRadius?: number) {
     if (nowPlayingOpen.value) return
+    if (await startMorph('open', boxId ?? srcId, boxRadius ?? radius)) {
+      playerMotion.value = 'expand'
+      playerTab.value = tab ?? 'artwork'
+      nowPlayingOpen.value = true
+      return
+    }
     const from = reduceMotion.value ? null : await measure(srcId)
     if (from) startFlight('open', from, radius, art)
     playerMotion.value = from ? 'fly' : 'slide'
@@ -148,6 +187,11 @@ export const useUiStore = defineStore('ui', () => {
   }
   async function closeNowPlaying() {
     if (!nowPlayingOpen.value) return
+    if (await startMorph('close', '', 0)) {
+      playerMotion.value = 'expand'
+      nowPlayingOpen.value = false
+      return
+    }
     const from = reduceMotion.value || !playerArtId.value ? null : await measure(playerArtId.value)
     if (from) startFlight('close', from, playerArtRadius.value, playerArt.value)
     playerMotion.value = from ? 'fly' : 'slide'
@@ -223,6 +267,10 @@ export const useUiStore = defineStore('ui', () => {
     closeNowPlaying,
     flight,
     playerMotion,
+    playerTransition,
+    morph,
+    landMorph,
+    endMorph,
     playerArtId,
     playerArtRadius,
     playerArt,

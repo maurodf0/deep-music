@@ -89,6 +89,8 @@ interface PrefsState {
   spatialAudio: boolean
   /** il player pulsa con la musica (alone e colori animati) */
   reactivePlayer: boolean
+  /** apertura del player sul telefono: si allarga il mini player, vola la copertina o sale dal basso */
+  playerTransition: 'expand' | 'fly' | 'slide'
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -152,6 +154,7 @@ const DEFAULTS: PrefsState = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
   reactivePlayer: true,
+  playerTransition: 'expand',
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,

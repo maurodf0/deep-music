@@ -4,6 +4,7 @@ import { RouterView, useRouter } from 'vue-router'
 
 import ColorWave from './components/ColorWave.vue'
 import CoverFlight from './components/CoverFlight.vue'
+import PlayerMorph from './components/PlayerMorph.vue'
 import DesktopBar from './components/DesktopBar.vue'
 import DesktopNowPlaying from './components/DesktopNowPlaying.vue'
 import SideQueue from './components/SideQueue.vue'
@@ -247,6 +248,11 @@ watch(
   (v) => (ui.reduceMotion = !!v),
   { immediate: true },
 )
+watch(
+  () => prefs.state.playerTransition,
+  (v) => (ui.playerTransition = v ?? 'expand'),
+  { immediate: true },
+)
 
 /** Carattere dei titoli: servito dal motore, registrato una volta all'avvio. */
 function loadFonts() {
@@ -303,10 +309,10 @@ onMounted(async () => {
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
     <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
-    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' }" :style="miniBottom" />
+    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion === 'slide' }" :style="miniBottom" />
     <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
 
-    <Transition :name="ui.playerMotion === 'fly' ? 'np-fade' : 'np-slide'">
+    <Transition :name="ui.playerMotion === 'fly' ? 'np-fade' : ui.playerMotion === 'expand' ? 'np-expand' : 'np-slide'">
       <NowPlaying v-if="ui.nowPlayingOpen && !desktop" />
     </Transition>
 
@@ -340,8 +346,9 @@ onMounted(async () => {
       <SideQueue v-if="sideQueue" />
     </Transition>
     <DesktopBar v-if="desktop && !fullscreen && player.current" />
-    <!-- copertina in volo: sopra tutto, coordinate della finestra -->
+    <!-- copertina in volo e mini player che si allarga: sopra tutto, coordinate della finestra -->
     <CoverFlight />
+    <PlayerMorph />
   </page>
 </template>
 
@@ -386,6 +393,17 @@ onMounted(async () => {
 .np-slide-leave-to {
   transform: translateY(100%);
   opacity: 0.85;
+}
+/* «Espandi»: la scheda che cresce copre il player, che intanto compare */
+.np-expand-enter-active {
+  transition: opacity 0.22s ease-out 0.12s;
+}
+.np-expand-leave-active {
+  transition: opacity 0.16s ease-in;
+}
+.np-expand-enter-from,
+.np-expand-leave-to {
+  opacity: 0;
 }
 /* con la copertina in volo il player entra ed esce in dissolvenza */
 .np-fade-enter-active {

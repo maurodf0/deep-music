@@ -36,12 +36,20 @@ const subline = computed(() => [artist.value, from.value].filter(Boolean).join('
 /* copertina che vola: da qui parte (apertura) e qui atterra (chiusura) */
 const ART_ID = 'mini-art'
 const artRadius = computed(() => (props.docked ? prefs.artRadius(8) : 10))
+const ROOT_ID = 'mini-root'
 function open() {
-  ui.openNowPlayingFrom(ART_ID, artRadius.value, hiRes(player.current?.artwork))
+  // «Espandi» parte da tutta la capsula, il volo dalla copertina
+  ui.openNowPlayingFrom(ART_ID, artRadius.value, hiRes(player.current?.artwork), undefined, props.docked ? undefined : ROOT_ID, 20)
 }
 /** durante il volo di ritorno la copertina vera resta nascosta */
 const artHidden = computed(() => ui.flight?.dir === 'close' && !ui.flight.landed)
 onMounted(async () => {
+  if (ui.morph?.dir === 'close' && !ui.morph.to && !props.docked) {
+    await nextFrame()
+    const r = await measure(ROOT_ID)
+    if (r) ui.landMorph(r, 20)
+    return
+  }
   if (ui.flight?.dir !== 'close' || ui.flight.to) return
   await nextFrame()
   const r = await measure(ART_ID)
@@ -80,7 +88,7 @@ onMounted(async () => {
   </view>
 
   <!-- mobile: foglio attaccato alla barra di navigazione (M3), avanzamento sul bordo alto -->
-  <view v-else-if="player.current" class="mini" :style="bg" @tap="open">
+  <view v-else-if="player.current" :id="ROOT_ID" class="mini" :style="bg" @tap="open">
     <view class="mini-progress">
       <view class="mini-progress-fill" :style="fill" />
     </view>

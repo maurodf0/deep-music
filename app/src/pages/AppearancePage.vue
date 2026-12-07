@@ -9,7 +9,7 @@ import PageHeader from '../components/PageHeader.vue'
 import Icon from '../components/Icon.vue'
 import ButtonGroup from '../components/m3/ButtonGroup.vue'
 import Slider from '../components/Slider.vue'
-import { safeAreaTop, screenWidth } from '../config'
+import { safeAreaTop, screenWidth, isDesktop } from '../config'
 import { usePlayerStore } from '../stores/player'
 import { ACCENTS, usePrefsStore, type AccentKey } from '../stores/prefs'
 import { accentPair, hslToHex, mix, tileGradient } from '../utils/color'
@@ -58,6 +58,12 @@ const previewBand = computed(() => ({
 }))
 
 /** interruttori del player (la barra ondulata solo con i colori Material 3) */
+const desktop = isDesktop()
+const TRANSITION_SUB: Record<string, string> = {
+  expand: 'Il mini player si allarga fino a diventare il player',
+  fly: 'La copertina vola dal mini player al player',
+  slide: 'Il player sale dal basso',
+}
 type ToggleKey = 'wavyProgress' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
 const toggles = computed(() =>
   (
@@ -222,6 +228,20 @@ const fakeRows = [
               :options="[
                 { key: 'fullbleed', label: 'Tutto schermo' },
                 { key: 'classic', label: 'Centrata' },
+              ]"
+            />
+          </view>
+        </view>
+        <view v-if="!desktop" class="ap2-item">
+          <text class="ap2-row-title">Apertura del player</text>
+          <text class="ap2-row-sub">{{ TRANSITION_SUB[prefs.state.playerTransition] }}</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup
+              v-model="prefs.state.playerTransition"
+              :options="[
+                { key: 'expand', label: 'Si allarga' },
+                { key: 'fly', label: 'Copertina' },
+                { key: 'slide', label: 'Dal basso' },
               ]"
             />
           </view>
