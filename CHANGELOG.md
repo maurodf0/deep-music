@@ -4,6 +4,18 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.21.0 — 2026-12-07
+
+- Equalizzatore a 10 bande: 8 preset (Rock, Elettronica, Acustico…) o le tue bande, con un margine automatico che evita la distorsione. Lo trovi nelle Impostazioni e nel pannello audio del player (Android, Mac e Windows)
+- Android: «Audio spaziale» per le cuffie compatibili (Android 13 e successivi)
+- Il player segue la musica: l'alone e lo sfondo respirano con il volume e pulsano con i bassi. Si spegne da Aspetto → «Segue la musica»
+- Nuova apertura del player, «Si allarga»: il mini player cresce fino a diventare il player. In Aspetto → «Apertura del player» puoi tornare a «Copertina» o «Dal basso»
+- Home: «Il mix di adesso» cambia con l'ora del giorno e si rinnova ogni giorno. Da «Personalizza Home» puoi accendere anche i mix del mattino, del pomeriggio, della sera e della notte
+- Riduci animazioni: ora toglie anche le transizioni tra le pagine e l'onda di colore
+- iPhone: il brano in corso sulla schermata di blocco e nella Dynamic Island, con i comandi (da iOS 17)
+- Computer: il volume uniforme ora funziona anche su Mac e Windows
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.20.2 — 2026-12-05
 
 - Playlist da una frase: la ricerca parte sempre e, se qualcosa non va, mostra il motivo invece di non fare nulla
