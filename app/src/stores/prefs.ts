@@ -87,6 +87,8 @@ interface PrefsState {
   eqBands: number[]
   /** audio spaziale per le cuffie compatibili (Android 13+) */
   spatialAudio: boolean
+  /** il player pulsa con la musica (alone e colori animati) */
+  reactivePlayer: boolean
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -149,6 +151,7 @@ const DEFAULTS: PrefsState = {
   eq: 'flat',
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
+  reactivePlayer: true,
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,

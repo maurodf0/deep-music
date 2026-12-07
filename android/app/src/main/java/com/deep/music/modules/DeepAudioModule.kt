@@ -30,6 +30,8 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     /** 10 bande in dB (JSON), con margine e limitatore */
     @LynxMethod fun setEqBands(gains: String) = PlayerHub.setEqBands(gains)
     @LynxMethod fun setSpatial(on: Boolean) = PlayerHub.setSpatial(on)
+    /** livello della musica per il player animato (evento «deepLevel») */
+    @LynxMethod fun setVisualizer(on: Boolean) { com.deep.music.auto.LevelMeter.setEnabled(on) }
 
     /** velocità (0,5–3) e salto dei silenzi, usati dai podcast */
     @LynxMethod fun setPlayback(rate: Double, skipSilence: Boolean) = PlayerHub.setPlayback(rate.toFloat(), skipSilence)

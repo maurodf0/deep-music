@@ -28,6 +28,7 @@ import { copyText, shareCard } from '../services/share'
 import { useBedsideStore } from '../stores/bedside'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import EqEditor from './EqEditor.vue'
+import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
@@ -82,7 +83,17 @@ function rootStyleFor(p: Palette): Record<string, string> {
   }
 }
 const rootStyle = computed(() => rootStyleFor(shownPalette.value))
-const halo = computed(() => glow(shownPalette.value.secondary, 0.5 * GLOW_SCALE[prefs.state.gradientIntensity]))
+const haloBase = computed(() => glow(shownPalette.value.secondary, 0.5 * GLOW_SCALE[prefs.state.gradientIntensity]))
+
+/* il player respira con la musica: alone e macchie seguono il livello del brano */
+const breathing = computed(() => prefs.state.reactivePlayer && !ui.reduceMotion && player.isPlaying)
+onBeforeUnmount(useAudioLevel(() => breathing.value))
+const PULSE = 'transform 0.12s linear, opacity 0.18s linear'
+const halo = computed(() => ({
+  ...haloBase.value,
+  transform: `scale(${(1 + audioLevel.level * 0.14).toFixed(3)})`,
+  transition: PULSE,
+}))
 const liked = computed(() => (player.current ? library.isLiked(player.current.id) : false))
 
 /**
@@ -575,7 +586,12 @@ watch(
  * tagli); con la copertina visibile le macchie stanno più in basso, nella
  * zona sfumata.
  */
-const blobArea = computed(() => ({ top: '0px' }))
+const blobArea = computed(() => ({
+  top: '0px',
+  transform: `scale(${(1 + audioLevel.bass * 0.12).toFixed(3)})`,
+  opacity: breathing.value ? (0.72 + audioLevel.bass * 0.28).toFixed(3) : '1',
+  transition: PULSE,
+}))
 const blobShift = computed(() => (showHero.value ? Math.round(heroH * 0.45) : 0))
 const blobs = computed(() => {
   // le macchie prendono sempre la tonalità della copertina (non l'accento scelto a mano)

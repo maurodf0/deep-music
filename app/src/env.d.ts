@@ -37,6 +37,8 @@ declare global {
           setEqBands?(gains: string): void
           /** audio spaziale per le cuffie compatibili (Android 13+) */
           setSpatial?(on: boolean): void
+          /** livello della musica per il player animato (evento «deepLevel») */
+          setVisualizer?(on: boolean): void
           /** velocità e salto dei silenzi (podcast) */
           setPlayback?(rate: number, skipSilence: boolean): void
           fadeOutAndPause?(sec: number): void

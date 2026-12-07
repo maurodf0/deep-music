@@ -68,10 +68,11 @@ const setOut = (v) => {
 const EQ_HZ = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000]
 const isIOS = /iP(hone|ad|od)/.test(navigator.platform) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 let eqGraph = null
-function eqApply(gains) {
-  const flat = gains.every((g) => !g)
-  if (!eqGraph) {
-    if (flat || isIOS || !window.AudioContext) return
+/** grafo Web Audio (creato al primo uso: poi l'audio passa sempre da lì) */
+function ensureGraph() {
+  if (eqGraph) return true
+  if (isIOS || !window.AudioContext) return false
+  {
     try {
       const ctx = new AudioContext()
       const src = ctx.createMediaElementSource(audio)
@@ -90,15 +91,47 @@ function eqApply(gains) {
       vol.connect(pre)
       filters.reduce((prev, f) => (prev.connect(f), f), pre).connect(lim)
       lim.connect(ctx.destination)
-      eqGraph = { ctx, filters, pre, vol }
+      // misura del livello per il player che pulsa (non va all'uscita)
+      const an = ctx.createAnalyser()
+      an.fftSize = 2048
+      lim.connect(an)
+      eqGraph = { ctx, filters, pre, vol, an }
       setOut(outVol)
       audio.addEventListener('play', () => ctx.resume().catch(() => {}))
-    } catch { return }
+    } catch { return false }
   }
+  return true
+}
+function eqApply(gains) {
+  const flat = gains.every((g) => !g)
+  if (!eqGraph && flat) return
+  if (!ensureGraph()) return
   const headroom = Math.max(0, ...gains)
   eqGraph.filters.forEach((f, i) => { f.gain.value = Number(gains[i]) || 0 })
   eqGraph.pre.gain.value = Math.pow(10, -headroom / 20)
   eqGraph.ctx.resume().catch(() => {})
+}
+
+/* livello della musica ogni 50 ms: energia totale e dei bassi, come su Android */
+let meter = null
+function setMeter(on) {
+  if (meter) { clearInterval(meter); meter = null }
+  if (!on || !ensureGraph()) { emit('deepLevel', { l: 0, b: 0 }); return }
+  const an = eqGraph.an
+  const buf = new Float32Array(an.fftSize)
+  const alpha = (2 * Math.PI * 140) / eqGraph.ctx.sampleRate
+  let level = 0, bass = 0
+  const norm = (rms, boost = 0) => (rms <= 1e-6 ? 0 : Math.max(0, Math.min(1, (20 * Math.log10(rms) + boost + 50) / 50)))
+  meter = setInterval(() => {
+    an.getFloatTimeDomainData(buf)
+    let s = 0, sb = 0, lp = 0
+    for (let i = 0; i < buf.length; i++) { const x = buf[i]; lp += alpha * (x - lp); s += x * x; sb += lp * lp }
+    const l = audio.paused ? 0 : norm(Math.sqrt(s / buf.length))
+    const b = audio.paused ? 0 : norm(Math.sqrt(sb / buf.length), 6)
+    level += (l - level) * (l > level ? 0.6 : 0.18)
+    bass += (b - bass) * (b > bass ? 0.7 : 0.2)
+    emit('deepLevel', { l: +level.toFixed(3), b: +bass.toFixed(3) })
+  }, 50)
 }
 
 let fade = null
@@ -130,6 +163,7 @@ const handlers = {
   setGain([g]) { gain = Math.max(0.1, Math.min(1, g)); if (!fade) applyVol() },
   setCrossfade() {},
   setEq() {},
+  setVisualizer([on]) { setMeter(!!on) },
   setEqBands([json]) {
     try { eqApply(JSON.parse(json).map((g) => Math.max(-12, Math.min(12, Number(g) || 0)))) } catch { /* valori non validi */ }
   },

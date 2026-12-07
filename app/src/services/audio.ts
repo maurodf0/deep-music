@@ -48,6 +48,8 @@ export interface AudioEngine {
   setEqBands?(gains: number[]): boolean
   /** audio spaziale per le cuffie compatibili (Android 13+); false se non supportato */
   setSpatial?(on: boolean): boolean
+  /** misura del livello della musica (evento «deepLevel»); false se non supportato */
+  setVisualizer?(on: boolean): boolean
   /** timer di spegnimento: sfuma e mette in pausa */
   fadeOutAndPause(sec: number): void
   /**
@@ -147,6 +149,11 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   setEqBands(gains: number[]) {
     if (!this.mod.setEqBands) return false
     this.mod.setEqBands(JSON.stringify(gains.map((g) => Math.round(g * 10) / 10)))
+    return true
+  }
+  setVisualizer(on: boolean) {
+    if (!this.mod.setVisualizer) return false
+    this.mod.setVisualizer(on)
     return true
   }
   setSpatial(on: boolean) {

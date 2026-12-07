@@ -19,7 +19,12 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.MediaSession
 import com.deep.music.JsEvents
@@ -90,7 +95,16 @@ object PlayerHub {
 
     private fun newExo(): ExoPlayer {
         val ds = OkHttpDataSource.Factory(Bridge.http)
-        return ExoPlayer.Builder(appContext)
+        // uscita con un «rubinetto» che misura il livello (vedi LevelMeter)
+        val renderers = object : DefaultRenderersFactory(appContext) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf<AudioProcessor>(TeeAudioProcessor(LevelMeter)))
+                    .build()
+        }
+        return ExoPlayer.Builder(appContext, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(appContext).setDataSourceFactory(ds))
             .setAudioAttributes(attributes(), false)
             .setHandleAudioBecomingNoisy(true)

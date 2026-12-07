@@ -13,6 +13,7 @@ import { mix, rgba } from '../utils/color'
 import { artistNames, formatTime } from '../utils/format'
 import { measure, nextFrame } from '../utils/measure'
 import { ink } from '../utils/tokens'
+import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import LyricsSkeleton from './LyricsSkeleton.vue'
@@ -39,14 +40,19 @@ const H = computed(() => Math.max(400, viewport.h - DESKTOP_BAR_H))
 const leftW = computed(() => Math.round(Math.min(520, W.value * 0.44)))
 const artSize = computed(() => Math.round(Math.max(200, Math.min(leftW.value - 96, H.value - 260))))
 
+/* la luce dietro la copertina pulsa con la musica */
+const breathing = computed(() => prefs.state.reactivePlayer && !ui.reduceMotion && player.isPlaying)
+onBeforeUnmount(useAudioLevel(() => breathing.value))
+
 const rootStyle = computed(() => {
   const s = surface.value
+  const glowA = 0.28 + audioLevel.level * 0.22
   return {
     left: `${SIDEBAR_W}px`,
     right: `${sideW.value}px`,
     bottom: `${DESKTOP_BAR_H}px`,
     backgroundColor: s.deep,
-    backgroundImage: `radial-gradient(circle at 22% 38%, ${rgba(s.accent, 0.28)} 0%, ${rgba(s.accent, 0)} 55%), linear-gradient(120deg, ${s.bg} 0%, ${mix(s.bg, s.deep, 0.65)} 55%, ${s.deep} 100%)`,
+    backgroundImage: `radial-gradient(circle at 22% 38%, ${rgba(s.accent, glowA)} 0%, ${rgba(s.accent, 0)} 55%), linear-gradient(120deg, ${s.bg} 0%, ${mix(s.bg, s.deep, 0.65)} 55%, ${s.deep} 100%)`,
   }
 })
 const accent = computed(() => surface.value.accent)

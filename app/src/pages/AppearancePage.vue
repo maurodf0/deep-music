@@ -58,7 +58,7 @@ const previewBand = computed(() => ({
 }))
 
 /** interruttori del player (la barra ondulata solo con i colori Material 3) */
-type ToggleKey = 'wavyProgress' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer'
+type ToggleKey = 'wavyProgress' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
 const toggles = computed(() =>
   (
     [
@@ -66,6 +66,7 @@ const toggles = computed(() =>
       { key: 'playerMinimal', title: 'Player essenziale', sub: 'Solo copertina, testo e icone' },
       { key: 'controlsDrawer', title: 'Comandi in capsula', sub: 'Mentre suona i comandi si raccolgono' },
       { key: 'animatedPlayer', title: 'Colori animati', sub: 'Macchie di colore che si muovono piano' },
+      { key: 'reactivePlayer', title: 'Segue la musica', sub: 'Luce e colori del player pulsano con il brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },
     ] as Array<false | { key: ToggleKey; title: string; sub: string }>
   ).filter((t): t is { key: ToggleKey; title: string; sub: string } => !!t),
