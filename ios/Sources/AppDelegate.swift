@@ -16,6 +16,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
         NodeEngine.start()
+        if #available(iOS 16.1, *) { LiveNowPlaying.shared.cleanUp() }
         window = UIWindow(frame: UIScreen.main.bounds)
         window?.backgroundColor = UIColor(red: 8 / 255, green: 8 / 255, blue: 11 / 255, alpha: 1)
         window?.rootViewController = host
@@ -28,6 +29,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
         host.open(link: url.absoluteString)
         return true
+    }
+
+    func applicationWillTerminate(_ application: UIApplication) {
+        if #available(iOS 16.1, *) { LiveNowPlaying.shared.end() }
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -138,6 +143,11 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         if #available(iOS 16.4, *) { web.isInspectable = true }
+        // pulsanti dell'attività dal vivo → comandi del player nella pagina
+        NotificationCenter.default.addObserver(forName: .deepLiveCommand, object: nil, queue: .main) { [weak self] n in
+            guard let self = self, let c = n.object as? String else { return }
+            self.web.evaluateJavaScript("window.deepRemote && window.deepRemote(\(self.js(c)))", completionHandler: nil)
+        }
         view.addSubview(web)
         NodeEngine.waitUntilReady { [weak self] ok in
             guard let self = self else { return }
@@ -190,6 +200,8 @@ final class RootViewController: UIViewController, WKNavigationDelegate, WKUIDele
         switch type {
         case "open": if let s = body["url"] as? String, let u = URL(string: s) { UIApplication.shared.open(u) }
         case "shareImage": shareImage(base64: body["data"] as? String, text: body["text"] as? String)
+        case "live": if #available(iOS 16.1, *) { LiveNowPlaying.shared.update(body) }
+        case "liveEnd": if #available(iOS 16.1, *) { LiveNowPlaying.shared.end() }
         case "login": openLogin()
         case "logout": WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         default: break

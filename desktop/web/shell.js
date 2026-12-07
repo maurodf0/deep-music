@@ -27,9 +27,30 @@ const emit = (name, obj) => view.sendGlobalEvent?.(name, [JSON.stringify(obj)])
 const state = (s, extra = {}) => emit('deepAudio', { type: 'state', state: s, ...extra })
 const ms = navigator.mediaSession
 
+/*
+ * iPhone: attività dal vivo (schermata di blocco e Dynamic Island). L'app
+ * nativa la disegna con questi dati; la barra avanza da sola, quindi basta
+ * avvisarla a ogni cambio di brano, play/pausa e salto.
+ */
+const liveSync = () => {
+  if (!native || !meta || !/iP(hone|ad|od)/.test(navigator.platform)) return
+  const d = Number.isFinite(audio.duration) ? audio.duration : Number(meta.duration) || 0
+  try {
+    native.postMessage({
+      type: 'live', title: meta.title || '', artist: meta.artist || '', art: meta.artwork || '',
+      playing: !audio.paused && !audio.ended, position: audio.currentTime || 0, duration: d,
+    })
+  } catch {}
+}
+const liveEnd = () => { try { native?.postMessage({ type: 'liveEnd' }) } catch {} }
+// comandi dai pulsanti dell'attività dal vivo
+window.deepRemote = (command) => emit('deepAudio', { type: 'remote', command })
+
 audio.addEventListener('waiting', () => state('loading'))
-audio.addEventListener('playing', () => { state('playing'); if (ms) ms.playbackState = 'playing' })
-audio.addEventListener('pause', () => { if (!audio.ended) { state('paused'); if (ms) ms.playbackState = 'paused' } })
+audio.addEventListener('playing', () => { state('playing'); if (ms) ms.playbackState = 'playing'; liveSync() })
+audio.addEventListener('pause', () => { if (!audio.ended) { state('paused'); if (ms) ms.playbackState = 'paused'; liveSync() } })
+audio.addEventListener('seeked', liveSync)
+audio.addEventListener('durationchange', liveSync)
 audio.addEventListener('ended', () => state('ended'))
 audio.addEventListener('error', () => state('error', { error: audio.error?.message || 'errore audio' }))
 let lastTick = 0
@@ -153,12 +174,13 @@ const handlers = {
         artwork: meta.artwork ? [{ src: meta.artwork, sizes: '512x512' }] : [],
       })
     }
+    liveSync()
     if (autoplay) audio.play().catch(() => state('paused'))
   },
   play() { audio.play().catch(() => {}) },
   pause() { audio.pause() },
   seek([sec]) { audio.currentTime = sec },
-  stop() { audio.pause(); audio.removeAttribute('src'); audio.load(); state('idle') },
+  stop() { meta = null; liveEnd(); audio.pause(); audio.removeAttribute('src'); audio.load(); state('idle') },
   setVolume([v]) { userVol = Math.max(0, Math.min(1, v)); applyVol() },
   setGain([g]) { gain = Math.max(0.1, Math.min(1, g)); if (!fade) applyVol() },
   setCrossfade() {},
