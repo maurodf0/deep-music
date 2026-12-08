@@ -149,6 +149,13 @@ const engineLabel = computed(() =>
 
 /* ----------------------------------------------------------- offline */
 const offlineSummary = computed(() => `${offline.list.tracks.length} brani · ${offline.sizeLabel}`)
+const spaceSummary = computed(() => {
+  const st = offline.list.settings
+  const rules = [st?.limitMb ? `massimo ${st.limitMb >= 1024 ? st.limitMb / 1024 + ' GB' : st.limitMb + ' MB'}` : '', st?.cleanDays ? `pulizia dopo ${st.cleanDays} giorni` : '']
+    .filter(Boolean)
+    .join(' · ')
+  return rules || 'Limite, pulizia automatica e brani da togliere'
+})
 const hasOffline = computed(() => offline.list.tracks.length > 0)
 const pendingCount = computed(() => offline.list.pending.filter((p) => !p.error).length)
 function openDownloads() {
@@ -567,6 +574,13 @@ const SERVICES = [
               <view class="fill">
                 <text class="set-row-title">Brani scaricati</text>
                 <text class="set-row-sub">{{ offlineSummary }}{{ pendingCount ? ' · ' + pendingCount + ' in download' : '' }}</text>
+              </view>
+              <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+            </view>
+            <view class="row set-row hairline-top" @tap="router.push('/offline/space')">
+              <view class="fill">
+                <text class="set-row-title">Spazio</text>
+                <text class="set-row-sub">{{ spaceSummary }}</text>
               </view>
               <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
             </view>

@@ -7,6 +7,7 @@ import ArtistPage from './pages/ArtistPage.vue'
 import CollectionPage from './pages/CollectionPage.vue'
 import HomeEditPage from './pages/HomeEditPage.vue'
 import BadgesPage from './pages/BadgesPage.vue'
+import StoragePage from './pages/StoragePage.vue'
 import HomePage from './pages/HomePage.vue'
 import LibraryPage from './pages/LibraryPage.vue'
 import MoodPage from './pages/MoodPage.vue'
@@ -44,6 +45,7 @@ const router = createRouter({
     { path: '/playlist/:id', component: CollectionPage, props: (r) => ({ kind: 'playlist', id: r.params.id }) },
     { path: '/local/:id', component: CollectionPage, props: (r) => ({ kind: 'local', id: r.params.id }) },
     { path: '/liked', component: CollectionPage, props: () => ({ kind: 'liked', id: 'liked' }) },
+    { path: '/offline/space', component: StoragePage },
     { path: '/offline', component: CollectionPage, props: () => ({ kind: 'offline', id: 'offline' }) },
     { path: '/smart/:id', component: CollectionPage, props: (r) => ({ kind: 'smart', id: r.params.id }) },
     { path: '/wrapped', component: WrappedPage },

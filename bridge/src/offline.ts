@@ -2,7 +2,7 @@
  * Musica offline: i brani scaricati vivono nella cartella privata dell'app e
  * lo stream li serve da lì (anche ad Android Auto e senza connessione).
  */
-import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createReadStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { open } from 'node:fs/promises'
 import path from 'node:path'
 import { Readable } from 'node:stream'
@@ -20,6 +20,82 @@ interface Entry {
   at: number
   /** per il volume uniforme anche senza rete */
   loudnessDb?: number
+  /** ultimo ascolto dal file scaricato (ms epoch) */
+  played?: number
+}
+
+/* ------------------------------------------------- spazio dei download */
+/**
+ * Regole dello spazio: tetto massimo (si liberano i brani ascoltati meno di
+ * recente) e pulizia dei brani che non ascolti da N giorni. 0 = nessun limite.
+ */
+export interface OfflineSettings {
+  limitMb: number
+  cleanDays: number
+}
+const SETTINGS = path.join(DIR, 'settings.json')
+let settings: OfflineSettings | null = null
+export function offlineSettings(): OfflineSettings {
+  if (settings) return settings
+  try {
+    settings = { limitMb: 0, cleanDays: 0, ...(existsSync(SETTINGS) ? JSON.parse(readFileSync(SETTINGS, 'utf8')) : {}) }
+  } catch {
+    settings = { limitMb: 0, cleanDays: 0 }
+  }
+  return settings!
+}
+export function setOfflineSettings(next: Partial<OfflineSettings>) {
+  const cur = offlineSettings()
+  settings = {
+    limitMb: Math.max(0, Math.round(Number(next.limitMb ?? cur.limitMb) || 0)),
+    cleanDays: Math.max(0, Math.round(Number(next.cleanDays ?? cur.cleanDays) || 0)),
+  }
+  mkdirSync(DIR, { recursive: true })
+  writeFileSync(SETTINGS, JSON.stringify(settings))
+  enforceLimits()
+}
+const lastUse = (e: Entry) => Math.max(e.played ?? 0, e.at)
+/** Applica pulizia e tetto; restituisce quanti brani ha tolto. */
+export function enforceLimits(keep?: string): number {
+  const idx = load()
+  const { limitMb, cleanDays } = offlineSettings()
+  const out: string[] = []
+  if (cleanDays > 0) {
+    const old = Date.now() - cleanDays * 86_400_000
+    for (const [id, e] of Object.entries(idx)) if (id !== keep && lastUse(e) < old) out.push(id)
+  }
+  if (limitMb > 0) {
+    const cap = limitMb * 1048576
+    let total = Object.entries(idx)
+      .filter(([id]) => !out.includes(id))
+      .reduce((s, [, e]) => s + e.bytes, 0)
+    const byAge = Object.entries(idx)
+      .filter(([id]) => id !== keep && !out.includes(id))
+      .sort((a, b) => lastUse(a[1]) - lastUse(b[1]))
+    for (const [id, e] of byAge) {
+      if (total <= cap) break
+      out.push(id)
+      total -= e.bytes
+    }
+  }
+  if (out.length) removeOffline(out)
+  return out.length
+}
+/** spazio libero sul disco dell'app (byte), se il sistema lo dice */
+function freeBytes(): number | undefined {
+  try {
+    const st = statfsSync(DIR)
+    return Number(st.bavail) * Number(st.bsize)
+  } catch {
+    return undefined
+  }
+}
+let playedDirty: ReturnType<typeof setTimeout> | null = null
+function markPlayed(id: string) {
+  const e = load()[id]
+  if (!e) return
+  e.played = Date.now()
+  if (!playedDirty) playedDirty = setTimeout(() => ((playedDirty = null), save()), 5000)
 }
 
 let index: Record<string, Entry> | null = null
@@ -80,7 +156,8 @@ export function listOffline() {
     .map((e) => e.track)
   const bytes = Object.values(idx).reduce((s, e) => s + e.bytes, 0)
   const pending = [...jobs.entries()].map(([id, j]) => ({ id, ...j }))
-  return { tracks, bytes, pending }
+  const items = Object.entries(idx).map(([id, e]) => ({ id, bytes: e.bytes, at: e.at, played: e.played }))
+  return { tracks, bytes, pending, items, free: freeBytes(), settings: offlineSettings() }
 }
 
 export function enqueue(tracks: Track[]) {
@@ -130,6 +207,7 @@ async function runOnce({ id, track }: { id: string; track: Track }, last: boolea
     save()
     jobs.delete(id)
     void saveLyrics(track)
+    enforceLimits(id)
     return true
   } catch (err) {
     await fh.close().catch(() => {})
@@ -161,6 +239,8 @@ export function offlineMime(id: string): string | null {
 
 export function serveOffline(id: string, range: string | undefined): Response | null {
   if (!isOffline(id)) return null
+  // un ascolto per richiesta senza Range o dall'inizio del file
+  if (!range || /bytes=0-/.test(range)) markPlayed(id)
   const file = fileOf(id)
   const total = statSync(file).size
   const mime = load()[id].mime || 'audio/mp4'

@@ -197,6 +197,11 @@ export interface OfflineList {
   tracks: Track[]
   bytes: number
   pending: { id: string; done: number; total: number; error?: string }[]
+  /** dimensione e ultimo ascolto di ogni brano scaricato */
+  items?: { id: string; bytes: number; at: number; played?: number }[]
+  /** spazio libero sul telefono (byte) */
+  free?: number
+  settings?: { limitMb: number; cleanDays: number }
 }
 
 export interface LastfmStatus {
@@ -318,6 +323,8 @@ export const api = {
     list: () => get<OfflineList>('/api/offline', 8000),
     add: (tracks: Track[]) => post<OfflineList>('/api/offline', { tracks }),
     remove: (ids: string[]) => post<OfflineList>('/api/offline/remove', { ids }),
+    settings: (s: { limitMb?: number; cleanDays?: number }) =>
+      request<OfflineList>('/api/offline/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }, 8000),
   },
   lastfm: {
     status: () => get<LastfmStatus>('/api/lastfm', 8000),

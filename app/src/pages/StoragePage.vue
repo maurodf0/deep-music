@@ -1,0 +1,239 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue-lynx'
+
+import { api } from '../api/client'
+import Artwork from '../components/Artwork.vue'
+import Icon from '../components/Icon.vue'
+import ButtonGroup from '../components/m3/ButtonGroup.vue'
+import PageHeader from '../components/PageHeader.vue'
+import { useOfflineStore } from '../stores/offline'
+import { usePrefsStore } from '../stores/prefs'
+import { useUiStore } from '../stores/ui'
+import { artistNames, hiRes, relativeTime } from '../utils/format'
+import { iconLabel } from '../utils/a11y'
+
+defineOptions({ name: 'StoragePage' })
+
+/**
+ * Spazio dei download: quanto occupa Deep sul telefono, quanto ne resta, un
+ * tetto massimo e la pulizia dei brani che non ascolti più. Sotto, i brani
+ * dal meno ascoltato di recente: li togli uno a uno.
+ */
+const offline = useOfflineStore()
+const prefs = usePrefsStore()
+const ui = useUiStore()
+const s = computed(() => prefs.scheme)
+onMounted(() => offline.load())
+
+const MB = 1048576
+function size(b: number) {
+  if (!b) return '0 MB'
+  const mb = b / MB
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(mb))} MB`
+}
+
+const used = computed(() => offline.list.bytes)
+const free = computed(() => offline.list.free)
+const limitMb = computed(() => offline.list.settings?.limitMb ?? 0)
+const cleanDays = computed(() => offline.list.settings?.cleanDays ?? 0)
+/** barra: download di Deep rispetto al tetto (o allo spazio libero se non c'è tetto) */
+const ratio = computed(() => {
+  const cap = limitMb.value ? limitMb.value * MB : free.value != null ? used.value + free.value : 0
+  return cap ? Math.min(1, used.value / cap) : 0
+})
+const summary = computed(() => {
+  const parts = [`${offline.list.tracks.length} brani`]
+  if (limitMb.value) parts.push(`limite ${size(limitMb.value * MB)}`)
+  if (free.value != null) parts.push(`${size(free.value)} liberi sul telefono`)
+  return parts.join(' · ')
+})
+
+const LIMITS = [
+  { key: '0', label: 'Nessuno' },
+  { key: '1024', label: '1 GB' },
+  { key: '2048', label: '2 GB' },
+  { key: '5120', label: '5 GB' },
+]
+const CLEAN = [
+  { key: '0', label: 'Mai' },
+  { key: '30', label: '30 g' },
+  { key: '60', label: '60 g' },
+  { key: '90', label: '90 g' },
+]
+const busy = ref(false)
+async function setRule(r: { limitMb?: number; cleanDays?: number }) {
+  if (busy.value) return
+  busy.value = true
+  const before = offline.list.tracks.length
+  try {
+    const l = await api.offline.settings(r)
+    offline.list = l
+    const gone = before - l.tracks.length
+    ui.showToast(gone > 0 ? `Liberato spazio: ${gone} ${gone === 1 ? 'brano tolto' : 'brani tolti'}` : 'Regola salvata')
+  } catch {
+    ui.showToast('Non sono riuscito a salvare la regola')
+  } finally {
+    busy.value = false
+  }
+}
+const limitKey = computed({
+  get: () => String(limitMb.value),
+  set: (v: string) => void setRule({ limitMb: Number(v) }),
+})
+const cleanKey = computed({
+  get: () => String(cleanDays.value),
+  set: (v: string) => void setRule({ cleanDays: Number(v) }),
+})
+const limitSub = computed(() =>
+  limitMb.value ? 'Oltre il limite Deep toglie i brani che hai ascoltato meno di recente' : 'I download possono occupare tutto lo spazio libero',
+)
+const cleanSub = computed(() =>
+  cleanDays.value ? `Tolti da soli i brani che non ascolti da ${cleanDays.value} giorni` : 'I brani scaricati restano finché non li togli tu',
+)
+
+/** brani dal meno ascoltato di recente: i primi da togliere */
+const rows = computed(() => {
+  const info = new Map((offline.list.items ?? []).map((i) => [i.id, i]))
+  return offline.list.tracks
+    .map((t) => {
+      const i = info.get(t.id)
+      const last = Math.max(i?.played ?? 0, i?.at ?? 0)
+      return { t, bytes: i?.bytes ?? 0, last, played: !!i?.played }
+    })
+    .sort((a, b) => a.last - b.last)
+})
+const showAll = ref(false)
+const visible = computed(() => (showAll.value ? rows.value : rows.value.slice(0, 30)))
+async function removeOne(id: string) {
+  await offline.remove([id])
+}
+</script>
+
+<template>
+  <scroll-view class="page-scroll" scroll-orientation="vertical">
+    <view>
+      <PageHeader title="Spazio" subtitle="I brani scaricati sul telefono" />
+
+      <view class="sp-hero" :style="{ backgroundColor: s.surfaceContainer }">
+        <text class="sp-big" :style="{ color: s.onSurface }">{{ size(used) }}</text>
+        <text class="sp-sub" :style="{ color: s.onSurfaceVariant }">{{ summary }}</text>
+        <view class="sp-bar" :style="{ backgroundColor: s.surfaceContainerHighest }">
+          <view class="sp-bar-in" :style="{ width: `${Math.round(Math.max(0.02, ratio) * 100)}%`, backgroundColor: s.primary }" />
+        </view>
+      </view>
+
+      <text class="sp-label" :style="{ color: s.primary }">Regole</text>
+      <view class="sp-card" :style="{ backgroundColor: s.surfaceContainer }">
+        <text class="sp-row-t" :style="{ color: s.onSurface }">Spazio massimo</text>
+        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ limitSub }}</text>
+        <view class="sp-ctrl"><ButtonGroup v-model="limitKey" :options="LIMITS" /></view>
+      </view>
+      <view class="sp-card" :style="{ backgroundColor: s.surfaceContainer }">
+        <text class="sp-row-t" :style="{ color: s.onSurface }">Togli i brani non ascoltati</text>
+        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ cleanSub }}</text>
+        <view class="sp-ctrl"><ButtonGroup v-model="cleanKey" :options="CLEAN" /></view>
+      </view>
+
+      <text v-if="rows.length" class="sp-label" :style="{ color: s.primary }">Ascoltati meno di recente</text>
+      <view v-for="r in visible" :key="r.t.id" class="row sp-track">
+        <Artwork :src="hiRes(r.t.artwork, 120)" :size="44" :seed="r.t.id" :radius="8" />
+        <view class="fill sp-track-text">
+          <text class="sp-track-t" text-maxline="1" :style="{ color: s.onSurface }">{{ r.t.title }}</text>
+          <text class="sp-track-s" text-maxline="1" :style="{ color: s.onSurfaceVariant }">
+            {{ size(r.bytes) }} · {{ r.played ? `ascoltato ${relativeTime(r.last)}` : `scaricato ${relativeTime(r.last)}` }} · {{ artistNames(r.t.artists, '') }}
+          </text>
+        </view>
+        <view class="sp-del" @tap="removeOne(r.t.id)" :accessibility-element="true" :accessibility-label="iconLabel('trash')">
+          <Icon name="trash" :size="20" :color="s.onSurfaceVariant" />
+        </view>
+      </view>
+      <view v-if="rows.length > 30 && !showAll" class="sp-more" @tap="showAll = true">
+        <text class="sp-more-t" :style="{ color: s.primary }">Mostra tutti ({{ rows.length }})</text>
+      </view>
+      <view v-if="!rows.length" class="sp-empty">
+        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">Nessun brano scaricato. Tocca ↓ in un album o in una playlist per ascoltarlo senza rete.</text>
+      </view>
+      <view class="sp-end" />
+    </view>
+  </scroll-view>
+</template>
+
+<style>
+.sp-hero {
+  margin: 12px 16px 0 16px;
+  padding: 20px;
+  border-radius: var(--shape-card);
+}
+.sp-big {
+  font-size: var(--fs-display);
+  font-weight: 700;
+}
+.sp-sub {
+  font-size: var(--fs-body-m);
+  margin-top: 4px;
+}
+.sp-bar {
+  height: 10px;
+  border-radius: 5px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+.sp-bar-in {
+  height: 10px;
+  border-radius: 5px;
+}
+.sp-label {
+  font-size: var(--fs-label-l);
+  font-weight: 600;
+  margin: 24px 20px 8px 20px;
+}
+.sp-card {
+  margin: 0 16px 8px 16px;
+  padding: 16px;
+  border-radius: var(--shape-card);
+}
+.sp-row-t {
+  font-size: var(--fs-body-l);
+  font-weight: 600;
+}
+.sp-row-s {
+  font-size: var(--fs-body-s);
+  margin-top: 2px;
+}
+.sp-ctrl {
+  margin-top: 12px;
+}
+.sp-track {
+  align-items: center;
+  padding: 8px 8px 8px 20px;
+}
+.sp-track-text {
+  margin-left: 12px;
+}
+.sp-track-t {
+  font-size: var(--fs-body-l);
+}
+.sp-track-s {
+  font-size: var(--fs-body-s);
+  margin-top: 2px;
+}
+.sp-del {
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+}
+.sp-more {
+  padding: 14px 20px;
+}
+.sp-more-t {
+  font-size: var(--fs-label-l);
+  font-weight: 600;
+}
+.sp-empty {
+  padding: 8px 20px;
+}
+.sp-end {
+  height: 160px;
+}
+</style>

@@ -39,7 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
-import { enqueue, listOffline, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
+import { enforceLimits, enqueue, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
@@ -967,6 +967,11 @@ app.post('/api/offline', async (c) => {
   enqueue((tracks ?? []).filter((t) => t?.id))
   return c.json(listOffline())
 })
+/** Body: { limitMb?, cleanDays? } — regole dello spazio dei download. */
+app.put('/api/offline/settings', async (c) => {
+  setOfflineSettings(await c.req.json<{ limitMb?: number; cleanDays?: number }>())
+  return c.json(listOffline())
+})
 app.post('/api/offline/remove', async (c) => {
   const { ids } = await c.req.json<{ ids: string[] }>()
   removeOffline(ids ?? [])
@@ -1281,6 +1286,12 @@ serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? (locked ? '127.0.0
     .flat()
     .find((i) => i && i.family === 'IPv4' && !i.internal)?.address
   markBootHealthy()
+  // pulizia dei download non ascoltati da tempo (regole in Spazio dei download)
+  try {
+    enforceLimits()
+  } catch {
+    /* cartella non ancora pronta */
+  }
   console.log(`\n  ♪ Deep bridge in ascolto`)
   console.log(`    locale:  http://localhost:${port}`)
   if (lan) console.log(`    rete:    http://${lan}:${port}   ← usa questo nell'app sul telefono\n`)
