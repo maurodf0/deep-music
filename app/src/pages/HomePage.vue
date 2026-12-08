@@ -116,8 +116,16 @@ function openTip() {
 /* ------------------------------------------- movimento */
 const homeUi = useUiStore()
 const calm = computed(() => homeUi.reduceMotion)
-/** i blocchi entrano uno dopo l'altro (solo alla prima apertura: la pagina resta viva) */
-const cascade = (i: number) => (calm.value ? undefined : { animationDelay: `${i * 60}ms` })
+/**
+ * i blocchi entrano uno dopo l'altro (solo alla prima apertura: la pagina resta
+ * viva). Finita l'entrata la classe si toglie: un'animazione interrotta (app in
+ * background, cambio pagina) su alcuni telefoni lasciava i blocchi invisibili.
+ */
+const entered = ref(false)
+const enterTimer = setTimeout(() => (entered.value = true), 1400)
+onUnmounted(() => clearTimeout(enterTimer))
+const cascading = computed(() => !calm.value && !entered.value)
+const cascade = (i: number) => (cascading.value ? { animationDelay: `${i * 60}ms` } : undefined)
 /** scorrendo, il titolo grande sale e sfuma; in alto compare la barra compatta */
 const scrollY = ref(0)
 function onScroll(e: { detail?: { scrollTop?: number } }) {
@@ -320,7 +328,7 @@ function openMood(m: MoodChip) {
       <view class="home-glow" :style="topGlow" />
       <Snowfall v-if="christmas" :height="260" />
 
-      <LargeHeader :class="{ cascade: !calm }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
+      <LargeHeader :class="{ cascade: cascading }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
         <IconButton icon="sliders" label="Personalizza la Home" variant="tonal" @tap="router.push('/home/edit')" />
         <view class="home-avatar" :accessibility-element="true" accessibility-label="Impostazioni" :style="account.loggedIn && !account.info.photo ? prefs.accentGradient : undefined" @tap="router.push('/settings')">
           <Artwork v-if="account.info.photo" :src="account.info.photo" :size="40" round />
@@ -366,7 +374,7 @@ function openMood(m: MoodChip) {
       </view>
 
       <!-- mood & generi -->
-      <view v-if="moods.length" class="moods-wrap" :class="{ cascade: !calm }" :style="cascade(1)">
+      <view v-if="moods.length" class="moods-wrap" :class="{ cascade: cascading }" :style="cascade(1)">
       <scroll-view class="h-scroll moods" scroll-orientation="horizontal">
         <view class="h-scroll-inner">
           <view
@@ -386,7 +394,7 @@ function openMood(m: MoodChip) {
       </view>
 
       <!-- in evidenza: copertina grande, tocco = riproduci e apri il player -->
-      <view v-if="hero" id="home-hero" class="hero2" :class="{ cascade: !calm }" :style="cascade(1)" @tap="openHero">
+      <view v-if="hero" id="home-hero" class="hero2" :class="{ cascade: cascading }" :style="cascade(1)" @tap="openHero">
         <Artwork :src="hiRes(hero.artwork)" :size="heroW" :seed="hero.seedId" :radius="0" />
         <view class="hero2-shade" />
         <view class="hero2-text">
@@ -400,10 +408,10 @@ function openMood(m: MoodChip) {
       </view>
 
       <!-- accesso rapido: gli ultimi ascolti, riquadri opachi -->
-      <view v-if="quick.length" class="qa-head" :class="{ cascade: !calm }" :style="cascade(2)">
+      <view v-if="quick.length" class="qa-head" :class="{ cascade: cascading }" :style="cascade(2)">
         <text class="t-title">Ascolta subito</text>
       </view>
-      <view v-if="quick.length" class="qa" :class="{ cascade: !calm }" :style="cascade(2)">
+      <view v-if="quick.length" class="qa" :class="{ cascade: cascading }" :style="cascade(2)">
         <view v-for="(row, r) in quickRows" :key="r" class="row qa-row">
           <view v-for="t in row" :key="t.id" class="row qa-tile pressable" :style="{ width: `${qaW}px` }" @tap="playQuick(t)">
             <Artwork :src="t.artwork" :size="48" :seed="t.id" :radius="8" />
@@ -414,11 +422,11 @@ function openMood(m: MoodChip) {
 
       <!-- cosa ascoltano gli amici (solo se attivato) -->
       <template v-if="friends.on && friends.active.length">
-        <view class="row qa-head fh-head" :class="{ cascade: !calm }" :style="cascade(2)" @tap="ui.friendsOpen = true">
+        <view class="row qa-head fh-head" :class="{ cascade: cascading }" :style="cascade(2)" @tap="ui.friendsOpen = true">
           <text class="t-title fill">I tuoi amici</text>
           <Icon name="chevronRight" :size="18" :color="ink.secondary" />
         </view>
-        <scroll-view class="h-scroll" scroll-orientation="horizontal" :class="{ cascade: !calm }" :style="cascade(2)">
+        <scroll-view class="h-scroll" scroll-orientation="horizontal" :class="{ cascade: cascading }" :style="cascade(2)">
           <view class="h-scroll-inner">
             <view v-for="f in friends.active" :key="f.code" class="fh-card pressable" @tap="ui.friendsOpen = true">
               <Artwork :src="friendArt(f)" :size="112" :seed="f.code" :radius="16" />
@@ -441,11 +449,11 @@ function openMood(m: MoodChip) {
         @retry="home.reload()"
       />
 
-      <ShelfSection v-for="(s, i) in mainShelves" :key="s.id" :shelf="s" :class="{ cascade: !calm }" :style="cascade(3 + i)" />
+      <ShelfSection v-for="(s, i) in mainShelves" :key="s.id" :shelf="s" :class="{ cascade: cascading }" :style="cascade(3 + i)" />
 
       <!-- il resto della Home, a richiesta -->
       <template v-if="moreShelves.length">
-        <ShelfSection v-for="s in showAll ? moreShelves : []" :key="s.id" :shelf="s" class="cascade" />
+        <ShelfSection v-for="s in showAll ? moreShelves : []" :key="s.id" :shelf="s" :class="{ cascade: !calm }" />
         <view v-if="!showAll" class="home-more" @tap="showAll = true">
           <text class="home-more-text">Altro da esplorare · {{ moreShelves.length }} sezioni</text>
           <Icon name="chevronDown" :size="16" :color="ink.secondary" />

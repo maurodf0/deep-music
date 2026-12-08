@@ -15,7 +15,7 @@ function act() {
 </script>
 
 <template>
-  <Transition name="toast">
+  <Transition name="toast" :duration="270">
     <view v-if="ui.toast" :key="ui.toast.id" class="row toast">
       <Icon v-if="ui.toast.icon" class="toast-icon" :name="ui.toast.icon" :size="20" :color="prefs.scheme.inverseOnSurface" />
       <text class="fill toast-text">{{ ui.toast.text }}</text>

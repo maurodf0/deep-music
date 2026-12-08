@@ -4,6 +4,13 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.23.3 — 2026-12-08
+
+- Risolte le schermate vuote che su alcuni telefoni comparivano cambiando pagina (per esempio la Home o «Personalizza Home»): succedeva soprattutto con le animazioni di sistema ridotte o dopo aver lasciato l'app in background
+- La Home non resta più invisibile se l'animazione d'entrata viene interrotta
+- Nella notifica e nel controllo musicale di Android c'è l'icona di Deep al posto della nota generica
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.23.2 — 2026-12-08
 
 - Modalità Natale: le canzoni delle playlist di Natale colorano di rosso tutta l'app, player compreso, ovunque le avvii (Home, ricerca, pagina della playlist); la pagina di una playlist di Natale è rossa anche lei. Con le altre canzoni i colori restano quelli della copertina

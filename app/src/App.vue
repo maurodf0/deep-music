@@ -339,7 +339,10 @@ onMounted(async () => {
     <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
     <view class="route-shell" :class="behindClass">
       <RouterView v-slot="{ Component, route }">
-        <Transition name="page" mode="out-in" :css="!ui.reduceMotion">
+        <!-- durate fisse: vue-lynx aspetta l'evento di fine transizione, che su alcuni
+             telefoni (animazioni ridotte, app in background) non arriva mai e la
+             pagina nuova restava vuota -->
+        <Transition name="page" mode="out-in" :css="!ui.reduceMotion" :duration="{ enter: 520, leave: 170 }">
           <KeepAlive :max="10">
             <component :is="Component" :key="route.fullPath" />
           </KeepAlive>
@@ -352,10 +355,10 @@ onMounted(async () => {
     <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' }" :style="miniBottom" />
     <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
 
-    <Transition name="np-dim">
+    <Transition name="np-dim" :duration="420">
       <view v-if="ui.nowPlayingOpen && !desktop && ui.playerMotion === 'sheet'" class="np-dim" :user-interaction-enabled="false" />
     </Transition>
-    <Transition :name="`np-${ui.playerMotion === 'fly' ? 'fade' : ui.playerMotion}`">
+    <Transition :name="`np-${ui.playerMotion === 'fly' ? 'fade' : ui.playerMotion}`" :duration="{ enter: 520, leave: 420 }">
       <NowPlaying v-if="ui.nowPlayingOpen && !desktop" />
     </Transition>
 
@@ -375,19 +378,19 @@ onMounted(async () => {
     <ChristmasSheet />
     <Toast />
 
-    <Transition name="fade">
+    <Transition name="fade" :duration="270">
       <BedsideMode v-if="bedside.open && player.current" />
     </Transition>
 
-    <Transition name="fade">
+    <Transition name="fade" :duration="270">
       <Onboarding v-if="prefs.loaded && (!prefs.state.onboarded || ui.onboardingOpen)" />
     </Transition>
     </view>
     <!-- Mac: schermata del brano a tutta finestra e barra del player fissa in basso -->
-    <Transition name="np-fade">
+    <Transition name="np-fade" :duration="{ enter: 420, leave: 270 }">
       <DesktopNowPlaying v-if="desktop && ui.nowPlayingOpen && player.current" />
     </Transition>
-    <Transition name="fade">
+    <Transition name="fade" :duration="270">
       <SideQueue v-if="sideQueue" />
     </Transition>
     <DesktopBar v-if="desktop && !fullscreen && player.current" />
