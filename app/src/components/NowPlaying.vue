@@ -684,6 +684,7 @@ const blobs = computed(() => {
                 },
               ]"
               :style="cardStyle(c.slot)"
+              @longpress="c.slot === 0 && player.current && ui.openTrackSheet(player.current)"
               @touchstart="(e: TouchEv) => c.slot === 0 && artStart(e)"
               @touchmove="(e: TouchEv) => c.slot === 0 && artMove(e)"
               @touchend="artEnd"
@@ -813,7 +814,7 @@ const blobs = computed(() => {
         <view class="row np-times">
           <text class="np-time" :style="{ color: tone.text2 }">{{ formatTime(shownPosition) }}</text>
           <view class="fill" />
-          <text class="np-time" :style="{ color: tone.text2 }">{{ formatTime(player.duration) }}</text>
+          <text class="np-time np-time--end" :style="{ color: tone.text2 }">{{ formatTime(player.duration) }}</text>
         </view>
       </view>
 
@@ -1692,8 +1693,14 @@ const blobs = computed(() => {
   margin-top: 2px;
 }
 .np-time {
+  min-width: 44px;
   font-size: var(--fs-body-s);
   font-weight: 600;
+  /* cifre della stessa larghezza: il tempo non «balla» mentre scorre */
+  font-variant-numeric: tabular-nums;
+}
+.np-time--end {
+  text-align: right;
 }
 .np-controls {
   position: relative;

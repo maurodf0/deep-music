@@ -222,6 +222,7 @@ function replayGuide() {
 }
 
 /* ----------------------------------------- sondaggio e statistiche dell'app */
+const usageMore = ref(false)
 function openSurvey() {
   surveyOpen.value = true
 }
@@ -380,7 +381,7 @@ const SERVICES = [
             <view class="row set-row" @tap="prefs.state.normalize = !prefs.state.normalize">
               <view class="fill">
                 <text class="set-row-title">Stesso volume per tutti i brani</text>
-                <text class="set-row-sub">Abbassa un po' i brani registrati più forti, così non devi toccare il volume a ogni canzone. Non alza mai quelli piano e non tocca la qualità.</text>
+                <text class="set-row-sub">Niente sbalzi di volume tra una canzone e l'altra. Abbassa solo i brani più forti, la qualità non cambia.</text>
               </view>
               <M3Switch :on="prefs.state.normalize" />
             </view>
@@ -392,7 +393,7 @@ const SERVICES = [
               <view class="row set-row" @tap="prefs.state.spatialAudio = !prefs.state.spatialAudio">
                 <view class="fill">
                   <text class="set-row-title">Suono che ti avvolge in cuffia</text>
-                  <text class="set-row-sub">Con cuffie compatibili e Android 13 o successivo la musica sembra arrivare da intorno a te. Spento, il suono resta stereo com'è stato registrato.</text>
+                  <text class="set-row-sub">La musica arriva da intorno a te (cuffie compatibili, Android 13 e successivi)</text>
                 </view>
                 <M3Switch :on="prefs.state.spatialAudio" />
               </view>
@@ -532,43 +533,6 @@ const SERVICES = [
           </view>
         </template>
 
-        <!-- ================================================== dati -->
-        <template v-if="has('data')">
-          <text class="set-group">Privacy e dati</text>
-          <text class="set-label set-label--first">Cosa salva Deep</text>
-          <view class="set-card">
-            <text class="set-bullet">• Cronologia degli ascolti ({{ nPlays(playCount) }}), libreria, playlist e preferenze</text>
-            <text class="set-bullet">• Tutto resta nella memoria privata dell'app su questo telefono</text>
-            <text class="set-bullet">• Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text>
-            <text class="set-bullet">• Con l'account Google, il permesso di accesso resta solo sul telefono</text>
-          </view>
-          <text class="set-label">Statistiche d'uso anonime</text>
-          <view class="set-card">
-            <view class="row set-row" @tap="prefs.state.shareUsage = !prefs.state.shareUsage">
-              <view class="fill">
-                <text class="set-row-title">Aiuta a migliorare Deep</text>
-                <text class="set-row-sub">Una volta al giorno manda quali funzioni e pagine hai usato e quante volte, con piattaforma e versione. Mai brani, ricerche, nomi o account. È cifrato: lo legge solo chi ha creato l'app.</text>
-              </view>
-              <M3Switch :on="prefs.state.shareUsage" />
-            </view>
-          </view>
-          <view class="set-card set-card--gap">
-            <view class="row set-row" @tap="clearHistory">
-              <view class="fill">
-                <text class="set-row-title set-danger">{{ confirmClear ? 'Tocca di nuovo per confermare' : 'Cancella cronologia ascolti' }}</text>
-                <text class="set-row-sub">Azzera statistiche, riepilogo e playlist automatiche</text>
-              </view>
-              <Icon name="trash" :size="20" :color="prefs.scheme.error" />
-            </view>
-            <view class="row set-row hairline-top" @tap="resetPrefs">
-              <view class="fill">
-                <text class="set-row-title set-danger">{{ confirmReset ? 'Tocca di nuovo per confermare' : 'Ripristina le preferenze' }}</text>
-                <text class="set-row-sub">Colori, Home, audio e lingua tornano come all'inizio</text>
-              </view>
-            </view>
-          </view>
-        </template>
-
         <!-- ================================================= aiuto -->
         <template v-if="has('help')">
           <view class="set-guide" :style="guideStyle" @tap="replayGuide">
@@ -604,6 +568,53 @@ const SERVICES = [
                 <Icon :name="openFaq === i ? 'chevronUp' : 'chevronDown'" :size="16" :color="ink.secondary" />
               </view>
               <text v-if="openFaq === i" class="set-faq-a">{{ f.a }}</text>
+            </view>
+          </view>
+        </template>
+
+        <!-- ================================================== dati -->
+        <template v-if="has('data')">
+          <text class="set-group">Privacy e dati</text>
+          <text class="set-label set-label--first">Cosa salva Deep</text>
+          <view class="set-card">
+            <text class="set-bullet">• Cronologia degli ascolti ({{ nPlays(playCount) }}), libreria, playlist e preferenze</text>
+            <text class="set-bullet">• Tutto resta nella memoria privata dell'app su questo telefono</text>
+            <text class="set-bullet">• Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text>
+            <text class="set-bullet">• Con l'account Google, il permesso di accesso resta solo sul telefono</text>
+          </view>
+          <text class="set-label">Statistiche d'uso anonime</text>
+          <view class="set-card">
+            <view class="row set-row" @tap="prefs.state.shareUsage = !prefs.state.shareUsage">
+              <view class="fill">
+                <text class="set-row-title">Aiuta a migliorare Deep</text>
+                <text class="set-row-sub">Statistiche anonime e cifrate, solo per chi ha creato Deep</text>
+              </view>
+              <M3Switch :on="prefs.state.shareUsage" />
+            </view>
+            <view class="row set-more" @tap="usageMore = !usageMore">
+              <text class="set-more-t" :style="{ color: prefs.accent.colors[0] }">{{ usageMore ? 'Meno dettagli' : 'Scopri di più' }}</text>
+              <Icon :name="usageMore ? 'chevronUp' : 'chevronDown'" :size="16" :color="prefs.accent.colors[0]" />
+            </view>
+            <template v-if="usageMore">
+              <text class="set-bullet">• Una volta al giorno: quali funzioni e pagine hai usato e quante volte</text>
+              <text class="set-bullet">• Piattaforma, versione e quali impostazioni hai cambiato (solo sì o no)</text>
+              <text class="set-bullet">• Mai brani, ricerche, nomi, account o posizione</text>
+              <text class="set-bullet">• Cifrato sul telefono: lo legge solo chi ha creato l'app</text>
+            </template>
+          </view>
+          <view class="set-card set-card--gap">
+            <view class="row set-row" @tap="clearHistory">
+              <view class="fill">
+                <text class="set-row-title set-danger">{{ confirmClear ? 'Tocca di nuovo per confermare' : 'Cancella cronologia ascolti' }}</text>
+                <text class="set-row-sub">Azzera statistiche, riepilogo e playlist automatiche</text>
+              </view>
+              <Icon name="trash" :size="20" :color="prefs.scheme.error" />
+            </view>
+            <view class="row set-row hairline-top" @tap="resetPrefs">
+              <view class="fill">
+                <text class="set-row-title set-danger">{{ confirmReset ? 'Tocca di nuovo per confermare' : 'Ripristina le preferenze' }}</text>
+                <text class="set-row-sub">Colori, Home, audio e lingua tornano come all'inizio</text>
+              </view>
             </view>
           </view>
         </template>
@@ -712,5 +723,14 @@ const SERVICES = [
 }
 .set-hid-text {
   margin-left: 12px;
+}
+.set-more {
+  align-items: center;
+  min-height: 40px;
+}
+.set-more-t {
+  margin-right: 4px;
+  font-size: var(--fs-label-l);
+  font-weight: 600;
 }
 </style>

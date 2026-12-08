@@ -189,17 +189,18 @@ const dim = computed(() => ({
   background-color: rgba(0, 0, 0, 0.6);
 }
 .bs-panel {
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
-  padding-top: 10px;
+  /* forma dei fogli (--shape-sheet) e maniglia 32×4 a 8dp dal bordo: uguali per tutti i fogli */
+  border-top-left-radius: var(--shape-sheet);
+  border-top-right-radius: var(--shape-sheet);
+  padding-top: 8px;
   background-color: var(--md-surface-container-low);
   box-shadow: 0px -12px 40px rgba(0, 0, 0, 0.35);
 }
 .bs-grabber {
-  width: 36px;
+  width: 32px;
   height: 4px;
   border-radius: 2px;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   align-self: center;
   background-color: var(--md-on-surface-variant);
   opacity: 0.45;

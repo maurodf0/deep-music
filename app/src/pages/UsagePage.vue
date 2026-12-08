@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import BarChart from '../components/BarChart.vue'
 import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
+import Skeleton from '../components/Skeleton.vue'
 import { usePrefsStore } from '../stores/prefs'
 import { ink } from '../utils/tokens'
 import { errorText } from '../utils/errors'
@@ -90,6 +91,7 @@ function when(at: number) {
           <view class="us-refresh" @tap="load(true)" :accessibility-element="true" :accessibility-label="iconLabel('refresh')"><Icon name="refresh" :size="20" :color="ink.secondary" /></view>
         </PageHeader>
 
+        <Skeleton v-if="loading && !data" variant="list" :rows="7" />
         <view v-if="error" class="set-card set-card--first">
           <text class="set-row-title">Non riesco a leggere le statistiche</text>
           <text class="set-row-sub">{{ error }}</text>
