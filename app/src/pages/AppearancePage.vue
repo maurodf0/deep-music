@@ -60,10 +60,10 @@ const previewBand = computed(() => ({
 
 /** interruttori del player (la barra ondulata solo con i colori Material 3) */
 const desktop = isDesktop()
-const TRANSITION_SUB: Record<string, string> = {
-  sheet: 'Il player sale come una carta e la pagina dietro arretra',
-  zoom: 'Il player emerge dal mini player e la pagina si allontana',
-  slide: 'Il player sale dal basso',
+const TRACK_SUB: Record<string, string> = {
+  wave: 'Il colore nuovo si allarga dalla copertina',
+  depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
+  slide: 'Il brano scorre di lato come una carta',
 }
 type ToggleKey = 'wavyProgress' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
 const toggles = computed(() =>
@@ -262,16 +262,16 @@ const xmasSeason = inChristmasSeason()
             />
           </view>
         </view>
-        <view v-if="!desktop" class="ap2-item">
-          <text class="ap2-row-title">Apertura del player</text>
-          <text class="ap2-row-sub">{{ TRANSITION_SUB[prefs.state.playerTransition] }}</text>
+        <view class="ap2-item">
+          <text class="ap2-row-title">Cambio brano</text>
+          <text class="ap2-row-sub">{{ TRACK_SUB[prefs.state.trackChange] }}</text>
           <view class="ap2-ctrl">
             <ButtonGroup
-              v-model="prefs.state.playerTransition"
+              v-model="prefs.state.trackChange"
               :options="[
-                { key: 'sheet', label: 'Scheda' },
-                { key: 'zoom', label: 'Zoom' },
-                { key: 'slide', label: 'Dal basso' },
+                { key: 'wave', label: 'Onda' },
+                { key: 'depth', label: 'Profondità' },
+                { key: 'slide', label: 'Carta' },
               ]"
             />
           </view>

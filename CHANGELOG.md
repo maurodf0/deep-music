@@ -13,6 +13,10 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Deep è solo musica: niente più sezioni di video, video musicali nella Home, nelle pagine degli artisti e nei risultati di ricerca (sparito anche il filtro «Video»)
 - Brani, playlist e artisti senza immagine hanno un segnaposto nei colori dell'app, con una forma di Deep: cambia colore insieme al colore in evidenza
 - Nella notifica e nel controllo musicale di Android c'è l'icona di Deep al posto della nota generica
+- Apertura del player rifatta: il mini player sale e si allarga fino a coprire lo schermo, la copertina vola dal mini player al suo posto e la pagina dietro arretra per fargli spazio. In chiusura fa il percorso inverso
+- Cambio brano: scegli in Aspetto → Player come passare da un brano all'altro. «Onda» fa allargare il colore nuovo dalla copertina, «Profondità» fa emergere il brano da dietro, «Carta» lo fa scorrere di lato
+- I traguardi hanno una pagina tutta loro (Statistiche → Traguardi): quanti ne hai raggiunti, il prossimo da sbloccare e a che punto sei con gli altri
+- Risolta la copertina che a volte spariva nel player e nel mini player e lampeggiava: se l'immagine non si carica Deep ne recupera una aggiornata
 - Questo aggiornamento installa anche la parte nativa dell'app
 
 ## 0.23.2 — 2026-12-08

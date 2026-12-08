@@ -152,6 +152,11 @@ export const useUiStore = defineStore('ui', () => {
     // telefono: transizione scelta in Aspetto (niente copertina in volo)
     if (!isDesktop()) {
       playerMotion.value = reduceMotion.value ? 'slide' : playerTransition.value
+      // zoom: la copertina del mini player è la stessa che diventa quella grande
+      if (playerMotion.value === 'zoom') {
+        const from = await measure(srcId)
+        if (from) startFlight('open', from, radius, art)
+      }
       playerTab.value = tab ?? 'artwork'
       nowPlayingOpen.value = true
       return
@@ -166,6 +171,10 @@ export const useUiStore = defineStore('ui', () => {
     if (!nowPlayingOpen.value) return
     if (!isDesktop()) {
       playerMotion.value = reduceMotion.value ? 'slide' : playerTransition.value
+      if (playerMotion.value === 'zoom' && playerArtId.value) {
+        const from = await measure(playerArtId.value)
+        if (from) startFlight('close', from, playerArtRadius.value, playerArt.value)
+      }
       nowPlayingOpen.value = false
       return
     }

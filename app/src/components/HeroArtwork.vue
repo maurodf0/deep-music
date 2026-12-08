@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { artFailed } from '../services/artRepair'
 import { ink } from '../utils/tokens'
 import { computed, ref, watch } from 'vue-lynx'
 
@@ -42,15 +43,20 @@ const H = computed(() => Math.round(Math.min(W * props.ratio, Math.max(360, scre
 
 /** Ripiego per le miniature video che non hanno la versione hq720. */
 const srcs = ref<string[]>([...props.images])
+// confronto per contenuto: il genitore ricrea l'array a ogni render (es. avanzamento
+// del brano) e ripartire da capo faceva lampeggiare la copertina che non carica
 watch(
-  () => props.images,
-  (v) => (srcs.value = [...v]),
+  () => props.images.join('|'),
+  () => (srcs.value = [...props.images]),
 )
 function onError(i: number) {
   const s = srcs.value[i]
   const next = [...srcs.value]
   if (s?.includes('/hq720.jpg')) next[i] = s.replace('/hq720.jpg', '/mqdefault.jpg')
-  else next.splice(i, 1)
+  else {
+    next.splice(i, 1)
+    artFailed(s)
+  }
   srcs.value = next
 }
 

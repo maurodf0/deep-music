@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, watch } from 'vue-lynx'
+import { computed, nextTick, onMounted, reactive, watch } from 'vue-lynx'
+import { animateById } from './utils/measure'
 import { RouterView, useRouter } from 'vue-router'
 
 import ColorWave from './components/ColorWave.vue'
@@ -38,7 +39,7 @@ import { christmasSheetOpen, inChristmasSeason } from './services/christmas'
 import { startUsage, surveyOpen } from './services/usage'
 import { api, bridgeUrl } from './api/client'
 import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
-import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, sideQueueFits, viewport } from './config'
+import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, screenHeight, screenWidth, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
 import { askNotifications, canTv, lanIp, moveToBackground, onNativeEvent, setAlarm } from './services/native'
 import { useAccountStore } from './stores/account'
@@ -216,7 +217,7 @@ watch(
   () => stats.newBadge,
   (b) => {
     if (!b) return
-    ui.showToast(`Traguardo: ${b.title}`, { icon: 'sparkle', action: { label: 'Vedi', run: () => void router.push('/stats') } })
+    ui.showToast(`Traguardo: ${b.title}`, { icon: 'sparkle', action: { label: 'Vedi', run: () => void router.push('/stats/badges') } })
     stats.newBadge = null
   },
 )
@@ -236,6 +237,41 @@ const stageStyle = computed(() => {
 // mini player appoggiato sopra la tab bar (64px + safe area + margine); nel desktop sta nella barra laterale
 const TAB_H = 64
 const miniBottom = computed(() => ({ bottom: `${safeAreaBottom() + TAB_H}px` }))
+
+/* ------------------------------------------- apertura «Zoom» */
+const ZOOM_OPEN = 440
+const ZOOM_CLOSE = 360
+const MINI_H = 68
+/** rettangolo del mini player: da qui il player si allarga, qui torna */
+function miniRect() {
+  return { x: 0, y: screenHeight() - safeAreaBottom() - TAB_H - MINI_H, w: screenWidth(), h: MINI_H }
+}
+const fullBox = () => ({ left: '0px', top: '0px', width: `${screenWidth()}px`, height: `${screenHeight()}px`, borderRadius: '0px' })
+const shellStyle = computed(() => (ui.playerMotion === 'zoom' ? { ...fullBox(), backgroundColor: prefs.scheme.surfaceContainerHigh } : {}))
+const shellInStyle = computed(() => (ui.playerMotion === 'zoom' ? { width: `${screenWidth()}px`, height: `${screenHeight()}px` } : {}))
+watch(
+  () => ui.nowPlayingOpen,
+  async (open) => {
+    if (desktop.value || ui.playerMotion !== 'zoom') return
+    await nextTick()
+    const r = miniRect()
+    const mini = { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px`, borderRadius: '20px' }
+    const ms = open ? ZOOM_OPEN : ZOOM_CLOSE
+    const easing = open ? 'cubic-bezier(0.32, 0.72, 0, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)'
+    const [a, b] = open ? [mini, fullBox()] : [fullBox(), mini]
+    animateById('np-shell', [a, b], { duration: ms, easing, fill: 'forwards' })
+    const inA = { left: `${-r.x}px`, top: `${-r.y}px` }
+    const inB = { left: '0px', top: '0px' }
+    animateById('np-shell-in', open ? [inA, inB] : [inB, inA], { duration: ms, easing, fill: 'forwards' })
+    // il contenuto del player compare a metà salita e sparisce subito in chiusura
+    animateById('np-root', open ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], {
+      duration: open ? 260 : 160,
+      delay: open ? 150 : 0,
+      easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      fill: 'both',
+    })
+  },
+)
 
 /**
  * Velo in fondo allo schermo, dietro mini player e tab bar: il contenuto che
@@ -272,7 +308,7 @@ watch(
 )
 watch(
   () => prefs.state.playerTransition,
-  (v) => (ui.playerTransition = v ?? 'sheet'),
+  (v) => (ui.playerTransition = v ?? 'zoom'),
   { immediate: true },
 )
 
@@ -366,14 +402,20 @@ onMounted(async () => {
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
     <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
-    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' }" :style="miniBottom" />
+    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' && ui.playerMotion !== 'zoom' }" :style="miniBottom" />
     <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
 
     <Transition name="np-dim" :duration="420">
-      <view v-if="ui.nowPlayingOpen && !desktop && ui.playerMotion === 'sheet'" class="np-dim" :user-interaction-enabled="false" />
+      <view v-if="ui.nowPlayingOpen && !desktop && (ui.playerMotion === 'sheet' || ui.playerMotion === 'zoom')" class="np-dim" :class="{ 'np-dim--zoom': ui.playerMotion === 'zoom' }" :user-interaction-enabled="false" />
     </Transition>
-    <Transition :name="`np-${ui.playerMotion === 'fly' ? 'fade' : ui.playerMotion}`" :duration="{ enter: 520, leave: 420 }">
-      <NowPlaying v-if="ui.nowPlayingOpen && !desktop" />
+    <Transition :name="`np-${ui.playerMotion === 'fly' ? 'fade' : ui.playerMotion}`" :duration="ui.playerMotion === 'zoom' ? { enter: ZOOM_OPEN, leave: ZOOM_CLOSE } : { enter: 520, leave: 420 }">
+      <!-- zoom: il guscio parte dal rettangolo del mini player e si allarga a tutto schermo;
+           dentro, il player ha già la sua misura e viene solo scoperto (niente relayout) -->
+      <view v-if="ui.nowPlayingOpen && !desktop" id="np-shell" class="np-shell" :style="shellStyle">
+        <view id="np-shell-in" class="np-shell-in" :style="shellInStyle">
+          <NowPlaying />
+        </view>
+      </view>
     </Transition>
 
     <TrackSheet />
@@ -495,25 +537,32 @@ onMounted(async () => {
   transform: translateY(100%);
 }
 /*
- * «Zoom»: il player emerge dal basso crescendo e schiarendosi, la pagina
- * dietro si allontana e svanisce (asse Z di Material).
+ * «Zoom»: il mini player sale e si allarga fino a coprire lo schermo (vedi
+ * np-shell); la pagina dietro arretra e si scurisce per fargli posto.
  */
 .behind-zoom {
-  transform: scale(1.06);
-  opacity: 0;
+  transform: scale(0.92) translateY(-8px);
+  border-radius: var(--shape-sheet);
+  overflow: hidden;
 }
-.np-zoom-enter-active {
-  transform-origin: 50% 100%;
-  transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
+.np-dim--zoom {
+  background-color: rgba(0, 0, 0, 0.42);
 }
-.np-zoom-leave-active {
-  transform-origin: 50% 100%;
-  transition: transform 0.25s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.25s cubic-bezier(0.3, 0, 0.8, 0.15);
+.np-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  overflow: hidden;
 }
-.np-zoom-enter-from,
-.np-zoom-leave-to {
-  transform: scale(0.88);
-  opacity: 0;
+.np-shell-in {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
 }
 /* con la copertina in volo il player entra ed esce in dissolvenza */
 .np-fade-enter-active {

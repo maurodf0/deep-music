@@ -440,19 +440,19 @@ function playTop() {
           </scroll-view>
         </view>
 
-        <!-- traguardi -->
+        <!-- traguardi: pagina a parte -->
         <view class="section">
-          <SectionHeader :title="`Traguardi · ${badgesDone} su ${badgeList.length}`" />
-          <view class="st-tiles st-tiles--flush">
-            <view v-for="b in badgeList" :key="b.key" class="st-tile st-badge" :class="{ 'st-badge--off': b.progress < 1 }">
-              <view class="st-badge-icon" :style="{ backgroundColor: b.progress >= 1 ? accent : prefs.scheme.surfaceContainerHighest }">
-                <Icon :name="b.icon" :size="20" :color="b.progress >= 1 ? prefs.onAccent : ink.secondary" />
+          <view class="row st-badges-link" :style="{ backgroundColor: prefs.scheme.surfaceContainer }" @tap="router.push('/stats/badges')">
+            <view class="row st-badges-icons">
+              <view v-for="(b, i) in badgeList.slice(0, 3)" :key="b.key" class="st-badge-icon st-badges-ic" :style="{ backgroundColor: b.progress >= 1 ? accent : prefs.scheme.surfaceContainerHighest, marginLeft: i ? '-10px' : '0px' }">
+                <Icon :name="b.icon" :size="18" :color="b.progress >= 1 ? prefs.onAccent : ink.secondary" />
               </view>
-              <text class="st-badge-t" text-maxline="2">{{ b.title }}</text>
-              <text class="st-tile-sub" text-maxline="2">{{ b.desc }}</text>
-              <view class="st-badge-bar"><view class="st-badge-fill" :style="{ width: `${Math.round(b.progress * 100)}%`, backgroundColor: accent }" /></view>
-              <text class="st-badge-l">{{ b.label }}</text>
             </view>
+            <view class="fill">
+              <text class="st-badges-t">Traguardi</text>
+              <text class="st-tile-sub">{{ badgesDone }} su {{ badgeList.length }} raggiunti</text>
+            </view>
+            <Icon name="chevronRight" :size="20" :color="prefs.scheme.onSurfaceVariant" />
           </view>
         </view>
 
@@ -529,6 +529,26 @@ function playTop() {
 }
 .st-week-foot {
   margin-top: 16px;
+}
+.st-badges-link {
+  margin: 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--shape-card);
+  align-items: center;
+}
+.st-badges-icons {
+  margin-right: 14px;
+}
+.st-badges-ic {
+  margin-bottom: 0px;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--md-surface-container);
+}
+.st-badges-t {
+  font-size: var(--fs-body-l);
+  font-weight: 600;
+  color: var(--label);
 }
 .st-badge-icon {
   width: 40px;

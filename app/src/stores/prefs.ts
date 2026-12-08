@@ -101,6 +101,8 @@ interface PrefsState {
   reactivePlayer: boolean
   /** apertura del player sul telefono: si allarga il mini player, vola la copertina o sale dal basso */
   playerTransition: PlayerTransition
+  /** animazione al cambio brano: onda di colore dalla copertina, profondità o carta che scorre */
+  trackChange: 'wave' | 'depth' | 'slide'
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -174,7 +176,8 @@ const DEFAULTS: PrefsState = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
   reactivePlayer: true,
-  playerTransition: 'sheet',
+  playerTransition: 'zoom',
+  trackChange: 'wave',
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,
@@ -194,7 +197,7 @@ const DEFAULTS: PrefsState = {
   christmas: true,
   notifyReleases: true,
   alarm: { on: false, hour: 7, minute: 0, days: [1, 2, 3, 4, 5], source: 'liked', shuffle: true },
-  v: 8,
+  v: 9,
 }
 
 /** scala tipografica con «Dimensione testo: Grande» (vedi styles/tokens.css) */
@@ -239,6 +242,8 @@ export const usePrefsStore = defineStore('prefs', () => {
         if (!['sheet', 'zoom', 'slide'].includes(state.playerTransition)) state.playerTransition = 'sheet'
         state.v = 8
       }
+      // v9: resta solo «Zoom» (il mini player si allarga e la pagina arretra)
+      if (!saved.v || saved.v < 9) Object.assign(state, { playerTransition: 'zoom', v: 9 })
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()

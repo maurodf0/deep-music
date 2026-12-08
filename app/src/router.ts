@@ -6,6 +6,7 @@ import AppearancePage from './pages/AppearancePage.vue'
 import ArtistPage from './pages/ArtistPage.vue'
 import CollectionPage from './pages/CollectionPage.vue'
 import HomeEditPage from './pages/HomeEditPage.vue'
+import BadgesPage from './pages/BadgesPage.vue'
 import HomePage from './pages/HomePage.vue'
 import LibraryPage from './pages/LibraryPage.vue'
 import MoodPage from './pages/MoodPage.vue'
@@ -27,6 +28,7 @@ const router = createRouter({
     { path: '/library', component: LibraryPage, meta: { tab: '/library' } },
     { path: '/stats', component: StatsPage, meta: { tab: '/stats' } },
     { path: '/home/edit', component: HomeEditPage },
+    { path: '/stats/badges', component: BadgesPage },
     { path: '/settings', component: SettingsPage },
     { path: '/settings/appearance', component: AppearancePage },
     { path: '/settings/devices', component: DevicesPage },

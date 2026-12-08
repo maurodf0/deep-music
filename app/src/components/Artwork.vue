@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue-lynx'
 
 import { usePrefsStore } from '../stores/prefs'
+import { artFailed } from '../services/artRepair'
 import { cachedPalette } from '../services/palettes'
 import { hashString, mix, neutralPalette, tileGradient } from '../utils/color'
 import type { ShapeName } from '../utils/shapes'
@@ -36,6 +37,7 @@ watch(
 function onError() {
   const s = current.value
   current.value = s && s.includes('/hq720.jpg') ? s.replace('/hq720.jpg', '/mqdefault.jpg') : undefined
+  if (!current.value) artFailed(props.src)
 }
 
 const prefs = usePrefsStore()

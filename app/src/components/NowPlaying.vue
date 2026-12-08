@@ -17,7 +17,7 @@ import { useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
-import { animateById, EASE_GLIDE, measure, nextFrame } from '../utils/measure'
+import { animateById, EASE_GLIDE, EASE_GLIDE_OUT, measure, nextFrame } from '../utils/measure'
 import type { Palette, Track } from '../../../shared/music'
 import Artwork from './Artwork.vue'
 import ColorWave from './ColorWave.vue'
@@ -342,6 +342,31 @@ watch(
   },
 )
 
+/* ------------------------------------------- cambio brano: profondità e carta */
+watch(
+  () => player.index,
+  async (n, o) => {
+    const mode = prefs.state.trackChange
+    if (!mounted || ui.reduceMotion || mode === 'wave' || ui.playerTab !== 'artwork') return
+    await nextTick()
+    const ids = [fullbleed.value ? 'np-hero' : '', 'np-card-text'].filter(Boolean)
+    if (mode === 'depth') {
+      for (const [i, id] of ids.entries())
+        animateById(id, [
+          { transform: `scale(${i ? 0.96 : 1.08})`, opacity: 0 },
+          { transform: 'scale(1)', opacity: 1 },
+        ], { duration: 560, delay: i * 60, easing: EASE_GLIDE, fill: 'backwards' })
+    } else {
+      const dir = n >= o ? 1 : -1
+      for (const [i, id] of ids.entries())
+        animateById(id, [
+          { transform: `translateX(${dir * (i ? 40 : 90)}px)`, opacity: 0 },
+          { transform: 'translateX(0px)', opacity: 1 },
+        ], { duration: 480, delay: i * 50, easing: EASE_GLIDE, fill: 'backwards' })
+    }
+  },
+)
+
 /* ------------------------------------------- colore che si versa */
 /**
  * Al cambio brano la tinta nuova parte dal centro della copertina e invade
@@ -354,6 +379,19 @@ watch(
   async (p) => {
     if (!mounted || ui.reduceMotion || p === shownPalette.value) {
       shownPalette.value = p
+      return
+    }
+    // «Profondità» e «Carta»: i colori vecchi restano sopra lo sfondo e sfumano via
+    if (prefs.state.trackChange !== 'wave') {
+      const old = shownPalette.value
+      const key = Date.now()
+      shownPalette.value = p
+      pour.value = { key, style: { ...rootStyleFor(old), left: '0px', top: '0px', right: '0px', bottom: '0px', opacity: '1' } }
+      await nextTick()
+      const ok = animateById('np-pour', [{ opacity: 1 }, { opacity: 0 }], { duration: 620, easing: EASE_GLIDE_OUT, fill: 'forwards' })
+      setTimeout(() => {
+        if (pour.value?.key === key) pour.value = null
+      }, ok ? 620 : 0)
       return
     }
     const [a, root] = await Promise.all([artId.value ? measure(artId.value) : Promise.resolve(null), measure('np-root')])
@@ -783,7 +821,7 @@ const blobs = computed(() => {
 
       <!-- titolo grande e libero, come una copertina di rivista; i due tasti in forme tonali -->
       <view v-if="ui.playerTab === 'artwork'" class="np-card np-card--bare">
-        <view class="np-card-text">
+        <view id="np-card-text" class="np-card-text">
           <text class="np-title" text-maxline="2" :style="{ fontSize: fitFont(player.current.title, 30, 22, 16), lineHeight: fitFont(player.current.title, 33, 25, 16) }">{{ player.current.title }}</text>
           <text class="np-artist" text-maxline="1" :style="{ color: tone.text2 }" @tap="openArtist">{{ artistNames(player.current.artists) }}</text>
         </view>

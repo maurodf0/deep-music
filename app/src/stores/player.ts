@@ -8,7 +8,8 @@ import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
 import { christmasPalette, inChristmasSeason, isChristmasCollection, playingChristmas } from '../services/christmas'
 import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
 import { neutralPalette } from '../utils/color'
-import { artistNames } from '../utils/format'
+import { artistNames, hiRes } from '../utils/format'
+import { onArtFailed } from '../services/artRepair'
 import { loadState, saveState } from '../services/storage'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
@@ -91,6 +92,34 @@ export const usePlayerStore = defineStore('player', () => {
   const lastError = ref('')
 
   const current = computed<Track | undefined>(() => queue.value[index.value])
+
+  /* ------------------------------------------- copertine da riparare */
+  // la copertina del brano in corso non si carica (o manca): se ne chiede una
+  // aggiornata al bridge e la si mette in tutta la coda, una volta per brano
+  const artTried = new Set<string>()
+  async function repairArtwork(t: Track) {
+    if (artTried.has(t.id)) return
+    artTried.add(t.id)
+    try {
+      const fresh = (await api.track(t.id)).track.artwork
+      if (!fresh || fresh === t.artwork) return
+      queue.value = queue.value.map((x) => (x.id === t.id ? { ...x, artwork: fresh } : x))
+      if (originalQueue.value) originalQueue.value = originalQueue.value.map((x) => (x.id === t.id ? { ...x, artwork: fresh } : x))
+    } catch {
+      /* resta il segnaposto */
+    }
+  }
+  onArtFailed((src) => {
+    const t = current.value
+    if (t?.artwork && (src === t.artwork || src === hiRes(t.artwork))) void repairArtwork(t)
+  })
+  watch(
+    () => current.value?.id,
+    () => {
+      const t = current.value
+      if (t && !t.artwork && !t.podcast) void repairArtwork(t)
+    },
+  )
   // senza brano l'app torna all'accento predefinito; con un brano l'accento lo
   // imposta applyPalette, solo quando il colore della copertina è noto
   watch(
