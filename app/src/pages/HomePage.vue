@@ -9,7 +9,7 @@ import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/mus
 import { api } from '../api/client'
 import Garland from '../components/Garland.vue'
 import Snowfall from '../components/Snowfall.vue'
-import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, festiveGreeting, useChristmas } from '../services/christmas'
+import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, christmasPlaylistIds, festiveGreeting, playingChristmas, useChristmas } from '../services/christmas'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
 import IconButton from '../components/m3/IconButton.vue'
@@ -55,7 +55,10 @@ const xmasPlaylists = ref<CollectionCard[]>([])
 watch(
   christmas,
   (on) => {
-    if (on && !xmasPlaylists.value.length) void api.christmas().then((r) => (xmasPlaylists.value = r.playlists)).catch(() => {})
+    if (on && !xmasPlaylists.value.length) void api.christmas().then((r) => {
+        xmasPlaylists.value = r.playlists
+        christmasPlaylistIds.value = new Set(r.playlists.map((p) => p.id))
+      }).catch(() => {})
   },
   { immediate: true },
 )
@@ -160,7 +163,7 @@ const skyColors = computed(() => [...SKY].reverse().find((s) => hour.value >= s.
 
 /** Alone colorato in cima alla Home: copertina in corso, altrimenti l'ora del giorno (o l'accento scelto). */
 const topGlow = computed(() => {
-  const fromCover = prefs.state.accentMode === 'artwork' && !!nowPlayingTint.value
+  const fromCover = prefs.state.accentMode === 'artwork' && !!nowPlayingTint.value && !(christmas.value && playingChristmas.value)
   const timed = prefs.state.accentMode === 'artwork' && !fromCover
   // Natale: rosso e verde al posto dei colori dell'ora (la copertina in corso vince sempre)
   const [a, b] = timed ? (christmas.value ? [CHRISTMAS_RED, CHRISTMAS_GREEN] : skyColors.value) : prefs.accent.colors

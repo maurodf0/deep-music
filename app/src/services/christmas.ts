@@ -49,5 +49,19 @@ export const CHRISTMAS_GREEN = '#1f7a4d'
 /** colori delle luci (rosso, oro, verde, azzurro): uguali su ogni tema */
 export const LIGHTS = ['#ff4d5e', '#ffd166', '#3ddc97', '#5ec8ff']
 
+/** playlist della sezione di Natale in Home (id) */
+export const christmasPlaylistIds = ref<ReadonlySet<string>>(new Set())
+
+/** una playlist (o un album) di Natale, dalla Home o dal titolo */
+export function isChristmasCollection(id?: string, label?: string): boolean {
+  return (!!id && christmasPlaylistIds.value.has(id)) || (!!label && /natal|christmas|xmas|noël|navidad/i.test(label))
+}
+
+/**
+ * Sta suonando una playlist di Natale: l'app resta rossa di Natale invece
+ * di prendere il colore della copertina (lo imposta il player).
+ */
+export const playingChristmas = ref(false)
+
 /** avviso «È Natale su Deep» (si mostra una volta per stagione) */
 export const christmasSheetOpen = ref(false)

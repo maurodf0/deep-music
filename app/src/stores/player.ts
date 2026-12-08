@@ -5,6 +5,7 @@ import type { Palette, Track } from '../../../shared/music'
 import { api, streamUrl } from '../api/client'
 import { eqGains, getAudioEngine, legacyPreset, type AudioState } from '../services/audio'
 import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
+import { isChristmasCollection, playingChristmas } from '../services/christmas'
 import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
 import { neutralPalette } from '../utils/color'
 import { artistNames } from '../utils/format'
@@ -93,6 +94,15 @@ export const usePlayerStore = defineStore('player', () => {
     (playing) => {
       if (!playing) nowPlayingTint.value = null
     },
+  )
+  // modalità Natale: da una playlist di Natale l'app resta rossa (vedi prefs.seed)
+  watch(
+    () => {
+      const c = context.value
+      return !!current.value && !!c && (c.kind === 'playlist' || c.kind === 'album' || c.kind === 'mood') && isChristmasCollection(c.id, c.label)
+    },
+    (v) => (playingChristmas.value = v),
+    { immediate: true },
   )
   const isPlaying = computed(() => state.value === 'playing')
   const isLoading = computed(() => state.value === 'loading')
