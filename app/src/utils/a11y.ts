@@ -7,6 +7,7 @@ import type { IconName } from '../components/icons'
 
 const LABELS: Partial<Record<IconName, string>> = {
   devices: 'Dispositivi',
+  tv: 'TV',
   together: 'Ascolta con…',
   home: 'Home',
   search: 'Cerca',

@@ -44,3 +44,6 @@ landing/.nuxt/
 landing/.output/
 landing/dist/
 landing/node_modules/
+
+# app TV (tv/build.mjs)
+tv/dist/

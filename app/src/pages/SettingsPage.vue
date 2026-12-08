@@ -10,6 +10,7 @@ import M3Shape from '../components/M3Shape.vue'
 import PageHeader from '../components/PageHeader.vue'
 import type { ShapeName } from '../utils/shapes'
 import { appVersion } from '../config'
+import { canTv } from '../services/native'
 import { useAccountStore } from '../stores/account'
 import { useSyncStore } from '../stores/sync'
 import { useOfflineStore } from '../stores/offline'
@@ -34,6 +35,8 @@ interface Row {
 
 const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness', rock: 'rock', electronic: 'elettronica', acoustic: 'acustica', custom: 'equalizzatore personalizzato' }
 
+const tvOk = canTv()
+
 /** Le 4 pagine: ogni voce ha titolo, una riga che dice cosa contiene e porta a una sola pagina. */
 const rows = computed<Row[]>(() => {
   const mode = { preset: prefs.accent.name, custom: 'colore personalizzato', artwork: 'colori dalla copertina' }[prefs.state.accentMode]
@@ -56,6 +59,18 @@ const rows = computed<Row[]>(() => {
       shape: 'sun',
       tone: 'secondary',
     },
+    ...(tvOk
+      ? [
+          {
+            path: '/settings/tv',
+            title: 'TV',
+            sub: 'Deep sul televisore Samsung, con il telecomando',
+            icon: 'tv',
+            shape: 'pill',
+            tone: 'tertiary',
+          } as Row,
+        ]
+      : []),
     {
       path: '/settings/listening',
       title: 'Ascolto',

@@ -16,6 +16,8 @@ import { timingSafeEqual } from 'node:crypto'
 import { getConnInfo } from '@hono/node-server/conninfo'
 import type { Context, MiddlewareHandler } from 'hono'
 
+import { trustedRequests } from './tv.js'
+
 const KEY = process.env.ENGINE_KEY ?? ''
 const CAST = process.env.CAST_TOKEN ?? ''
 delete process.env.ENGINE_KEY
@@ -60,9 +62,12 @@ const PUBLIC = (p: string, method: string) =>
 
 export function guard(port: number): MiddlewareHandler {
   return async (c, next) => {
+    // passaggio interno /tv/<chiave>/api/… → /api/… (chiave e percorso già controllati in index.ts)
+    if (trustedRequests.has(c.req.raw)) return next()
     if (!locked) return next()
     const path = c.req.path
-    const cast = CAST && path.startsWith(`/cast/${CAST}/`)
+    // la TV abbinata: la chiave si controlla nella route /tv/… (tv.ts)
+    const cast = (CAST && path.startsWith(`/cast/${CAST}/`)) || path.startsWith('/tv/')
 
     const addr = getConnInfo(c).remote.address ?? ''
     if (!LOOPBACK.has(addr) && !cast) return deny(c, `indirizzo ${addr}`)

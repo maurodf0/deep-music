@@ -13,6 +13,7 @@ import SearchPage from './pages/SearchPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import SettingsSectionPage from './pages/SettingsSectionPage.vue'
 import StatsPage from './pages/StatsPage.vue'
+import TvPage from './pages/TvPage.vue'
 import UsagePage from './pages/UsagePage.vue'
 import WrappedPage from './pages/WrappedPage.vue'
 
@@ -31,6 +32,7 @@ const router = createRouter({
     { path: '/settings/devices', component: DevicesPage },
     // statistiche dell'app: solo sul dispositivo del creatore (chiave in Aiuto e info)
     { path: '/settings/usage', component: UsagePage },
+    { path: '/settings/tv', component: TvPage },
     { path: '/settings/:section(account|listening|help)', component: SettingsSectionPage, props: true },
     // indirizzi delle vecchie 7 sottopagine
     { path: '/settings/:old(playback|offline)', redirect: '/settings/listening' },

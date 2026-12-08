@@ -155,6 +155,14 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   })
 }
 
+/** TV abbinata (Samsung): vedi bridge/src/tv.ts */
+export interface PairedTv {
+  id: string
+  name: string
+  pairedAt: number
+  seenAt?: number
+}
+
 async function request<T>(path: string, init?: RequestInit, timeoutMs = 20000): Promise<T> {
   let res: Response
   try {
@@ -339,6 +347,13 @@ export const api = {
     setCreator: (key: string) => post<{ ok: boolean; error?: string }>('/api/usage/creator', { key }, 8000),
     removeCreator: () => post<{ ok: boolean }>('/api/usage/creator/remove', {}, 5000),
     dashboard: (force = false) => get<UsageDashboard>(`/api/usage/dashboard${force ? '?force=1' : ''}`, 60000),
+  },
+  tv: {
+    list: () => get<{ tvs: PairedTv[] }>('/api/tv', 5000),
+    pair: (code: string, ip: string) => post<{ ok: boolean; error?: string; tv?: { id: string; name: string } }>('/api/tv/pair', { code, ip }, 30000),
+    remove: (id: string) => post<{ tvs: PairedTv[] }>('/api/tv/remove', { id }),
+    rename: (id: string, name: string) => post<{ tvs: PairedTv[] }>('/api/tv/rename', { id, name }),
+    announce: (ip: string) => post<{ ok: boolean; count: number }>('/api/tv/announce', { ip }, 30000),
   },
   login: {
     qr: () => post<LoginQr>('/api/login/qr', {}, 15000),

@@ -72,7 +72,7 @@ object CastHub {
      * Ethernet). Il primo indirizzo qualsiasi poteva essere quello dei dati
      * mobili o della VPN, che il Chromecast non raggiunge.
      */
-    private fun lanIp(): String? {
+    fun lanIp(): String? {
         val cm = app?.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         if (cm != null) {
             for (net in cm.allNetworks) {

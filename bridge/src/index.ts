@@ -43,6 +43,7 @@ import { enqueue, listOffline, offlineLoudness, offlineLyrics, removeOffline, se
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
+import { announceTvs, listTvs, pairTv, removeTv, renameTv, trustedRequests, tvAllowed, tvByToken, TV_CORS } from './tv.js'
 import { addUsage, clearCreatorKey, sendSurvey, setCreatorKey, setUsageEnabled, usageDashboard, usageStatus } from './telemetry.js'
 
 type Node = any
@@ -54,7 +55,7 @@ app.use('*', guard(port))
 // CORS: aperto in sviluppo (LynxExplorer, dev server); nelle app solo la pagina servita dal motore.
 const appCors = locked ? cors({ origin: (o) => (allowedOrigin(o, port) ? o : null), allowHeaders: ['Content-Type', 'x-deep-key'] }) : cors()
 // /cast/… ha le sue intestazioni CORS (il ricevitore del Chromecast non è un'origine dell'app)
-app.use('*', (c, next) => (c.req.path.startsWith('/cast/') ? next() : appCors(c, next)))
+app.use('*', (c, next) => (c.req.path.startsWith('/cast/') || c.req.path.startsWith('/tv/') ? next() : appCors(c, next)))
 if (process.env.LOG !== '0') app.use('/api/*', logger())
 
 app.onError((err, c) => {
@@ -73,7 +74,7 @@ if (CAST_TOKEN) {
     app.use('*', async (c, next) => {
       const addr = getConnInfo(c).remote.address ?? ''
       const local = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1'
-      if (local || c.req.path.startsWith(`/cast/${CAST_TOKEN}/`)) return next()
+      if (local || c.req.path.startsWith(`/cast/${CAST_TOKEN}/`) || c.req.path.startsWith('/tv/')) return next()
       return c.text('forbidden', 403)
     })
   }
@@ -106,6 +107,61 @@ if (CAST_TOKEN) {
 }
 
 app.get('/health', (c) => c.json({ ok: true }))
+
+/* ------------------------------------------------------------------------ TV */
+
+/**
+ * Deep sulla TV (tv.ts): la TV abbinata raggiunge dalla rete di casa solo
+ * /tv/<chiave>/…: l'audio (AAC, come il Chromecast) e le API in lettura.
+ */
+app.options('/tv/:token/*', () => new Response(null, { status: 204, headers: TV_CORS }))
+app.all('/tv/:token/*', async (c) => {
+  const token = c.req.param('token')
+  const tv = tvByToken(token)
+  if (!tv) return c.json({ error: 'TV non abbinata' }, 401, TV_CORS)
+  const rest = c.req.path.slice(`/tv/${token}`.length)
+  if (rest === '/ping') return c.json({ ok: true, name: tv.name }, 200, TV_CORS)
+  const stream = /^\/stream\/([\w-]{6,24})$/.exec(rest)
+  let res: Response
+  if (stream) {
+    const id = stream[1]
+    const range = c.req.header('range')
+    try {
+      res = serveOffline(id, range) ?? (await proxyStream(id, range, true))
+      if (res.status === 502) res = await proxyStream(id, range, false)
+    } catch (err) {
+      console.warn(`[tv] stream ${id}:`, err instanceof Error ? err.message : err)
+      res = new Response('stream non disponibile', { status: 502 })
+    }
+  } else if (tvAllowed(c.req.method, rest)) {
+    const inner = new Request(`http://127.0.0.1:${port}${rest}${new URL(c.req.url).search}`, {
+      method: c.req.method,
+      headers: { 'content-type': c.req.header('content-type') ?? 'application/json' },
+      body: c.req.method === 'POST' ? await c.req.text() : undefined,
+    })
+    trustedRequests.add(inner)
+    res = await app.fetch(inner, c.env)
+  } else {
+    return c.json({ error: 'non disponibile sulla TV' }, 403, TV_CORS)
+  }
+  const out = new Response(res.body, res)
+  for (const [k, v] of Object.entries(TV_CORS)) out.headers.set(k, v)
+  return out
+})
+
+app.get('/api/tv', (c) => c.json(listTvs()))
+type TvBody = { code?: string; ip?: string; id?: string; name?: string }
+const tvBody = (c: { req: { json: <T>() => Promise<T> } }) => c.req.json<TvBody>().catch(() => ({}) as TvBody)
+app.post('/api/tv/pair', async (c) => {
+  const b = await tvBody(c)
+  return c.json(await pairTv(b.code ?? '', b.ip, port))
+})
+app.post('/api/tv/remove', async (c) => c.json(removeTv((await tvBody(c)).id ?? '')))
+app.post('/api/tv/rename', async (c) => {
+  const b = await tvBody(c)
+  return c.json(renameTv(b.id ?? '', b.name ?? ''))
+})
+app.post('/api/tv/announce', async (c) => c.json(await announceTvs((await tvBody(c)).ip, port)))
 
 /**
  * Caratteri dell'interfaccia (titoli): l'app li registra con lynx.addFont.

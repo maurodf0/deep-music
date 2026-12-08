@@ -133,3 +133,20 @@ export function nextAlarm(): Promise<number> {
   if (!m) return Promise.resolve(0)
   return new Promise((resolve) => m.next((at: number) => resolve(Number(at) || 0)))
 }
+
+/* ------------------------------------------------------------------- TV */
+
+/** la TV usa il motore del telefono: c'è solo dove il motore si apre alla rete di casa (Android) */
+export const canTv = () => !!mod('DeepCast')?.lanIp
+/** indirizzo del telefono sul Wi-Fi ('' se non c'è o non serve: lo trova il motore) */
+export function lanIp(): Promise<string> {
+  const m = mod('DeepCast')
+  if (!m?.lanIp) return Promise.resolve('')
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(''), 2000)
+    m.lanIp!((ip: string) => {
+      clearTimeout(t)
+      resolve(String(ip ?? ''))
+    })
+  })
+}

@@ -51,6 +51,8 @@ declare global {
           stopScan(): void
           select(routeId: string): void
           disconnect(): void
+          /** indirizzo del telefono sul Wi-Fi, "" se non c'è */
+          lanIp?(cb: (ip: string) => void): void
         }
         /** Foglio di condivisione di sistema e appunti. `share` riceve JSON { title, text, url, image } */
         DeepShare?: {
