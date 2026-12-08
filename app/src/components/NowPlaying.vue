@@ -1035,6 +1035,16 @@ const blobs = computed(() => {
           </view>
         </view>
 
+        <view class="row np-au-head">
+          <Icon name="car" :size="18" :color="tone.text2" />
+          <text class="np-au-label" :style="{ color: tone.text2 }">Modalità auto</text>
+        </view>
+        <view class="row np-chips">
+          <view class="np-chip" :style="chipOn" @tap="audioPanel = false; ui.closeNowPlaying(); ui.carOpen = true">
+            <text class="np-chip-text" :style="chipOnText">Tasti grandi per la guida</text>
+          </view>
+        </view>
+
         <view class="np-pop-off" :style="panel" @tap="audioPanel = false; ui.closeNowPlaying(); router.push('/settings/appearance')">
           <text class="np-pop-off-text">Colori e stile del player</text>
         </view>

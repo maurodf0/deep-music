@@ -207,6 +207,8 @@ export const useUiStore = defineStore('ui', () => {
   const blendCode = ref('')
   /** foglio «Cosa ascoltano gli amici», con l'invito ricevuto da un link */
   const friendsOpen = ref(false)
+  /** modalità auto: tasti enormi per usare Deep mentre guidi */
+  const carOpen = ref(false)
   const friendInvite = ref<{ code: string; name: string } | null>(null)
   /** dedica: da scrivere per un brano, oppure ricevuta da un link */
   const dedica = shallowRef<{ mode: 'send'; track: Track } | { mode: 'open'; id: string; msg: string; from: string; title: string; artist: string } | null>(null)
@@ -275,6 +277,7 @@ export const useUiStore = defineStore('ui', () => {
     blendCode,
     dedica,
     friendsOpen,
+    carOpen,
     friendInvite,
     giveLogin,
   }

@@ -27,6 +27,7 @@ import { useTogetherStore } from './stores/together'
 import { useSyncStore } from './stores/sync'
 import { useBedsideStore } from './stores/bedside'
 import BedsideMode from './components/BedsideMode.vue'
+import CarMode from './components/CarMode.vue'
 import DevicesSheet from './components/DevicesSheet.vue'
 import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
@@ -170,6 +171,7 @@ onNativeEvent('deepBack', () => {
   if (ui.togetherOpen) return (ui.togetherOpen = false)
   if (ui.dedica) return (ui.dedica = null)
   if (ui.friendsOpen) return (ui.friendsOpen = false)
+  if (ui.carOpen) return (ui.carOpen = false)
   if (bedside.open) return bedside.close()
   if (ui.giveLogin) return (ui.giveLogin = null)
   if (ui.sheetTrack) return ui.closeSheet()
@@ -437,6 +439,7 @@ onMounted(async () => {
 
     <Transition name="fade" :duration="270">
       <BedsideMode v-if="bedside.open && player.current" />
+      <CarMode v-if="ui.carOpen" />
     </Transition>
 
     <Transition name="fade" :duration="270">
