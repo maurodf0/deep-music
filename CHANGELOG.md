@@ -4,6 +4,21 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.22.0 — 2026-12-08
+
+- Deep sulla TV Samsung: sfoglia, cerca e ascolta con il telecomando, con copertine e testo sincronizzato a tutto schermo. La TV usa la musica del telefono sulla stessa rete Wi-Fi: la colleghi da Impostazioni → TV scrivendo il codice che compare sullo schermo (Android)
+- Sveglia con la musica: scegli ora, giorni e playlist, e il volume sale piano in un minuto. In Impostazioni → Ascolto (Android)
+- Ogni venerdì una notifica con le nuove uscite degli artisti che ascolti; un tocco apre l'album. Si spegne in Impostazioni → Ascolto (Android)
+- I brani scaricati salvano anche il testo: lo leggi pure senza rete
+- Testo più grande: in Aspetto → «Dimensione testo»
+- Errori spiegati in italiano, con un pulsante per riprovare o per aprire i brani scaricati quando manca la rete
+- Il titolo della Home non si taglia più e sotto c'è quanta musica hai ascoltato oggi
+- Tutti i pulsanti con icona hanno un nome letto da TalkBack
+- Caratteri, angoli e animazioni uguali in tutta l'app; fogli tutti con lo stesso colore
+- «Dicci la tua»: un breve sondaggio su cosa ti piace, cosa non va e cosa vorresti, in Impostazioni → Aiuto e info
+- «Aiuta a migliorare Deep»: conteggi anonimi e cifrati di quali funzioni si usano, senza brani, nomi o account. Si spegne in Impostazioni → Aiuto e info
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.21.1 — 2026-12-07
 
 - Nuove aperture del player: «Scheda» (il player sale come una carta e la pagina dietro arretra) e «Zoom» (il player emerge dal mini player). Le trovi in Aspetto → «Apertura del player», insieme a «Dal basso»
