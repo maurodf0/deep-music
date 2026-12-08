@@ -502,12 +502,25 @@ export const usePlayerStore = defineStore('player', () => {
   /* ------------------------------------------------------------------ radio */
   let radioSeed = ''
   /**
+   * Radio infinita: finita la coda (senza ripetizione) Deep continua con
+   * brani simili all'ultimo. Da quel momento la coda cresce come in una radio.
+   */
+  const endless = ref(false)
+  /** radio esplicita o infinita: la coda cresce da sola e si può votare */
+  const radioActive = computed(() => context.value?.kind === 'radio' || endless.value)
+  /** «Meno così»: artisti da non riproporre per il resto della sessione di radio */
+  const lessArtists = new Set<string>()
+  const artistKey = (a: { id?: string; name: string }) => a.id || a.name.toLowerCase()
+  const disliked = (t: Track) => t.artists.some((a) => lessArtists.has(artistKey(a)))
+  /** brani aggiunti dalla radio (si possono sostituire dopo un voto) */
+  const radioAdded = new Set<string>()
+  /**
    * Solo nelle radio esplicite: quando restano pochi brani se ne aggiungono
    * altri simili all'attuale. In ogni altro contesto la coda non cresce da sola.
    */
   async function extendRadio(force = false): Promise<boolean> {
     const t = current.value
-    if (!t || context.value?.kind !== 'radio') return false
+    if (!t || !radioActive.value) return false
     if (!force && upNext.value.length > 2) return false
     if (radioSeed === t.id) return false
     radioSeed = t.id
@@ -516,14 +529,56 @@ export const usePlayerStore = defineStore('player', () => {
       const { tracks } = await api.radio(t.id)
       if (context.value !== ctx) return false // nel frattempo è partito altro
       const have = new Set(queue.value.map((x) => x.id))
-      const extra = withoutHidden(tracks.filter((x) => !have.has(x.id)))
+      const extra = withoutHidden(tracks.filter((x) => !have.has(x.id) && !disliked(x)))
       if (!extra.length) return false
+      for (const x of extra) radioAdded.add(x.id)
       queue.value = [...queue.value, ...extra]
       if (originalQueue.value) originalQueue.value = [...originalQueue.value, ...extra]
       return true
     } catch {
       radioSeed = ''
       return false
+    }
+  }
+
+  /**
+   * Voti nella radio. «Più così»: i prossimi brani arrivano da questo (si
+   * sostituiscono quelli aggiunti dalla radio e non ancora ascoltati).
+   * «Meno così»: niente più questo artista per la sessione e si passa oltre.
+   */
+  const lastVote = ref<{ id: string; v: 'more' | 'less' } | null>(null)
+  async function vote(v: 'more' | 'less') {
+    const t = current.value
+    if (!t || !radioActive.value) return
+    lastVote.value = { id: t.id, v }
+    const ctx = context.value
+    if (v === 'less') {
+      for (const a of t.artists) lessArtists.add(artistKey(a))
+      // via dalla coda i brani in arrivo dello stesso artista (solo quelli della radio)
+      const keep = queue.value.filter((x, i) => i <= index.value || !radioAdded.has(x.id) || !disliked(x))
+      queue.value = keep
+      if (index.value < queue.value.length - 1) next()
+      else {
+        radioSeed = ''
+        await extendRadio(true)
+        next()
+      }
+      return
+    }
+    try {
+      const { tracks } = await api.radio(t.id)
+      if (context.value !== ctx || current.value?.id !== t.id) return
+      const head = queue.value.slice(0, index.value + 1)
+      // restano i brani scelti da te (non aggiunti dalla radio)
+      const mine = queue.value.slice(index.value + 1).filter((x) => !radioAdded.has(x.id))
+      const have = new Set([...head, ...mine].map((x) => x.id))
+      const extra = withoutHidden(tracks.filter((x) => !have.has(x.id) && !disliked(x)))
+      for (const x of extra) radioAdded.add(x.id)
+      queue.value = [...head, ...mine, ...extra]
+      if (originalQueue.value) originalQueue.value = null
+      radioSeed = t.id
+    } catch {
+      /* resta la coda di prima */
     }
   }
 
@@ -543,7 +598,7 @@ export const usePlayerStore = defineStore('player', () => {
       if (repeat.value === 'one' && q[i]) next = [q[i]]
       else if (repeat.value === 'all') next = [...q.slice(i + 1), ...q.slice(0, i + 1)]
       else next = q.slice(i + 1)
-      engine.setUpcoming!(next.slice(0, 100), context.value?.kind === 'radio')
+      engine.setUpcoming!(next.slice(0, 100), radioActive.value)
     }, 300)
   })
 
@@ -560,6 +615,10 @@ export const usePlayerStore = defineStore('player', () => {
     if (AUTO_KINDS.includes(opts.context.kind) || (opts.shuffle ?? shuffle.value)) tracks = withoutHidden(tracks, opts.shuffle && start === 0 ? undefined : startTrack)
     context.value = opts.context
     radioSeed = ''
+    endless.value = false
+    lessArtists.clear()
+    radioAdded.clear()
+    lastVote.value = null
     const doShuffle = opts.shuffle ?? shuffle.value
     shuffle.value = doShuffle
     if (doShuffle) {
@@ -607,8 +666,9 @@ export const usePlayerStore = defineStore('player', () => {
     } else if (repeat.value === 'all' && queue.value.length) {
       index.value = 0
       startCurrent(true)
-    } else if (context.value?.kind === 'radio') {
-      // radio: si prova ad aggiungere altri brani e si prosegue
+    } else if (radioActive.value || (usePrefsStore().state.endlessPlay !== false && current.value && !current.value.podcast && context.value?.kind !== 'single')) {
+      // radio (anche infinita a fine coda): si aggiungono brani simili e si prosegue
+      endless.value = context.value?.kind !== 'radio'
       extendRadio(true).then((added) => {
         if (added && index.value < queue.value.length - 1) {
           index.value++
@@ -929,6 +989,10 @@ export const usePlayerStore = defineStore('player', () => {
     playQueue,
     playTrack,
     startRadio,
+    radioActive,
+    endless,
+    vote,
+    lastVote,
     play,
     pause,
     toggle,

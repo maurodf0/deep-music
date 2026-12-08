@@ -428,6 +428,17 @@ const SERVICES = [
             </view>
           </view>
 
+          <text class="set-label">Radio infinita</text>
+          <view class="set-card">
+            <view class="row set-row" @tap="prefs.state.endlessPlay = !prefs.state.endlessPlay">
+              <view class="fill">
+                <text class="set-row-title">Continua con brani simili</text>
+                <text class="set-row-sub">Finita una playlist o un album la musica non si ferma: Deep prosegue con brani simili. Con 👍 e 👎 nel player scegli cosa arriva dopo.</text>
+              </view>
+              <M3Switch :on="prefs.state.endlessPlay" />
+            </view>
+          </view>
+
           <text class="set-label">Volume uniforme</text>
           <view class="set-card">
             <view class="row set-row" @tap="prefs.state.normalize = !prefs.state.normalize">

@@ -103,6 +103,8 @@ interface PrefsState {
   playerTransition: PlayerTransition
   /** animazione al cambio brano: onda di colore dalla copertina, profondità o carta che scorre */
   trackChange: 'wave' | 'depth' | 'slide'
+  /** a fine coda la musica continua con brani simili (radio infinita) */
+  endlessPlay: boolean
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
   /** player: colori animati sullo sfondo */
@@ -178,6 +180,7 @@ const DEFAULTS: PrefsState = {
   reactivePlayer: true,
   playerTransition: 'zoom',
   trackChange: 'wave',
+  endlessPlay: true,
   normalize: true,
   animatedPlayer: false,
   reduceMotion: false,

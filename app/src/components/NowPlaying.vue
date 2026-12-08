@@ -423,6 +423,21 @@ watch(
   },
 )
 
+/* voti della radio */
+const votedMore = computed(() => player.lastVote?.v === 'more' && player.lastVote.id === player.current?.id)
+function voteMore() {
+  if (votedMore.value) return
+  haptic('tick')
+  void player.vote('more')
+  ui.showToast('Più brani così in arrivo', { icon: 'thumbUp' })
+}
+function voteLess() {
+  haptic('tick')
+  const name = player.current ? artistNames(player.current.artists, '') : ''
+  void player.vote('less')
+  ui.showToast(name ? `Meno ${name} in questa radio` : 'Meno brani così', { icon: 'thumbDown' })
+}
+
 function openArtist() {
   const a = player.current?.artists.find((x) => x.id)
   if (a) nav.openArtist(a)
@@ -678,6 +693,7 @@ const blobs = computed(() => {
       </view>
       <view class="np-source">
         <text class="np-source-name" text-maxline="1">{{ cast.casting && cast.device ? `Su ${cast.device}` : player.source || 'La tua coda' }}</text>
+        <text v-if="player.endless" class="np-source-note">Radio infinita · brani simili</text>
         <text v-if="together.active" class="np-source-note">{{ together.isHost ? `Ascolti insieme · ${together.people.length}` : `Insieme a ${together.host?.name ?? '…'}` }}</text>
         <text v-if="sleepLabel" class="np-source-note">{{ sleepLabel }}</text>
         <text v-else-if="player.engineKind === 'simulated'" class="np-source-note">Anteprima senza audio</text>
@@ -828,6 +844,15 @@ const blobs = computed(() => {
         <view v-if="player.current.podcast" class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="bookmark" :accessibility-element="true" :accessibility-label="iconLabel('bookmark')">
           <Icon name="bookmark" :size="20" />
         </view>
+        <!-- radio: «Meno così» / «Più così» cambiano i brani in arrivo -->
+        <template v-else-if="player.radioActive">
+          <view class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="voteLess" :accessibility-element="true" accessibility-label="Meno così">
+            <Icon name="thumbDown" :size="20" />
+          </view>
+          <view class="np-circle np-circle--sm np-card-btn" :style="votedMore ? { backgroundColor: scheme.primaryContainer } : cardBtn" @tap="voteMore" :accessibility-element="true" accessibility-label="Più così">
+            <Icon name="thumbUp" :size="20" :color="votedMore ? scheme.onPrimaryContainer : ink.primary" />
+          </view>
+        </template>
         <view v-else class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="player.startRadio(player.current)" :accessibility-element="true" :accessibility-label="iconLabel('radio')">
           <Icon name="radio" :size="20" />
         </view>
