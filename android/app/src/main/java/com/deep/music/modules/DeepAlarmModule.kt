@@ -1,6 +1,8 @@
 package com.deep.music.modules
 
 import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ComponentName
@@ -9,6 +11,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import com.deep.music.R
+import com.deep.music.auto.Bridge
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -126,12 +132,82 @@ class DeepAlarmModule(context: Context) : LynxModule(context) {
         }
     }
 
-    /** Suonata della sveglia e riavvio del telefono (la sveglia va riprogrammata). */
+    /**
+     * Nuove uscite: ogni venerdì alle 10 il motore controlla gli artisti che
+     * ascolti (/api/releases/digest) e, se c'è qualcosa, arriva una notifica
+     * che apre l'album (o la Home se sono più d'uno).
+     */
+    object Releases {
+        private const val CHANNEL = "releases"
+
+        private fun pending(c: Context): PendingIntent = PendingIntent.getBroadcast(
+            c, 4713, Intent(c, Receiver::class.java).setAction("com.deep.music.RELEASES"),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+        fun schedule(c: Context) {
+            val t = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 10)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+            }
+            while (t.get(Calendar.DAY_OF_WEEK) != Calendar.FRIDAY || !t.after(Calendar.getInstance())) t.add(Calendar.DAY_OF_MONTH, 1)
+            val am = c.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t.timeInMillis, pending(c))
+        }
+
+        fun check(c: Context, done: () -> Unit) {
+            Thread {
+                try {
+                    val d = Bridge.obj("/api/releases/digest")
+                    if (d.optInt("count") > 0) notify(c, d.optString("title"), d.optString("text"), d.optString("link"))
+                } catch (_: Exception) {
+                    // motore non pronto o niente rete: si riprova venerdì prossimo
+                } finally {
+                    done()
+                }
+            }.start()
+        }
+
+        private fun notify(c: Context, title: String, text: String, link: String) {
+            val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= 26) {
+                nm.createNotificationChannel(NotificationChannel(CHANNEL, "Nuove uscite", NotificationManager.IMPORTANCE_DEFAULT))
+            }
+            val open = PendingIntent.getActivity(
+                c, 4714,
+                Intent(Intent.ACTION_VIEW, Uri.parse(link), c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val n = NotificationCompat.Builder(c, CHANNEL)
+                .setSmallIcon(R.drawable.ic_stat_deep)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            try {
+                nm.notify(4715, n)
+            } catch (_: SecurityException) {
+                // notifiche negate dall'utente
+            }
+        }
+    }
+
+    /** Sveglia, nuove uscite e riavvio del telefono (sveglie da riprogrammare). */
     class Receiver : BroadcastReceiver() {
         override fun onReceive(c: Context, intent: Intent) {
             val app = c.applicationContext
-            if (intent.action == "com.deep.music.ALARM") Alarm.ring(app)
+            when (intent.action) {
+                "com.deep.music.ALARM" -> Alarm.ring(app)
+                "com.deep.music.RELEASES" -> {
+                    val result = goAsync()
+                    Releases.check(app) { result.finish() }
+                }
+            }
             Alarm.schedule(app)
+            Releases.schedule(app)
         }
     }
 }

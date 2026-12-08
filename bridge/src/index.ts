@@ -287,10 +287,8 @@ app.get('/api/explore', async (c) => {
  * dell'anno scorso, a gennaio) dalle loro pagine, più quelli delle «Nuove
  * uscite» di YouTube Music che li citano. Dal più recente.
  */
-app.post('/api/releases', async (c) => {
-  const body = await c.req.json<{ artists?: { id?: string; name?: string }[] }>().catch(() => ({ artists: [] }))
-  const artists = (body.artists ?? []).filter((a) => a?.id?.startsWith('UC')).slice(0, 12) as { id: string; name: string }[]
-  if (!artists.length) return c.json({ items: [] })
+/** Nuove uscite degli artisti indicati (album e singoli dell'anno), dalla più fresca. */
+async function findReleases(artists: { id: string; name: string }[]): Promise<{ items: (CollectionCard & { artist: string })[] }> {
   const key = artists.map((a) => a.id).sort().join(',')
   const data = await cached(`releases:${key}`, 6 * HOUR, async () => {
     const yt = await getYT()
@@ -339,7 +337,39 @@ app.post('/api/releases', async (c) => {
       .map(({ fresh: _f, ...card }) => card)
     return { items }
   })
-  return c.json(data)
+  return data
+}
+
+app.post('/api/releases', async (c) => {
+  const body = await c.req.json<{ artists?: { id?: string; name?: string }[] }>().catch(() => ({ artists: [] }))
+  const artists = (body.artists ?? []).filter((a) => a?.id?.startsWith('UC')).slice(0, 12) as { id: string; name: string }[]
+  if (!artists.length) return c.json({ items: [] })
+  return c.json(await findReleases(artists))
+})
+
+/**
+ * Riassunto per la notifica del venerdì (la chiede l'app Android anche a
+ * interfaccia chiusa): uscite non ancora viste degli artisti che ascolti.
+ * Quelle annunciate si segnano come viste, così l'app non le ripete.
+ */
+app.get('/api/releases/digest', async (c) => {
+  const prefs = (await readState('prefs')) as { notifyReleases?: boolean } | null
+  if (prefs?.notifyReleases === false) return c.json({ count: 0 })
+  const artists = ((await readState('releaseArtists')) as { id: string; name: string }[] | null) ?? []
+  const seen = new Set(((await readState('releasesSeen')) as string[] | null) ?? [])
+  if (!artists.length || !seen.size) return c.json({ count: 0 })
+  const { items } = await findReleases(artists.filter((a) => a?.id?.startsWith('UC')).slice(0, 12))
+  const fresh = items.filter((i) => !seen.has(i.id))
+  if (!fresh.length) return c.json({ count: 0 })
+  for (const i of fresh) seen.add(i.id)
+  await writeState('releasesSeen', [...seen].slice(-500))
+  const first = fresh[0]
+  return c.json({
+    count: fresh.length,
+    title: fresh.length === 1 ? `Nuova uscita di ${first.artist}` : `${fresh.length} nuove uscite dai tuoi artisti`,
+    text: fresh.length === 1 ? first.title : fresh.slice(0, 3).map((i) => `${i.artist}: ${i.title}`).join(' · '),
+    link: fresh.length === 1 ? `deepmusic://album/${first.id}` : 'deepmusic://open/home',
+  })
 })
 
 app.get('/api/mood/:id', async (c) => {

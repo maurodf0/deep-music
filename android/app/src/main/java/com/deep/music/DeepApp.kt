@@ -26,6 +26,9 @@ class DeepApp : Application() {
         super.onCreate()
         // Il motore parte con il processo: serve sia all'interfaccia sia ad Android Auto.
         NodeRuntime.ensureStarted(this)
+        // sveglia e controllo delle nuove uscite del venerdì (AlarmManager)
+        DeepAlarmModule.Alarm.schedule(this)
+        DeepAlarmModule.Releases.schedule(this)
 
         val factory = PoolFactory(PoolConfig.newBuilder().build())
         Fresco.initialize(this, ImagePipelineConfig.newBuilder(this).setPoolFactory(factory).build())

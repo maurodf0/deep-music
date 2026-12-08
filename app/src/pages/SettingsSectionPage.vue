@@ -489,6 +489,19 @@ const SERVICES = [
             </view>
           </template>
 
+          <template v-if="alarmAvailable">
+            <text class="set-label">Notifiche</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="prefs.state.notifyReleases = !prefs.state.notifyReleases">
+                <view class="fill">
+                  <text class="set-row-title">Nuove uscite del venerdì</text>
+                  <text class="set-row-sub">Un avviso quando gli artisti che ascolti pubblicano un album o un singolo</text>
+                </view>
+                <M3Switch :on="prefs.state.notifyReleases" />
+              </view>
+            </view>
+          </template>
+
           <text class="set-label">Timer di spegnimento</text>
           <view class="set-card">
             <text class="set-row-sub">Si imposta dal player: pulsante con i cursori → Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>

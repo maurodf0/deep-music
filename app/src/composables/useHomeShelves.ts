@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue-lynx'
 
 import type { ExploreFeed, HomeFeed, MoodChip, Shelf, ShelfItem, Track } from '../../../shared/music'
+import { saveState } from '../services/storage'
 import { api } from '../api/client'
 import { useLibraryStore } from '../stores/library'
 import { LOCAL_SHELVES, usePrefsStore, type LocalShelfId } from '../stores/prefs'
@@ -50,7 +51,11 @@ export function useHomeShelves() {
   })
   const releases = useResource(
     () => (topArtists.value.length ? `releases:${topArtists.value.map((a) => a.id).join(',')}` : null),
-    () => api.releases(topArtists.value),
+    () => {
+      // il motore li usa per la notifica del venerdì, anche ad app chiusa
+      saveState('releaseArtists', topArtists.value, 3000)
+      return api.releases(topArtists.value)
+    },
     { staleMs: 3 * 3600_000 },
   )
   watch(
