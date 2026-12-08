@@ -154,6 +154,11 @@ export function removeOffline(ids: string[]) {
 }
 
 /** Risposta HTTP dal file locale, con supporto Range. */
+/** formato del file scaricato (null se il brano non è scaricato) */
+export function offlineMime(id: string): string | null {
+  return isOffline(id) ? load()[id].mime || 'audio/mp4' : null
+}
+
 export function serveOffline(id: string, range: string | undefined): Response | null {
   if (!isOffline(id)) return null
   const file = fileOf(id)

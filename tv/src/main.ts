@@ -1,6 +1,7 @@
 /**
- * Deep per Samsung TV (Tizen). Usa il motore di Deep sul telefono, sulla
- * stessa rete Wi-Fi: vedi bridge/src/tv.ts e tv/README.md.
+ * Deep per la TV: Samsung (Tizen) e Android TV / Google TV (dentro l'app
+ * Android, TvActivity). Usa il motore di Deep sul telefono, sulla stessa
+ * rete Wi-Fi: vedi bridge/src/tv.ts e tv/README.md.
  */
 import { api, conn, OfflineError, setConn, UnpairedError, type Conn } from './api'
 import { art, h, icon } from './dom'
@@ -16,6 +17,9 @@ declare const tizen:
       application?: { getCurrentApplication(): { exit(): void } }
     }
   | undefined
+
+/** Android TV: l'app Android ospita questa pagina (TvActivity) */
+declare const DeepAndroid: { exit(): void } | undefined
 
 const root = document.getElementById('app')!
 
@@ -207,7 +211,8 @@ function back() {
   if (tab !== 'home') return showTab('home')
   if (Date.now() - lastBack < 2500) {
     try {
-      tizen?.application?.getCurrentApplication().exit()
+      if (typeof DeepAndroid !== 'undefined') DeepAndroid.exit()
+      else tizen?.application?.getCurrentApplication().exit()
     } catch {
       /* browser */
     }
@@ -225,6 +230,26 @@ function toast(msg: string) {
   toastTimer = window.setTimeout(() => toastEl.classList.remove('toast--on'), 3500)
 }
 setErrorHandler(toast)
+
+/**
+ * Android TV: Indietro e i tasti multimediali del telecomando arrivano
+ * dall'app (TvActivity), non come tasti della pagina.
+ */
+;(window as unknown as { deepTvKey: (name: string) => void }).deepTvKey = (name) => {
+  if (name === 'back') {
+    const active = document.activeElement as HTMLElement | null
+    if (np.isOpen() && np.wake()) return
+    if (active instanceof HTMLInputElement) return active.blur(), void focus(active, false)
+    return back()
+  }
+  if (name === 'toggle') return toggle()
+  if (name === 'play') return resume()
+  if (name === 'pause' || name === 'stop') return pause()
+  if (name === 'ff') return seekBy(15)
+  if (name === 'rw') return seekBy(-15)
+  if (name === 'next') return void next()
+  if (name === 'prev') return prev()
+}
 
 document.addEventListener('keydown', (e) => {
   const k = e.keyCode

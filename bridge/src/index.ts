@@ -39,7 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
-import { enqueue, listOffline, offlineLoudness, offlineLyrics, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
+import { enqueue, listOffline, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
@@ -88,14 +88,23 @@ if (CAST_TOKEN) {
   app.get(`/cast/${CAST_TOKEN}/:videoId`, async (c) => {
     const id = c.req.param('videoId')
     const range = c.req.header('range')
-    // il Chromecast riceve AAC se c'è (massima compatibilità), altrimenti il formato che c'è
-    let res: Response
-    try {
-      res = await proxyStream(id, range, true)
-      if (res.status === 502) throw new Error('aac')
-    } catch {
+    // Il Chromecast riceve AAC (l'app dichiara audio/mp4): prima il file scaricato
+    // se è AAC, poi lo stream AAC (due tentativi: YouTube a volte rifiuta il
+    // primo), solo alla fine un altro formato o il file scaricato qualunque sia.
+    let res: Response | null = null
+    const offline = offlineMime(id) === 'audio/mp4' ? serveOffline(id, range) : null
+    if (offline) res = offline
+    for (let i = 0; !res && i < 2; i++) {
       try {
-        res = await proxyStream(id, range, false)
+        const r = await proxyStream(id, range, true)
+        if (r.status !== 502) res = r
+      } catch {
+        /* riprova */
+      }
+    }
+    if (!res) {
+      try {
+        res = serveOffline(id, range) ?? (await proxyStream(id, range, false))
       } catch (err) {
         console.warn(`[cast] ${id}:`, err instanceof Error ? err.message : err)
         res = new Response('stream non disponibile', { status: 502 })

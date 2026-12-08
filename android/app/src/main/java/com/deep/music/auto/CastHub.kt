@@ -2,6 +2,7 @@ package com.deep.music.auto
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Uri
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import android.os.Handler
@@ -12,6 +13,7 @@ import androidx.annotation.OptIn
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.mediarouter.media.MediaRouteSelector
 import androidx.mediarouter.media.MediaRouter
@@ -51,6 +53,9 @@ object CastHub {
         }
         if (ctx != null) return
         app = context.applicationContext
+        // una sessione Cast già aperta (app riaperta mentre il Chromecast suona) chiama
+        // subito moveToCast, che usa il player del telefono: deve esistere già
+        PlayerHub.init(context.applicationContext)
         try {
             ctx = CastContext.getSharedInstance(context.applicationContext)
         } catch (e: Exception) {
@@ -121,28 +126,51 @@ object CastHub {
         }
     }
 
-    /** URL locale → URL raggiungibile dal Chromecast (con token). */
-    private fun castable(item: MediaItem): MediaItem {
+    /** copertina che il Chromecast può scaricare: mai content:// o indirizzi del telefono */
+    private fun castArt(item: MediaItem): Uri? {
+        val m = item.mediaMetadata
+        val candidates = listOfNotNull(m.extras?.getString("art"), m.artworkUri?.toString())
+        return candidates.firstOrNull { it.startsWith("https://") || (it.startsWith("http://") && !it.contains("127.0.0.1") && !it.contains("localhost")) }
+            ?.let { Uri.parse(it) }
+    }
+
+    /**
+     * URL locale → URL raggiungibile dal Chromecast (con token), copertina
+     * scaricabile e tipo dichiarato (il motore manda AAC).
+     */
+    fun castable(item: MediaItem): MediaItem {
         val uri = item.localConfiguration?.uri?.toString() ?: return item
-        val id = uri.substringAfterLast("/api/stream/").substringBefore('?')
+        if (uri.contains("/cast/")) return item
+        val id = when {
+            uri.contains("/api/stream/") -> Uri.decode(uri.substringAfterLast("/api/stream/").substringBefore('?'))
+            else -> AutoTree.videoId(item.mediaId)
+        }
+        if (id.isBlank()) return item
         val ip = lanIp() ?: return item.also { Log.w("DeepCast", "nessun indirizzo Wi-Fi: il Chromecast non può raggiungere il telefono") }
+        val meta = item.mediaMetadata.buildUpon().setArtworkUri(castArt(item)).build()
         return item.buildUpon()
-            .setUri("http://$ip:${NodeRuntime.PORT}/cast/${NodeRuntime.CAST_TOKEN}/$id")
+            .setUri("http://$ip:${NodeRuntime.PORT}/cast/${NodeRuntime.CAST_TOKEN}/${Uri.encode(id)}")
             .setMimeType("audio/mp4")
+            .setMediaMetadata(meta)
             .build()
     }
+
+    /** tutta la coda di un player (non solo il brano in corso) */
+    private fun queueOf(p: Player): List<MediaItem> = (0 until p.mediaItemCount).map { p.getMediaItemAt(it) }
 
     private fun moveToCast() {
         val c = cast ?: return
         val local = PlayerHub.exo
-        val item = local.currentMediaItem
+        val items = queueOf(local)
+        val index = local.currentMediaItemIndex
         val pos = local.currentPosition
         val playing = local.playWhenReady
         local.pause()
         holdLocks(true)
         PlayerHub.swapTo(c)
-        if (item != null) {
-            c.setMediaItem(castable(item), pos)
+        if (items.isNotEmpty()) {
+            // la coda intera (Android Auto, prosecuzione senza interfaccia): non solo il brano in corso
+            c.setMediaItems(items.map { castable(it) }, index.coerceIn(0, items.size - 1), pos)
             c.playWhenReady = playing
             c.prepare()
         }
@@ -151,16 +179,16 @@ object CastHub {
 
     private fun moveToPhone() {
         val c = cast ?: return
-        val item = c.currentMediaItem
+        val items = queueOf(c)
+        val index = c.currentMediaItemIndex
         val pos = c.currentPosition
         val playing = c.playWhenReady
         val local = PlayerHub.exo
         holdLocks(false)
         PlayerHub.swapTo(local)
-        if (item != null) {
-            val id = item.mediaId
-            val localItem = item.buildUpon().setUri(Bridge.streamUrl(AutoTree.videoId(id))).build()
-            local.setMediaItem(localItem, pos)
+        if (items.isNotEmpty()) {
+            val back = items.map { it.buildUpon().setUri(Bridge.streamUrl(AutoTree.videoId(it.mediaId))).setMimeType(null).build() }
+            local.setMediaItems(back, index.coerceIn(0, back.size - 1), pos)
             local.prepare()
             local.playWhenReady = playing
         }

@@ -4,6 +4,13 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.23.0 — 2026-12-08
+
+- Deep su Android TV e Google TV (anche Chromecast con Google TV): installa sulla TV il file «Deep-Music-…-tv.apk» della release, apri Deep e collegala al telefono da Impostazioni → TV con il codice che compare sullo schermo. Si usa con il telecomando, tasti play/pausa compresi
+- Chromecast più affidabile: passa tutta la coda e non solo il brano in corso, funziona anche con i brani scelti da Android Auto o dall'Assistente, usa il brano scaricato quando c'è, riprova da solo se YouTube rifiuta il primo tentativo e mostra la copertina giusta sulla TV
+- Non si chiude più se riapri Deep mentre il Chromecast sta già suonando
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.22.1 — 2026-12-08
 
 - Modalità Natale: la neve non si ferma più dopo un cambio di pagina o al ritorno nell'app, ed è più leggera (meno fiocchi, luci che brillano a turno)

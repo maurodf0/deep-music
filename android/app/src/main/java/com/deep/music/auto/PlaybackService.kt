@@ -113,6 +113,10 @@ class PlaybackService : MediaLibraryService() {
             }
         }
 
+        /** durante il Cast gli indirizzi del telefono (127.0.0.1) non valgono per il Chromecast */
+        private fun forCast(items: List<MediaItem>): List<MediaItem> =
+            if (CastHub.isCasting) items.map { CastHub.castable(it) } else items
+
         /** Scelta di un elemento in auto o richiesta vocale: costruisce la coda nativa. */
         override fun onSetMediaItems(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo,
@@ -126,7 +130,7 @@ class PlaybackService : MediaLibraryService() {
                 else -> AutoTree.queueFor(first.mediaId)
             }
             PlayerHub.markNative()
-            MediaSession.MediaItemsWithStartPosition(items, idx, 0)
+            MediaSession.MediaItemsWithStartPosition(forCast(items), idx, 0)
         }
 
         override fun onAddMediaItems(
@@ -134,7 +138,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> = bg.submit<MutableList<MediaItem>> {
             mediaItems.flatMap { m ->
                 if (m.localConfiguration != null) listOf(m) else AutoTree.queueFor(m.mediaId).first.take(1)
-            }.toMutableList()
+            }.let { forCast(it) }.toMutableList()
         }
 
         /** "Riprendi" da Android Auto / scheda multimediale di sistema. */
@@ -143,7 +147,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = bg.submit<MediaSession.MediaItemsWithStartPosition> {
             val (items, idx) = AutoTree.queueForSearch("")
             PlayerHub.markNative()
-            MediaSession.MediaItemsWithStartPosition(items, idx, 0)
+            MediaSession.MediaItemsWithStartPosition(forCast(items), idx, 0)
         }
     }
 }

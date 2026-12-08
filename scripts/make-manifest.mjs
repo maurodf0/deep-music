@@ -51,6 +51,8 @@ const manifest = {
   apk: `${base}/Deep-Music-${version}.apk`,
   // hash dell'APK: l'app lo scarica e lo installa da sola, solo se coincide
   ...(existsSync(path.join(dir, `Deep-Music-${version}.apk`)) ? { apkFile: ref(`Deep-Music-${version}.apk`) } : {}),
+  // anche a 32 bit (Android TV / Google TV): lo scaricano i dispositivi «arm»
+  ...(existsSync(path.join(dir, `Deep-Music-${version}-tv.apk`)) ? { apkTvFile: ref(`Deep-Music-${version}-tv.apk`) } : {}),
 }
 
 const pem = process.env.OTA_SIGNING_KEY || readFileSync(process.env.OTA_SIGNING_KEY_FILE ?? '', 'utf8')

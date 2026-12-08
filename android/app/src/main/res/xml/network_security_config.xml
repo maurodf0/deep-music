@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <!-- solo il motore locale è in chiaro -->
-    <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">127.0.0.1</domain>
-        <domain includeSubdomains="false">localhost</domain>
-    </domain-config>
+    <!-- Tutto in HTTPS, tranne il motore locale e, su Android TV, il telefono
+         abbinato sulla rete di casa (http://<ip del telefono>:8787/tv/…, un
+         indirizzo che cambia: non si può elencare qui). Il traffico Java
+         dell'app va comunque solo a 127.0.0.1 o a indirizzi https. -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>

@@ -1,4 +1,19 @@
-# Deep per Samsung TV (Tizen)
+# Deep per la TV
+
+## Android TV / Google TV
+
+La stessa interfaccia è dentro l'app Android (`TvActivity`, icona nel
+launcher della TV). Ogni release ha un APK per la TV, `Deep-Music-x.y.z-tv.apk`,
+con anche il motore a 32 bit (molte TV, Chromecast con Google TV compreso, lo
+sono). Si installa con l'app *Downloader* o con `adb install`, si apre Deep e
+si collega al telefono da Impostazioni → TV con il codice sullo schermo.
+
+`node tv/build.mjs` prepara `tv/dist`, che Gradle copia negli asset (`tv/`).
+Indietro e i tasti multimediali del telecomando arrivano dall'activity alla
+pagina con `window.deepTvKey(nome)`; per uscire la pagina chiama
+`DeepAndroid.exit()`.
+
+## Samsung TV (Tizen)
 
 App per i televisori Samsung (Tizen 5 o più recente, cioè dal 2019) con
 un'interfaccia pensata per il telecomando: barra laterale, scaffali di

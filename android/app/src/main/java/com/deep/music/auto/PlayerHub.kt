@@ -433,7 +433,9 @@ object PlayerHub {
     fun playNative(items: List<MediaItem>, start: Int) = main.post {
         mode = Mode.NATIVE
         val p = active ?: exo
-        p.setMediaItems(items, start, 0)
+        // sul Chromecast gli indirizzi del telefono (127.0.0.1) non valgono: si usa /cast/<token>/
+        val list = if (CastHub.isCasting) items.map { CastHub.castable(it) } else items
+        p.setMediaItems(list, start, 0)
         p.prepare()
         p.play()
         items.getOrNull(start)?.let { emitExternal(it) }

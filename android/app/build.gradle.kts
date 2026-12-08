@@ -34,7 +34,9 @@ android {
         targetSdk = 35
         versionCode = deepVersionCode
         versionName = deepVersionName
-        ndk { abiFilters += listOf("arm64-v8a") }
+        /* Telefoni: solo 64 bit. L'APK per Android TV (molte sono a 32 bit) si
+         * compila con -PdeepAbis=arm64-v8a,armeabi-v7a (vedi release.yml). */
+        ndk { abiFilters += (findProperty("deepAbis") as String? ?: "arm64-v8a").split(",").map { it.trim() } }
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17"
@@ -131,6 +133,8 @@ val syncAssets by tasks.registering(Copy::class) {
     from("../../bridge/dist/bridge.mjs") { into("nodejs-project") }
     from("../node/main.mjs") { into("nodejs-project") }
     from("../../shared/fonts") { include("*.ttf"); into("nodejs-project") }
+    /* interfaccia per Android TV (TvActivity): node tv/build.mjs */
+    from("../../tv/dist") { exclude("config.xml"); into("tv") }
     into("src/main/assets")
 }
 /* Versione e livello nativo per android/node/main.mjs (decide se usare un aggiornamento scaricato). */

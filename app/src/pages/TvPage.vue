@@ -13,7 +13,7 @@ import { errorText } from '../utils/errors'
 defineOptions({ name: 'TvPage' })
 
 /**
- * Deep sulla TV Samsung: la TV mostra un codice, qui lo si scrive. La TV
+ * Deep sulla TV (Android TV / Google TV): la TV mostra un codice, qui lo si scrive. La TV
  * poi usa il motore di questo telefono sulla rete di casa (bridge/src/tv.ts).
  */
 const prefs = usePrefsStore()
@@ -93,14 +93,14 @@ function seen(t: PairedTv): string {
   <view class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
-        <PageHeader title="TV" subtitle="Deep sul televisore Samsung" />
+        <PageHeader title="TV" subtitle="Deep su Android TV e Google TV" />
 
         <view class="tv-hero">
           <view class="tv-hero-icon" :style="{ backgroundColor: prefs.scheme.secondaryContainer }">
             <Icon name="tv" :size="30" :color="prefs.scheme.onSecondaryContainer" />
           </view>
           <text class="tv-hero-t">La tua musica in grande</text>
-          <text class="set-help tv-center">Sfoglia, cerca e ascolta sulla TV Samsung con il telecomando, con copertine e testi a tutto schermo. La musica passa da questo telefono: tienilo acceso, con Deep aperto, sulla stessa rete Wi-Fi.</text>
+          <text class="set-help tv-center">Sfoglia, cerca e ascolta sulla TV con il telecomando, con copertine e testi a tutto schermo. La musica passa da questo telefono: tienilo acceso, con Deep aperto, sulla stessa rete Wi-Fi.</text>
         </view>
 
         <text class="set-label">Collega una TV</text>
@@ -152,7 +152,7 @@ function seen(t: PairedTv): string {
         <text class="set-label">Da sapere</text>
         <view class="set-card">
           <view v-for="(l, i) in [
-            'Funziona con le TV Samsung dal 2019 in poi (Tizen 5 o più recente).',
+            'Funziona con Android TV e Google TV (Android 8 o più recente), Chromecast con Google TV compreso: sulla TV si installa l\'APK «Deep-Music-…-tv.apk» della release.',
             'La TV vede solo musica e testi: account, impostazioni e statistiche restano sul telefono.',
             'Se cambi rete o riavvii il router, la TV ritrova da sola il telefono appena apri Deep.',
             'Per scollegare una TV basta toccare «Scollega»: non potrà più usare questo telefono.',

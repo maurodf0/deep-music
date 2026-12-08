@@ -47,7 +47,12 @@ export interface Manifest {
   apk?: string
   /** APK con hash e dimensione (dalla 0.17): si installa dall'app */
   apkFile?: FileRef
+  /** APK anche per i dispositivi a 32 bit (molte Android TV, dalla 0.23) */
+  apkTvFile?: FileRef
 }
+
+/** l'APK adatto a questo dispositivo: il motore a 32 bit gira solo su quello per TV */
+const apkFor = (m: Manifest) => (process.arch === 'arm' && m.apkTvFile ? m.apkTvFile : m.apkFile)
 interface Envelope {
   payload: string
   sig: string
@@ -125,7 +130,7 @@ export async function checkUpdate(force = false): Promise<UpdateStatus> {
       kind: m.native > NATIVE ? 'apk' : 'ota',
       apk: m.apk,
       releases,
-      size: m.native > NATIVE ? m.apkFile?.size : m.files.ui.size + m.files.engine.size,
+      size: m.native > NATIVE ? apkFor(m)?.size : m.files.ui.size + m.files.engine.size,
     }
   } catch (err) {
     return { enabled: true, current: VERSION, available: false, error: String((err as Error)?.message ?? err) }
@@ -194,17 +199,18 @@ export function downloadApk() {
     const { manifest: m } = await latest(true)
     if (compareVersions(m.version, VERSION) <= 0) throw new Error('nessun aggiornamento')
     if (!/^\d+\.\d+\.\d+$/.test(m.version)) throw new Error('versione non valida')
-    const url = m.apkFile?.url ?? m.apk
+    const file = apkFor(m)
+    const url = file?.url ?? m.apk
     if (!url) throw new Error('APK non disponibile')
     const dir = path.join(OTA_DIR, 'apk')
     mkdirSync(dir, { recursive: true })
     const dest = path.join(dir, `Deep-Music-${m.version}.apk`)
     // già scaricato e integro: si riusa
-    if (existsSync(dest) && m.apkFile && sha256(readFileSync(dest)) === m.apkFile.sha256) return { ok: true as const, version: m.version, path: dest }
+    if (existsSync(dest) && file && sha256(readFileSync(dest)) === file.sha256) return { ok: true as const, version: m.version, path: dest }
     for (const f of readdirSync(dir)) rmSync(path.join(dir, f), { force: true })
 
     apkProgress.done = 0
-    apkProgress.total = m.apkFile?.size ?? 0
+    apkProgress.total = file?.size ?? 0
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 10 * 60_000)
     try {
@@ -220,7 +226,7 @@ export function downloadApk() {
         apkProgress.done += value.byteLength
       }
       const data = Buffer.concat(chunks)
-      if (m.apkFile && sha256(data) !== m.apkFile.sha256) throw new Error('APK alterato o incompleto')
+      if (file && sha256(data) !== file.sha256) throw new Error('APK alterato o incompleto')
       writeFileSync(`${dest}.tmp`, data)
       renameSync(`${dest}.tmp`, dest)
     } finally {

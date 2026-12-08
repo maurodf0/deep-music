@@ -64,7 +64,7 @@ const rows = computed<Row[]>(() => {
           {
             path: '/settings/tv',
             title: 'TV',
-            sub: 'Deep sul televisore Samsung, con il telecomando',
+            sub: 'Deep su Android TV e Google TV, con il telecomando',
             icon: 'tv',
             shape: 'pill',
             tone: 'tertiary',

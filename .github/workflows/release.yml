@@ -56,6 +56,8 @@ jobs:
         run: |
           (cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build:mobile)
           (cd app && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build)
+          # interfaccia TV: Samsung e Android TV (finisce negli asset dell'APK)
+          node tv/build.mjs --min
           bash desktop/build-web.sh
 
       # motore e interfaccia web per l'app Windows (job sotto)
@@ -94,14 +96,24 @@ jobs:
           DEEP_KEY_PASSWORD: ${{ secrets.DEEP_KEY_PASSWORD }}
         run: |
           echo "${{ secrets.DEEP_KEYSTORE_BASE64 }}" | base64 -d > "$DEEP_KEYSTORE_FILE"
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
           cd android
           # Maven Central ogni tanto risponde 429 ai server di GitHub: si riprova
-          for i in 1 2 3 4; do
-            ./gradlew --no-daemon assembleRelease && exit 0
-            echo "Tentativo $i fallito, riprovo fra $((i * 45))s"
-            sleep $((i * 45))
-          done
-          exit 1
+          build() {
+            for i in 1 2 3 4; do
+              ./gradlew --no-daemon assembleRelease "$@" && return 0
+              echo "Tentativo $i fallito, riprovo fra $((i * 45))s"
+              sleep $((i * 45))
+            done
+            return 1
+          }
+          # telefoni: solo 64 bit
+          build
+          cp app/build/outputs/apk/release/app-release.apk "../out/Deep-Music-$V.apk"
+          # Android TV / Google TV: molte sono a 32 bit, serve anche armeabi-v7a
+          build -PdeepAbis=arm64-v8a,armeabi-v7a
+          cp app/build/outputs/apk/release/app-release.apk "../out/Deep-Music-$V-tv.apk"
 
       - name: File della release e manifesto firmato
         if: steps.v.outputs.skip != 'true'
@@ -109,9 +121,7 @@ jobs:
           OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
           V=${{ steps.v.outputs.version }}
-          mkdir -p out
           cp app/dist/main.lynx.bundle bridge/dist/bridge.mjs out/
-          cp android/app/build/outputs/apk/release/app-release.apk "out/Deep-Music-$V.apk"
           node scripts/make-manifest.mjs out "$GITHUB_REPOSITORY"
           # note della release = sezione di questa versione nel CHANGELOG
           awk -v v="$V" '/^## /{p = index($0, "## " v) == 1; next} p' CHANGELOG.md > out/notes.md
@@ -123,7 +133,7 @@ jobs:
         run: |
           V=${{ steps.v.outputs.version }}
           gh release create "v$V" --title "Deep Music $V" --notes-file out/notes.md \
-            out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk"
+            out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk" "out/Deep-Music-$V-tv.apk"
 
   # App Windows (Electron): installer NSIS + latest.yml per gli aggiornamenti automatici
   windows:
