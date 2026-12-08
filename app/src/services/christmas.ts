@@ -41,6 +41,11 @@ export function christmasCountdown(d = new Date()): string | null {
   return days === 1 ? 'Domani è Natale' : `${days} giorni a Natale`
 }
 
+/** rosso di Natale: colore di partenza dell'app finché non suona un brano */
+export const CHRISTMAS_RED = '#c8102e'
+/** secondo colore dell'alone in Home (verde abete) */
+export const CHRISTMAS_GREEN = '#1f7a4d'
+
 /** colori delle luci (rosso, oro, verde, azzurro): uguali su ogni tema */
 export const LIGHTS = ['#ff4d5e', '#ffd166', '#3ddc97', '#5ec8ff']
 

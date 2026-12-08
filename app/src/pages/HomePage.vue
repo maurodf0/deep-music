@@ -9,7 +9,7 @@ import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/mus
 import { api } from '../api/client'
 import Garland from '../components/Garland.vue'
 import Snowfall from '../components/Snowfall.vue'
-import { christmasCountdown, festiveGreeting, useChristmas } from '../services/christmas'
+import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, festiveGreeting, useChristmas } from '../services/christmas'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
 import IconButton from '../components/m3/IconButton.vue'
@@ -162,7 +162,8 @@ const skyColors = computed(() => [...SKY].reverse().find((s) => hour.value >= s.
 const topGlow = computed(() => {
   const fromCover = prefs.state.accentMode === 'artwork' && !!nowPlayingTint.value
   const timed = prefs.state.accentMode === 'artwork' && !fromCover
-  const [a, b] = timed ? skyColors.value : prefs.accent.colors
+  // Natale: rosso e verde al posto dei colori dell'ora (la copertina in corso vince sempre)
+  const [a, b] = timed ? (christmas.value ? [CHRISTMAS_RED, CHRISTMAS_GREEN] : skyColors.value) : prefs.accent.colors
   const k = timed ? 1.4 : 1
   return {
     backgroundImage: `radial-gradient(circle at 15% 0%, ${rgba(a, 0.16 * k)} 0%, ${rgba(a, 0.05 * k)} 35%, ${rgba(a, 0)} 62%), radial-gradient(circle at 95% 10%, ${rgba(b, 0.08 * k)} 0%, ${rgba(b, 0)} 50%)`,

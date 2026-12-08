@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { CHRISTMAS_RED, inChristmasSeason } from '../services/christmas'
 import { computed, reactive, ref, watch } from 'vue-lynx'
 
 import { api, setBridgeUrl, type AudioQuality } from '../api/client'
@@ -269,6 +270,8 @@ export const usePrefsStore = defineStore('prefs', () => {
    */
   const seed = computed<{ name: string; color: string }>(() => {
     if (state.accentMode === 'artwork' && nowPlayingTint.value) return { name: 'Dalla copertina', color: nowPlayingTint.value }
+    // modalità Natale: finché non suona niente, rosso di Natale (poi vince la copertina)
+    if (state.accentMode === 'artwork' && state.christmas !== false && inChristmasSeason()) return { name: 'Natale', color: CHRISTMAS_RED }
     if (state.accentMode === 'custom') return { name: 'Personalizzato', color: accentPair(state.customHue, state.customSat)[0] }
     const a = ACCENTS[state.accent] ?? ACCENTS.deep
     return { name: a.name, color: a.colors[0] }
