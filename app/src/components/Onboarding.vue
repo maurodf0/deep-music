@@ -406,7 +406,7 @@ const ORBIT_POS = [
   align-items: center;
   justify-content: center;
   margin-right: 14px;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-progress {
   align-items: center;
@@ -416,16 +416,16 @@ const ORBIT_POS = [
   height: 8px;
   border-radius: 4px;
   margin-right: 6px;
-  transition: width 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.3s ease;
+  transition: width 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-skip {
   height: 40px;
   padding: 0 18px;
   justify-content: center;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-skip-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .ob-body {
@@ -449,13 +449,13 @@ const ORBIT_POS = [
 }
 .ob-hero {
   font-family: 'Deep Display';
-  font-size: 44px;
+  font-size: var(--fs-display);
   line-height: 48px;
   letter-spacing: -0.3px;
 }
 .ob-title {
   font-family: 'Deep Display';
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   line-height: 38px;
   letter-spacing: -0.2px;
 }
@@ -465,7 +465,7 @@ const ORBIT_POS = [
 }
 .ob-text {
   margin-top: 12px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   line-height: 25px;
 }
 .ob-text--center {
@@ -496,18 +496,18 @@ const ORBIT_POS = [
   border-width: 1px;
   border-style: solid;
   border-radius: 22px;
-  transition: border-radius 0.45s cubic-bezier(0.34, 1.4, 0.64, 1), transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
-    background-color 0.25s ease;
+  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1),
+    background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-chip--on {
-  border-radius: 12px;
+  border-radius: var(--shape-m);
   padding-left: 12px;
 }
 .ob-chip:active {
   transform: scale(0.94);
 }
 .ob-chip-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 /* colore */
@@ -522,7 +522,7 @@ const ORBIT_POS = [
   padding: 4px;
   margin-bottom: 12px;
   transition: border-radius 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1),
-    background-color 0.3s ease;
+    background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-cover-img {
   transition: border-radius 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
@@ -536,14 +536,14 @@ const ORBIT_POS = [
 .ob-demo {
   margin-top: 24px;
   height: 76px;
-  border-radius: 24px;
+  border-radius: var(--shape-card);
   padding: 0 12px;
   align-items: center;
 }
 .ob-demo-art {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 .ob-demo-info {
   flex: 1;
@@ -551,7 +551,7 @@ const ORBIT_POS = [
 }
 .ob-demo-title {
   flex: 1;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   margin-right: 8px;
 }
@@ -569,7 +569,7 @@ const ORBIT_POS = [
 .ob-demo-play {
   width: 52px;
   height: 52px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
   align-items: center;
   justify-content: center;
 }
@@ -577,7 +577,7 @@ const ORBIT_POS = [
   margin-top: 24px;
 }
 .ob-style-label {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   margin-bottom: 10px;
 }
@@ -609,11 +609,11 @@ const ORBIT_POS = [
   margin-top: 10px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1),
-    background-color 0.4s ease;
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .ob-cta-text {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 700;
 }
 </style>

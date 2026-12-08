@@ -26,7 +26,7 @@ withDefaults(defineProps<{ color?: string; playing?: boolean }>(), { color: '#fa
   border-radius: 1.5px;
 }
 .eq-bar--on {
-  animation: eq-bounce 0.9s ease-in-out infinite alternate;
+  animation: eq-bounce 0.9s cubic-bezier(0.2, 0, 0, 1) infinite alternate;
 }
 @keyframes eq-bounce {
   0% {

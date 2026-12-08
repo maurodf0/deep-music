@@ -21,7 +21,7 @@ const WIDTHS = [78, 92, 64, 86, 55, 90, 70, 82]
 }
 .lsk-line {
   margin-bottom: 18px;
-  animation: lsk-pulse 1.4s ease-in-out infinite;
+  animation: lsk-pulse 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 @keyframes lsk-pulse {
   0% {

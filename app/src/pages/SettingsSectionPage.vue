@@ -558,7 +558,7 @@ const SERVICES = [
                 <text class="set-row-title set-danger">{{ confirmClear ? 'Tocca di nuovo per confermare' : 'Cancella cronologia ascolti' }}</text>
                 <text class="set-row-sub">Azzera statistiche, riepilogo e playlist automatiche</text>
               </view>
-              <Icon name="trash" :size="20" color="#ff5a6e" />
+              <Icon name="trash" :size="20" :color="prefs.scheme.error" />
             </view>
             <view class="row set-row hairline-top" @tap="resetPrefs">
               <view class="fill">

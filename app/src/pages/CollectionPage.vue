@@ -434,19 +434,19 @@ function openShare() {
   padding: 0 24px 16px 24px;
 }
 .cp-title {
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   font-weight: 700;
   text-align: center;
 }
 .cp-artist {
   margin-top: 4px;
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 500;
   text-align: center;
 }
 .cp-kicker {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   text-align: center;
 }
@@ -469,12 +469,12 @@ function openShare() {
   padding: 20px 24px 0 24px;
 }
 .cp-desc-text {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 19px;
 }
 .cp-desc-more {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 800;
 }
 .cp-tracks {
@@ -485,7 +485,7 @@ function openShare() {
 }
 .cp-footer {
   padding: 16px 24px 0 24px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
 }
 .cp-edit {
   display: flex;
@@ -497,8 +497,8 @@ function openShare() {
   flex: 1;
   height: 44px;
   padding: 0 16px;
-  border-radius: 12px;
-  font-size: 17px;
+  border-radius: var(--shape-m);
+  font-size: var(--fs-title-m);
   font-weight: 700;
 }
 .cp-edit-ok {
@@ -523,7 +523,7 @@ function openShare() {
 }
 .cp-follow-t {
   margin-left: 8px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
 }
 .cp-bm {
@@ -531,7 +531,7 @@ function openShare() {
 }
 .cp-bm-h {
   margin-bottom: 6px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
   letter-spacing: 1px;
 }
@@ -549,11 +549,11 @@ function openShare() {
 }
 .cp-bm-time-t {
   margin-left: 5px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .cp-bm-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .cp-bm-x {

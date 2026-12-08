@@ -1115,14 +1115,14 @@ const blobs = computed(() => {
   align-items: center;
 }
 .np-source-name {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
   color: var(--label);
   text-shadow: 0px 1px 10px rgba(0, 0, 0, 0.35);
 }
 .np-source-note {
   margin-top: 1px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   color: var(--label-2);
 }
 .np-group {
@@ -1135,7 +1135,7 @@ const blobs = computed(() => {
   height: 76px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.4s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 /* angoli esterni a pillola, interni stretti: gruppo connesso M3 Expressive */
 .np-skip--prev {
@@ -1147,7 +1147,7 @@ const blobs = computed(() => {
   border-radius: 12px 38px 38px 12px;
 }
 .np-skip:active {
-  border-radius: 12px;
+  border-radius: var(--shape-m);
 }
 /* comandi senza sfondo; mentre suona li avvolge un'unica capsula che sale dal basso */
 .np-drawer {
@@ -1162,7 +1162,7 @@ const blobs = computed(() => {
   opacity: 0;
   /* sale dal basso verso l'alto, come gli altri drawer (info) */
   transform: translateY(100%);
-  transition: transform 0.34s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.2s ease;
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-drawer--on {
   opacity: 1;
@@ -1174,14 +1174,14 @@ const blobs = computed(() => {
   border-radius: 38px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.45s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 /* in pausa è tondo; mentre suona si fa quadrato (shape morph) */
 .np-play--on {
-  border-radius: 22px;
+  border-radius: var(--shape-card);
 }
 .np-play:active {
-  border-radius: 12px;
+  border-radius: var(--shape-m);
 }
 /* premuto: si allarga (+16), i vicini cedono 8px ciascuno */
 .np-play-wide {
@@ -1203,10 +1203,10 @@ const blobs = computed(() => {
   border-radius: 24px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-toggle--on {
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 /* puntino sotto shuffle/repeat attivi: si capisce lo stato anche senza colore */
 .np-toggle-dot {
@@ -1239,10 +1239,10 @@ const blobs = computed(() => {
   border-radius: 40px;
 }
 .np-top-btn {
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-top-btn:active {
-  border-radius: 12px;
+  border-radius: var(--shape-m);
 }
 .np-plain {
   width: 44px;
@@ -1271,7 +1271,7 @@ const blobs = computed(() => {
   position: absolute;
   left: 0;
   top: 0;
-  transition: transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.4s ease;
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-sc--0 {
   z-index: 3;
@@ -1297,13 +1297,13 @@ const blobs = computed(() => {
   transform: scale(0.88);
 }
 .np-sc--drag {
-  transition: opacity 0.4s ease;
+  transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-sc--leave {
   z-index: 4;
   transform: translateX(-520px) rotate(-20deg);
   opacity: 0;
-  transition: transform 0.44s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.44s ease-in;
+  transition: transform 0.4s cubic-bezier(0.5, 0, 0.75, 0), opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-ring {
   position: absolute;
@@ -1317,7 +1317,7 @@ const blobs = computed(() => {
   position: absolute;
 }
 .np-pop {
-  animation: np-pop 0.5s cubic-bezier(0.22, 0.8, 0.24, 1);
+  animation: np-pop 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
 @keyframes np-pop {
   0% { transform: scale(1); }
@@ -1335,12 +1335,12 @@ const blobs = computed(() => {
   margin-left: 16px;
 }
 .np-compact-title {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 700;
 }
 .np-compact-sub {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 .np-panel {
   flex: 1;
@@ -1369,14 +1369,14 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-empty-title {
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   line-height: 28px;
   font-family: 'Deep Display';
   text-align: center;
 }
 .np-empty-msg {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   text-align: center;
 }
 .np-lyrics {
@@ -1386,7 +1386,7 @@ const blobs = computed(() => {
   margin-bottom: 12px;
 }
 .np-line-text {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 700;
   line-height: 28px;
   color: var(--label);
@@ -1396,7 +1396,7 @@ const blobs = computed(() => {
 }
 .np-line-tr {
   margin-top: 2px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
   line-height: 22px;
 }
@@ -1421,7 +1421,7 @@ const blobs = computed(() => {
 }
 .np-tr-text {
   margin-left: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .np-tr-langs {
@@ -1436,7 +1436,7 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-tr-lang-text {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
 }
 @keyframes np-drift-0 {
@@ -1480,7 +1480,7 @@ const blobs = computed(() => {
   margin-right: 8px;
 }
 .np-line-text--sync {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   line-height: 28px;
 }
 .np-au-head {
@@ -1488,7 +1488,7 @@ const blobs = computed(() => {
 }
 .np-au-label {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   letter-spacing: 0.4px;
 }
@@ -1506,7 +1506,7 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-chip-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .np-pop-dim {
@@ -1536,12 +1536,12 @@ const blobs = computed(() => {
   margin-bottom: 16px;
 }
 .np-pop-title {
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   font-weight: 700;
 }
 .np-pop-sub {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 .np-pop-list {
   margin-top: 12px;
@@ -1569,11 +1569,11 @@ const blobs = computed(() => {
 }
 .np-cn-sub {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
 }
 .np-pop-lang {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
 }
 .np-pop-check {
@@ -1593,12 +1593,12 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-pop-off-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .np-tr-status {
   padding: 0 24px 8px 24px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
 }
 @keyframes np-react-up {
   0% { transform: translateY(0) scale(0.6); opacity: 0; }
@@ -1611,16 +1611,16 @@ const blobs = computed(() => {
   bottom: 220px;
   z-index: 30;
   align-items: center;
-  animation: np-react-up 2.6s cubic-bezier(0.22, 0.8, 0.24, 1) forwards;
+  animation: np-react-up 2.6s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 .np-react-e {
-  font-size: 40px;
+  font-size: var(--fs-display);
 }
 .np-react-n {
   margin-top: 2px;
   padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: var(--shape-s);
+  font-size: var(--fs-label-s);
   font-weight: 700;
   color: #ffffff;
   background-color: rgba(0, 0, 0, 0.45);
@@ -1637,7 +1637,7 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-tg-count-t {
-  font-size: 10px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
 }
 .np-src-toggle {
@@ -1645,7 +1645,7 @@ const blobs = computed(() => {
 }
 .np-lyrics-src {
   padding: 16px 24px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
 }
 .np-card {
   display: flex;
@@ -1653,7 +1653,7 @@ const blobs = computed(() => {
   align-items: center;
   margin: 0 20px;
   padding: 12px 12px 12px 24px;
-  border-radius: 34px;
+  border-radius: var(--shape-sheet);
   border-width: 1px;
   border-style: solid;
 }
@@ -1663,10 +1663,10 @@ const blobs = computed(() => {
   border-width: 0;
 }
 .np-like-shape {
-  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.25s ease;
+  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-like-shape--on {
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 .np-card-text {
   flex: 1;
@@ -1676,14 +1676,14 @@ const blobs = computed(() => {
   margin-left: 8px;
 }
 .np-title {
-  font-size: 28px;
+  font-size: var(--fs-headline-s);
   font-weight: normal;
   letter-spacing: -0.3px;
   font-family: 'Deep Display';
 }
 .np-artist {
   margin-top: 4px;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
 }
 .np-progress {
   padding: 24px 20px 0 20px;
@@ -1692,7 +1692,7 @@ const blobs = computed(() => {
   margin-top: 2px;
 }
 .np-time {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .np-controls {
@@ -1727,12 +1727,12 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-bar-item:active {
-  border-radius: 12px;
+  border-radius: var(--shape-m);
 }
 /* voce attiva: si apre con una molla (M3 Expressive) */
 .np-bar-item--on {
   padding: 0 16px;
-  animation: np-bar-open 0.45s cubic-bezier(0.34, 1.45, 0.64, 1);
+  animation: np-bar-open 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 @keyframes np-bar-open {
   0% {
@@ -1758,29 +1758,29 @@ const blobs = computed(() => {
   justify-content: center;
 }
 .np-bar-word-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .np-bar-text {
   margin-left: 8px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
 }
 .np-error {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   color: var(--label-2);
 }
 .np-empty-btn {
   margin-top: 16px;
 }
 .np-line--picked {
-  border-radius: 14px;
+  border-radius: var(--shape-m);
   background-color: rgba(255, 255, 255, 0.1);
 }
 .np-lyrics-tip {
   margin-top: 18px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   text-align: center;
 }
 .np-pick-bar {
@@ -1789,11 +1789,11 @@ const blobs = computed(() => {
   right: 16px;
   bottom: 16px;
   padding: 8px 8px 8px 18px;
-  border-radius: 24px;
+  border-radius: var(--shape-card);
   align-items: center;
 }
 .np-pick-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
 }
 .np-pick-x {

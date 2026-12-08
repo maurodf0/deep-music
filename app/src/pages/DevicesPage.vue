@@ -258,13 +258,13 @@ function deviceSub(d: SyncDevice) {
 .dv-hero {
   margin: 4px 16px 0 16px;
   padding: 22px 20px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
 .dv-hero-icon {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--shape-l);
   align-items: center;
   justify-content: center;
 }
@@ -273,7 +273,7 @@ function deviceSub(d: SyncDevice) {
   margin-bottom: 8px;
   font-family: 'Deep Display';
   font-weight: normal;
-  font-size: 26px;
+  font-size: var(--fs-headline-s);
   letter-spacing: 0.3px;
   color: var(--md-on-surface);
 }
@@ -287,7 +287,7 @@ function deviceSub(d: SyncDevice) {
 .dv-dev-icon {
   width: 40px;
   height: 40px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
   margin-right: 12px;
   align-items: center;
   justify-content: center;
@@ -306,7 +306,7 @@ function deviceSub(d: SyncDevice) {
 }
 .dv-point-t {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 20px;
   color: var(--md-on-surface-variant);
 }
@@ -315,7 +315,7 @@ function deviceSub(d: SyncDevice) {
   margin-bottom: 12px;
 }
 .dv-code-in {
-  font-size: 18px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
   letter-spacing: 2px;
 }
@@ -325,19 +325,19 @@ function deviceSub(d: SyncDevice) {
 }
 .dv-link-t {
   margin-left: 6px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
 }
 .dv-err {
   margin: 12px 28px 0 28px;
-  font-size: 13px;
-  color: #ffb4ab;
+  font-size: var(--fs-body-s);
+  color: var(--md-error);
 }
 .dv-err--in {
   margin: 0 0 4px 0;
 }
 .dv-err-t {
-  color: #ffb4ab;
+  color: var(--md-error);
 }
 .dv-me {
   align-items: center;
@@ -366,7 +366,7 @@ function deviceSub(d: SyncDevice) {
 .dv-np {
   margin-top: 10px;
   padding: 8px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
   align-items: center;
   background-color: var(--md-surface-container-highest);
 }
@@ -374,23 +374,23 @@ function deviceSub(d: SyncDevice) {
   margin: 0 10px;
 }
 .dv-np-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--md-on-surface);
 }
 .dv-code-card {
   align-items: center;
   padding: 16px 0;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-highest);
 }
 .dv-code {
   font-family: 'Deep Display';
-  font-size: 32px;
+  font-size: var(--fs-headline-l);
   letter-spacing: 4px;
   color: var(--md-on-surface);
 }
 .dv-danger {
-  color: #ffb4ab;
+  color: var(--md-error);
 }
 </style>

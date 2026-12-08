@@ -185,19 +185,19 @@ function save() {
 .pe-label {
   margin-top: 16px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
   letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .pe-input {
   height: 48px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 16px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
   font-weight: 500;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .pe-row {
   margin-bottom: 10px;
@@ -208,7 +208,7 @@ function save() {
   margin-right: 8px;
   border-radius: 19px;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .pe-chip--ic {
   align-items: center;
@@ -217,24 +217,24 @@ function save() {
   background-color: rgba(0, 0, 0, 0);
   border-width: 1px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: var(--md-outline-variant);
 }
 .pe-chip-tt {
   margin-left: 6px;
 }
 .pe-chip-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .pe-pick {
   width: 48px;
   height: 48px;
   margin-right: 8px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--md-surface-container-highest);
 }
 .pe-pick--on {
   background-color: rgba(255, 255, 255, 0.2);
@@ -255,7 +255,7 @@ function save() {
 .pe-art {
   margin-right: 8px;
   padding: 2px;
-  border-radius: 12px;
+  border-radius: var(--shape-m);
   border-width: 2px;
   border-style: solid;
   border-color: rgba(0, 0, 0, 0);

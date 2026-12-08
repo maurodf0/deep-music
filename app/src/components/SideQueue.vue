@@ -63,7 +63,7 @@ const style = computed(() => ({
 .sq-title {
   font-family: 'Deep Display';
   font-weight: normal;
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   color: var(--label);
 }
 .sq-x {
@@ -77,25 +77,25 @@ const style = computed(() => ({
   align-items: center;
   margin: 4px 16px 8px 16px;
   padding: 10px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-high);
 }
 .sq-now-text {
   margin-left: 12px;
 }
 .sq-cap {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   color: var(--md-primary);
 }
 .sq-now-t {
   margin-top: 1px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--label);
 }
 .sq-now-s {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .sq-list {

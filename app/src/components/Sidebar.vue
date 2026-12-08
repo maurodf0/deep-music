@@ -76,7 +76,7 @@ const isActive = (path: string) => !inSettings.value && activeTab.value === path
 }
 .sb-brand-text {
   margin-left: 12px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   letter-spacing: -0.3px;
 }
@@ -84,13 +84,13 @@ const isActive = (path: string) => !inSettings.value && activeTab.value === path
   height: 44px;
   padding: 0 12px;
   margin-bottom: 4px;
-  border-radius: 12px;
+  border-radius: var(--shape-m);
 }
 .sb-item--last {
   margin-bottom: 0;
 }
 .sb-label {
   margin-left: 12px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 </style>

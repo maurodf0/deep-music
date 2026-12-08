@@ -104,14 +104,14 @@ function reset() {
 }
 .edit-label {
   margin: 32px 20px 8px 20px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   letter-spacing: 0.8px;
   color: var(--label-3);
 }
 .edit-card {
   margin: 0 16px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
 .edit-row {
@@ -128,12 +128,12 @@ function reset() {
   justify-content: center;
 }
 .edit-title {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
 }
 .edit-src {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-3);
 }
 .edit-arrow {
@@ -160,7 +160,7 @@ function reset() {
 }
 .edit-mood-text {
   margin-left: 4px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .edit-reset {
@@ -169,7 +169,7 @@ function reset() {
   padding: 16px;
 }
 .edit-reset-text {
-  font-size: 15px;
-  color: #ff5a6e;
+  font-size: var(--fs-body-l);
+  color: var(--md-error);
 }
 </style>

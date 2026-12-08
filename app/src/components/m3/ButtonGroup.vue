@@ -83,7 +83,7 @@ const fg = (on: boolean) => (on ? scheme.value.onPrimary : scheme.value.onSurfac
   align-items: center;
   justify-content: center;
   padding: 0 8px;
-  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease;
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .m3-group-item:active {
   transform: scale(0.97);

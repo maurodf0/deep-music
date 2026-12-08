@@ -122,7 +122,7 @@ async function send() {
 .sv-q {
   margin-top: 20px;
   margin-bottom: 10px;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
   color: var(--label);
 }
@@ -135,7 +135,7 @@ async function send() {
 .sv-hint {
   margin-top: 4px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
 }
@@ -150,8 +150,8 @@ async function send() {
 .sv-input {
   height: 96px;
   padding: 12px 16px;
-  border-radius: 16px;
-  font-size: 15px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--label);
   background-color: var(--md-surface-container-highest);
@@ -159,12 +159,12 @@ async function send() {
 .sv-note {
   margin-top: 10px;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 18px;
   color: var(--label-2);
 }
 .sv-err {
-  color: #ffb4ab;
+  color: var(--md-error);
   text-align: center;
 }
 </style>

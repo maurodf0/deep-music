@@ -53,7 +53,7 @@ const todayLine = computed(() => {
   const min = Math.round(stats.plays.filter((p) => p.at >= start.getTime()).reduce((a, p) => a + p.ms, 0) / 60000)
   if (min >= 60) return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min ` : ''}di musica oggi`
   if (min > 0) return `${min} min di musica oggi`
-  return stats.plays.length ? 'Cosa ascoltiamo oggi?' : 'Cerca un brano o scegli un mood per iniziare'
+  return stats.plays.length ? 'Cosa ascoltiamo oggi?' : 'Cerca un brano per iniziare'
 })
 
 /* «Continua l'ascolto» dall'ultimo dispositivo (sincronizzazione attiva) */
@@ -443,7 +443,7 @@ function openMood(m: MoodChip) {
   padding-left: 20px;
 }
 .home-compact-title {
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   line-height: 28px;
   font-weight: 500;
 }
@@ -468,7 +468,7 @@ function openMood(m: MoodChip) {
   justify-content: center;
 }
 .home-avatar-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
   color: var(--label);
 }
@@ -500,25 +500,25 @@ function openMood(m: MoodChip) {
   background-color: rgba(255, 255, 255, 0.1);
   border-width: 1px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.08);
+  border-color: var(--md-outline-variant);
 }
 .mood-chip--pinned {
   background-color: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--md-outline-variant);
 }
 .mood-shape {
   margin-right: 8px;
 }
 .mood-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .hero2 {
   position: relative;
   margin: 16px 20px 0 20px;
   height: 300px;
-  border-radius: 24px;
+  border-radius: var(--shape-card);
   overflow: hidden;
 }
 .hero2-shade {
@@ -545,19 +545,19 @@ function openMood(m: MoodChip) {
   margin-bottom: 6px;
 }
 .hero2-cap {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .hero2-title {
   margin-top: 4px;
   font-family: 'Deep Display';
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   line-height: 34px;
   color: var(--label);
 }
 .hero2-sub {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .hero2-play {
@@ -580,7 +580,7 @@ function openMood(m: MoodChip) {
 }
 .home-more-text {
   margin-right: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
   color: var(--label);
 }
@@ -594,7 +594,7 @@ function openMood(m: MoodChip) {
 }
 .home-edit-text {
   margin-left: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   color: var(--label-2);
 }
 .qa {
@@ -608,7 +608,7 @@ function openMood(m: MoodChip) {
   height: 56px;
   padding-left: 4px;
   padding-right: 12px;
-  border-radius: 12px;
+  border-radius: var(--shape-m);
   background-color: var(--card);
   border-width: 0.5px;
   border-style: solid;
@@ -617,14 +617,14 @@ function openMood(m: MoodChip) {
 .qa-title {
   flex: 1;
   margin-left: 12px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   line-height: 17px;
 }
 .resume {
   margin: 4px 16px 14px 16px;
   padding: 10px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   align-items: center;
 }
 .resume-text {
@@ -635,17 +635,17 @@ function openMood(m: MoodChip) {
 }
 .resume-cap {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   opacity: 0.8;
 }
 .resume-title {
   margin-top: 2px;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .resume-sub {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   opacity: 0.75;
 }
 .resume-play {
@@ -658,7 +658,7 @@ function openMood(m: MoodChip) {
 .tip {
   margin: 4px 16px 14px 16px;
   padding: 16px 16px 10px 16px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
 }
 .tip-head {
   align-items: center;
@@ -674,12 +674,12 @@ function openMood(m: MoodChip) {
 .tip-title {
   font-family: 'Deep Display';
   font-weight: normal;
-  font-size: 19px;
+  font-size: var(--fs-title-l);
   color: var(--label);
 }
 .tip-sub {
   margin-top: 3px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 19px;
   color: var(--label-2);
 }
@@ -715,13 +715,13 @@ function openMood(m: MoodChip) {
 }
 .fh-name {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .fh-track {
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   color: var(--label-2);
 }

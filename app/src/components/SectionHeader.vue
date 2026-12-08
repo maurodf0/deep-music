@@ -18,7 +18,7 @@ const emit = defineEmits<{ (e: 'action'): void }>()
 <style>
 .section-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
 }
 .section-action {

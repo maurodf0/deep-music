@@ -95,13 +95,13 @@ const tileW = Math.floor((W - 52) / 2)
   flex-shrink: 0;
   background-color: var(--surface-2);
   background-image: linear-gradient(90deg, var(--surface-1) 0%, var(--surface-3) 50%, var(--surface-1) 100%);
-  border-radius: 10px;
-  animation: sk-pulse 1.4s ease-in-out infinite;
+  border-radius: var(--shape-s);
+  animation: sk-pulse 1.4s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 .sk-hero {
   height: 180px;
   margin: 20px 20px 0 20px;
-  border-radius: 28px;
+  border-radius: var(--shape-sheet);
 }
 .sk-section {
   margin-top: 32px;
@@ -110,7 +110,7 @@ const tileW = Math.floor((W - 52) / 2)
   width: 180px;
   height: 22px;
   margin: 0 20px 16px 20px;
-  border-radius: 8px;
+  border-radius: var(--shape-s);
 }
 .sk-carousel {
   padding-left: 20px;
@@ -126,7 +126,7 @@ const tileW = Math.floor((W - 52) / 2)
 .sk-cover {
   width: 148px;
   height: 148px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 .sk-line {
   height: 14px;
@@ -156,7 +156,7 @@ const tileW = Math.floor((W - 52) / 2)
 .sk-big {
   width: 70%;
   height: 30px;
-  border-radius: 10px;
+  border-radius: var(--shape-s);
 }
 .sk-actions {
   margin-top: 24px;
@@ -169,7 +169,7 @@ const tileW = Math.floor((W - 52) / 2)
 }
 .sk-btn--main {
   width: 150px;
-  border-radius: 26px;
+  border-radius: var(--shape-card);
 }
 .sk-row {
   padding: 8px 20px;
@@ -178,7 +178,7 @@ const tileW = Math.floor((W - 52) / 2)
 .sk-thumb {
   width: 52px;
   height: 52px;
-  border-radius: 10px;
+  border-radius: var(--shape-s);
   margin-right: 16px;
 }
 .sk-grid {
@@ -190,6 +190,6 @@ const tileW = Math.floor((W - 52) / 2)
 .sk-tile {
   height: 96px;
   margin-bottom: 12px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
 }
 </style>

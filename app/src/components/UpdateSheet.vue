@@ -115,12 +115,12 @@ function tap() {
 .upd-bar-fill {
   height: 4px;
   border-radius: 2px;
-  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: width 0.4s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .upd-sheet {
   padding-left: 20px;
   padding-right: 20px;
-  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+  background-color: var(--md-surface-container-low);
 }
 .upd-inner {
   align-items: center;
@@ -128,19 +128,19 @@ function tap() {
 .upd-badge {
   width: 60px;
   height: 60px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   align-items: center;
   justify-content: center;
 }
 .upd-title {
   margin-top: 14px;
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
   color: var(--label);
 }
 .upd-sub {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
 }
 .upd-notes {
@@ -151,7 +151,7 @@ function tap() {
 .upd-rel {
   padding: 14px 16px;
   margin-bottom: 10px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--surface-3);
 }
 .upd-rel-head {
@@ -159,13 +159,13 @@ function tap() {
   margin-bottom: 6px;
 }
 .upd-rel-v {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
   color: var(--label);
 }
 .upd-rel-d {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-3);
 }
 .upd-note {
@@ -181,7 +181,7 @@ function tap() {
 }
 .upd-note-t {
   flex: 1;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 21px;
   color: var(--label-2);
 }
@@ -197,12 +197,12 @@ function tap() {
   opacity: 0.7;
 }
 .upd-cta-t {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
 }
 .upd-hint {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 18px;
   text-align: center;
   color: var(--label-3);
@@ -215,7 +215,7 @@ function tap() {
   padding: 12px 24px;
 }
 .upd-later-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
 }
 </style>

@@ -78,6 +78,7 @@ export const USAGE_SETTINGS = {
   animatedPlayer: 'Player animato',
   homeChanged: 'Home personalizzata',
   autoUpdateOff: 'Aggiornamenti automatici spenti',
+  largeText: 'Testo grande',
 } as const
 export type UsageSetting = keyof typeof USAGE_SETTINGS
 

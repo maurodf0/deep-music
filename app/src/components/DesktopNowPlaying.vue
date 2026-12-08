@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
 }
 .dnp-art {
   transform: scale(1);
-  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .dnp-art--paused {
   transform: scale(0.92);
@@ -257,17 +257,17 @@ onBeforeUnmount(() => {
 .dnp-title {
   margin-top: 24px;
   font-family: 'Deep Display';
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   line-height: 36px;
   color: var(--label);
 }
 .dnp-artist {
   margin-top: 4px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
 }
 .dnp-from {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
 }
 .dnp-actions {
   display: flex;
@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
   justify-content: center;
 }
 .dnp-tab-text {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
 }
 .dnp-panel {
@@ -316,7 +316,7 @@ onBeforeUnmount(() => {
   margin-bottom: 12px;
 }
 .dnp-line-text {
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   font-weight: 700;
   line-height: 30px;
   letter-spacing: -0.3px;
@@ -327,29 +327,29 @@ onBeforeUnmount(() => {
 }
 .dnp-line-tr {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 20px;
 }
 .dnp-src {
   margin-top: 24px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
 }
 .dnp-empty {
   margin-top: 40px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 .dnp-info {
   padding: 16px 8px;
 }
 .dnp-info-k {
   margin-top: 16px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 700;
   letter-spacing: 1px;
 }
 .dnp-info-v {
   margin-top: 4px;
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   color: var(--label);
 }
 .dnp-link {

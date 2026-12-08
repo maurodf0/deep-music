@@ -148,7 +148,7 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
   height: 236px;
   margin-right: 28px;
   margin-bottom: 12px;
-  border-radius: 22px;
+  border-radius: var(--shape-card);
   background-color: #ffffff;
   align-items: center;
   justify-content: center;
@@ -161,7 +161,7 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
   align-items: center;
 }
 .ql-qr-msg-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: #20202a;
   text-align: center;
@@ -186,12 +186,12 @@ const STEPS = ['Apri la fotocamera del telefono dove usi Deep', 'Inquadra questo
   justify-content: center;
 }
 .ql-num-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .ql-step-t {
   flex: 1;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   line-height: 22px;
   color: var(--label);
 }

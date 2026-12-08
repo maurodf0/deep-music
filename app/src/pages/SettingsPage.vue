@@ -143,7 +143,7 @@ function go(path: string) {
 }
 .set-label {
   margin: 28px 28px 8px 28px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
   color: var(--md-primary);
@@ -151,11 +151,11 @@ function go(path: string) {
 .set-card {
   margin: 0 16px;
   padding: 16px 16px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
 .set-field-label {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
   margin-bottom: 8px;
 }
@@ -165,10 +165,10 @@ function go(path: string) {
 .set-input {
   height: 52px;
   padding: 0 16px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
   caret-color: var(--md-primary);
   background-color: var(--md-surface-container-highest);
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   color: var(--label);
 }
 .set-btn {
@@ -195,7 +195,7 @@ function go(path: string) {
 }
 .set-swatch-name {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   color: var(--label-2);
 }
 .set-row {
@@ -203,20 +203,20 @@ function go(path: string) {
   padding: 8px 0;
 }
 .set-row-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   color: var(--md-on-surface);
 }
 .set-row-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--md-on-surface-variant);
 }
 .set-badge {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: var(--label-2);
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--shape-s);
   background-color: var(--surface-2);
 }
 .switch {
@@ -232,7 +232,7 @@ function go(path: string) {
   border-radius: 13px;
   background-color: var(--label);
   transform: translateX(0px);
-  transition: transform 0.2s ease;
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .switch-knob--on {
   transform: translateX(20px);
@@ -242,19 +242,19 @@ function go(path: string) {
 }
 .set-status {
   margin-left: 12px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .set-help {
   margin-top: 12px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 17px;
   color: var(--label-3);
 }
 .set-foot {
   margin-top: 32px;
   text-align: center;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-4);
 }
 .set-avatar {
@@ -268,7 +268,7 @@ function go(path: string) {
   background-color: var(--surface-3);
 }
 .set-avatar-text {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 700;
   color: var(--label);
 }
@@ -295,13 +295,13 @@ function go(path: string) {
   background-image: linear-gradient(135deg, #4285f4 0%, #34a853 35%, #fbbc05 65%, #ea4335 100%);
 }
 .set-google-g-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
   color: var(--label);
 }
 .set-google-text {
   margin-left: 12px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
   color: #1f1f1f;
 }
@@ -318,7 +318,7 @@ function go(path: string) {
   background-color: var(--surface-2);
 }
 .set-chip-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .set-input--gap {
@@ -344,11 +344,11 @@ function go(path: string) {
 .set-acc {
   margin: 16px 16px 0 16px;
   padding: 16px 16px;
-  border-radius: 28px;
+  border-radius: var(--shape-sheet);
   background-color: var(--md-surface-container-high);
 }
 .set-acc-name {
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   font-weight: 500;
 }
 .set-avatar--lg {
@@ -360,9 +360,9 @@ function go(path: string) {
   min-height: 72px;
   padding: 8px 16px;
   margin-top: 2px;
-  border-radius: 4px;
+  border-radius: var(--shape-xs);
   background-color: var(--md-surface-container);
-  transition: border-radius 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .set-nav--first {
   margin-top: 0;
@@ -374,13 +374,13 @@ function go(path: string) {
   border-bottom-right-radius: 20px;
 }
 .set-nav:active {
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-high);
 }
 /* titolo di una sezione dentro le pagine-gruppo (Ascolto, Account, Aiuto e info) */
 .set-group {
   margin: 40px 20px 0 20px;
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   color: var(--label);
   font-weight: 700;
 }
@@ -413,16 +413,16 @@ function go(path: string) {
   transform: rotate(30deg) scale(1.06);
 }
 .set-tile-shape {
-  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .set-danger {
-  color: #ff5a6e;
+  color: var(--md-error);
 }
 .set-ok {
   color: #34d399;
 }
 .set-bullet {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 20px;
   color: var(--label-2);
   margin: 4px 0;
@@ -432,7 +432,7 @@ function go(path: string) {
 }
 .set-faq-a {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 20px;
   color: var(--label-2);
 }
@@ -442,16 +442,16 @@ function go(path: string) {
   align-items: center;
   margin: 16px 16px 0 16px;
   padding: 20px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
 }
 .set-guide-t {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   color: var(--label);
 }
 .set-guide-s {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label);
 }
 .set-guide-go {
@@ -468,14 +468,14 @@ function go(path: string) {
 }
 .set-about-name {
   margin-top: 16px;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   font-weight: normal;
   letter-spacing: 1px;
   font-family: 'Deep Display';
 }
 .set-about-ver {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-3);
 }
 </style>

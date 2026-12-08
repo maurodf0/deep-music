@@ -61,13 +61,13 @@ const lead = computed<IconName | undefined>(() => (props.selected ? 'check' : pr
   border-width: 1px;
   border-style: solid;
   flex-shrink: 0;
-  transition: border-radius 0.2s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s ease;
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .m3-chip--lead {
   padding-left: 10px;
 }
 .m3-chip:active {
-  border-radius: 8px;
+  border-radius: var(--shape-s);
 }
 .m3-chip-dot {
   width: 14px;
@@ -76,7 +76,7 @@ const lead = computed<IconName | undefined>(() => (props.selected ? 'check' : pr
   margin: 0 2px;
 }
 .m3-chip-text {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
 }
 </style>

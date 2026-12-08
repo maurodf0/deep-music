@@ -123,7 +123,7 @@ function onTap() {
   justify-content: center;
   flex-shrink: 0;
   border-style: solid;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .m3-button--block {
   align-self: stretch;

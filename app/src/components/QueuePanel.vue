@@ -215,7 +215,7 @@ const endNote = computed(() => {
   padding: 4px 16px 24px 16px;
 }
 .q-label {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
   padding: 0 4px;
@@ -225,7 +225,7 @@ const endNote = computed(() => {
   flex: 1;
 }
 .q-from {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   padding: 0 4px 4px 4px;
 }
 .q-gap {
@@ -247,7 +247,7 @@ const endNote = computed(() => {
   justify-content: center;
 }
 .q-clear-text {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .q-list {
@@ -263,7 +263,7 @@ const endNote = computed(() => {
   align-items: center;
 }
 .q-row--anim {
-  transition: transform 0.16s ease;
+  transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1);
 }
 .q-body {
   flex: 1;
@@ -280,12 +280,12 @@ const endNote = computed(() => {
   margin-left: 12px;
 }
 .q-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .q-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
 }
 .q-btn {
   width: 40px;
@@ -301,17 +301,17 @@ const endNote = computed(() => {
   align-items: center;
 }
 .q-empty-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .q-empty-sub {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   text-align: center;
 }
 .q-more,
 .q-end {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   padding: 12px 4px 0 4px;
 }
 </style>

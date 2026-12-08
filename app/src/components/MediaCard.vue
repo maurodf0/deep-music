@@ -68,7 +68,7 @@ const wideStyle = computed(() => ({
 }
 .media-title {
   margin-top: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -78,7 +78,7 @@ const wideStyle = computed(() => ({
 }
 .media-sub {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
   overflow: hidden;
   text-overflow: ellipsis;

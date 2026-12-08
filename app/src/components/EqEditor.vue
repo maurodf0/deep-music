@@ -132,19 +132,19 @@ function reset() {
 .eqe-chip {
   margin: 0 8px 8px 0;
   padding: 8px 14px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: var(--shape-l);
+  background-color: var(--md-surface-container-highest);
 }
 .eqe-chip-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .eqe-more {
   align-self: flex-start;
   padding: 8px 14px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: var(--shape-l);
+  background-color: var(--md-surface-container-highest);
 }
 .eqe-bands {
   margin-top: 6px;
@@ -155,13 +155,13 @@ function reset() {
 }
 .eqe-hz {
   width: 40px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .eqe-db {
   width: 60px;
   margin-left: 10px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   text-align: right;
 }
@@ -170,13 +170,13 @@ function reset() {
   margin-top: 8px;
 }
 .eqe-note {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 16px;
 }
 .eqe-reset {
   margin-left: 12px;
   padding: 8px 14px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: var(--shape-l);
+  background-color: var(--md-surface-container-highest);
 }
 </style>

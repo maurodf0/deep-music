@@ -349,7 +349,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 .lib-import {
   margin: 6px 20px 4px 20px;
   padding: 14px 14px 14px 14px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
   border-width: 1px;
   border-style: solid;
@@ -367,13 +367,13 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   margin: 0 10px 0 14px;
 }
 .lib-import-t {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
   color: var(--label);
 }
 .lib-import-s {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .lib-filters {
@@ -404,9 +404,9 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 }
 .lib-bm-time-t {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .lib-bm-x {
   position: absolute;
@@ -424,7 +424,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 }
 .lib-folder-empty {
   margin: 0 20px 8px 40px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-3);
 }
@@ -446,26 +446,26 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 .lib-new-ic {
   width: 48px;
   height: 48px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
   margin-right: 14px;
   align-items: center;
   justify-content: center;
 }
 .lib-new-t {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .lib-new-s {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
 }
 .lib-cover {
   width: 64px;
   height: 64px;
-  border-radius: 10px;
+  border-radius: var(--shape-s);
   overflow: hidden;
   align-items: center;
   justify-content: center;
@@ -475,7 +475,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   margin: 0 12px 0 16px;
 }
 .lib-title {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
   margin-bottom: 4px;
 }
@@ -484,13 +484,13 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   padding: 4px 20px 10px 20px;
 }
 .lib-ep-title {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 500;
   color: var(--label);
 }
 .lib-ep-t {
   margin-top: 8px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   color: var(--label);
 }
@@ -504,7 +504,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 .lib-smart-cover {
   width: 136px;
   height: 136px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   padding: 12px;
   justify-content: space-between;
   background-color: var(--card);
@@ -521,14 +521,14 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   border-radius: 5px;
 }
 .lib-smart-name {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 900;
   color: var(--label);
   letter-spacing: -0.3px;
 }
 .lib-smart-sub {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 </style>

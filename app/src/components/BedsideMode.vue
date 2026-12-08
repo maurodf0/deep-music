@@ -181,7 +181,7 @@ const t = computed(() => player.current)
   align-items: center;
   justify-content: center;
   padding: 32px;
-  transition: opacity 1.2s ease;
+  transition: opacity 1.2s cubic-bezier(0.2, 0, 0, 1);
 }
 .bs-inner--row {
   flex-direction: row;
@@ -195,13 +195,13 @@ const t = computed(() => player.current)
 }
 .bs-title {
   margin-top: 14px;
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 500;
   color: #ffffff;
 }
 .bs-artist {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 .bs-info {
   align-items: center;
@@ -221,7 +221,7 @@ const t = computed(() => player.current)
 }
 .bs-date {
   margin-top: 4px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
 }
 .bs-lyric {
@@ -229,19 +229,19 @@ const t = computed(() => player.current)
   min-height: 72px;
 }
 .bs-lyric-now {
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   line-height: 31px;
   font-weight: 600;
   color: #ffffff;
 }
 .bs-lyric-next {
   margin-top: 6px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 500;
 }
 .bs-paused {
   margin-top: 6px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .bs-ctrl {
@@ -257,7 +257,7 @@ const t = computed(() => player.current)
 .bs-play {
   width: 64px;
   height: 64px;
-  border-radius: 22px;
+  border-radius: var(--shape-card);
   margin: 0 14px;
   align-items: center;
   justify-content: center;

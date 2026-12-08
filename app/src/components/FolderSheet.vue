@@ -81,7 +81,7 @@ function remove() {
 }
 .fs-title {
   margin-top: 0;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .fs-sub {
   margin-top: 2px;
@@ -89,8 +89,8 @@ function remove() {
 .fs-input {
   height: 50px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 17px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-title-m);
   font-weight: 500;
   color: #ffffff;
   background-color: rgba(255, 255, 255, 0.08);

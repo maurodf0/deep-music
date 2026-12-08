@@ -72,6 +72,6 @@ watch(
 .cw-wave {
   pointer-events: none;
   position: absolute;
-  animation: cw-grow 0.72s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation: cw-grow 0.72s cubic-bezier(0.32, 0.72, 0, 1) forwards;
 }
 </style>

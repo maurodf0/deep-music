@@ -100,7 +100,7 @@ function onTap() {
   justify-content: center;
   flex-shrink: 0;
   border-style: solid;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1),
-    background-color 0.2s ease;
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1),
+    background-color 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 </style>

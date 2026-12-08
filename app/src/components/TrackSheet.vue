@@ -218,7 +218,7 @@ function createAndAdd() {
 }
 .sheet-views {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   color: var(--md-primary);
 }
@@ -227,12 +227,12 @@ function createAndAdd() {
   margin-left: 12px;
 }
 .sheet-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .sheet-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--md-on-surface-variant);
 }
 .sheet-scroll {
@@ -249,13 +249,13 @@ function createAndAdd() {
   height: 56px;
   margin: 0 12px;
   padding: 0 12px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
 }
 .sheet-item:active {
   background-color: var(--md-surface-container-highest);
 }
 .sheet-item-text {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   color: var(--md-on-surface);
 }
 .sheet-item-text--lead {
@@ -265,7 +265,7 @@ function createAndAdd() {
 .sheet-new {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--shape-m);
   background-color: var(--md-secondary-container);
   align-items: center;
   justify-content: center;
@@ -274,7 +274,7 @@ function createAndAdd() {
 .sheet-pl-cover {
   width: 40px;
   height: 40px;
-  border-radius: 8px;
+  border-radius: var(--shape-s);
   margin-right: 12px;
 }
 </style>

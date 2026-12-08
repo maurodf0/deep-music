@@ -35,7 +35,7 @@ function act() {
   z-index: 90;
   min-height: 48px;
   padding: 6px 8px 6px 16px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
   /* snackbar M3: superficie inversa (chiara su tema scuro) */
   background-color: var(--md-inverse-surface);
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.35);
@@ -46,7 +46,7 @@ function act() {
 }
 .toast-text {
   padding: 8px 0;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   color: var(--md-inverse-on-surface);
 }
@@ -58,12 +58,12 @@ function act() {
   justify-content: center;
 }
 .toast-act-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
 }
 .toast-enter-active,
 .toast-leave-active {
-  transition: opacity 0.25s ease, transform 0.25s ease;
+  transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .toast-enter-from,
 .toast-leave-to {

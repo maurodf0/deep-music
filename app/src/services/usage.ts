@@ -73,6 +73,7 @@ function settingsSnapshot(): UsageSetting[] {
   add(p.animatedPlayer, 'animatedPlayer')
   add(p.pinnedMoods.length > 0 || p.homeHidden.length !== 4, 'homeChanged')
   add(!p.autoUpdate, 'autoUpdateOff')
+  add(p.textSize === 'large', 'largeText')
   return out
 }
 

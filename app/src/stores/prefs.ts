@@ -129,6 +129,8 @@ interface PrefsState {
   autoUpdate: boolean
   /** statistiche d'uso anonime per il creatore (cifrate, vedi bridge/src/telemetry.ts) */
   shareUsage: boolean
+  /** dimensione dei testi: normale o grande (+2px a tutta la scala) */
+  textSize: 'normal' | 'large'
   /** versione delle preferenze: serve a migrare i predefiniti nuovi */
   v: number
 }
@@ -180,8 +182,17 @@ const DEFAULTS: PrefsState = {
   recapPreview: false,
   autoUpdate: true,
   shareUsage: true,
+  textSize: 'normal',
   v: 8,
 }
+
+/** scala tipografica con «Dimensione testo: Grande» (vedi styles/tokens.css) */
+const LARGE_TEXT: Record<string, string> = Object.fromEntries(
+  Object.entries({ display: 45, 'headline-l': 34, 'headline-s': 28, 'title-l': 20, 'title-m': 17, 'body-l': 16, 'body-m': 14, 'body-s': 13, 'label-l': 14, 'label-m': 12, 'label-s': 11 }).map(([k, v]) => [
+    `--fs-${k}`,
+    `${v + (v >= 28 ? 0 : 2)}px`,
+  ]),
+)
 
 export const usePrefsStore = defineStore('prefs', () => {
   const state = reactive<PrefsState>({ ...DEFAULTS, bridgeUrl: defaultBridgeUrl() })
@@ -300,6 +311,7 @@ export const usePrefsStore = defineStore('prefs', () => {
       '--hairline': m.outlineVariant,
       '--danger': m.error,
       backgroundColor: m.surface,
+      ...(state.textSize === 'large' ? LARGE_TEXT : {}),
     }
   })
 

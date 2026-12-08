@@ -297,7 +297,7 @@ const scheme = useScheme()
   flex: 1;
   height: 56px;
   margin-left: 8px;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   color: var(--label);
   caret-color: var(--accent);
 }
@@ -323,14 +323,14 @@ const scheme = useScheme()
 }
 .suggest-text {
   margin-left: 16px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
 }
 .suggest-item-text {
   flex: 1;
   margin-left: 12px;
 }
 .suggest-title {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
 }
 .filters {
@@ -345,7 +345,7 @@ const scheme = useScheme()
   justify-content: center;
 }
 .filter-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .top-result {
@@ -354,8 +354,8 @@ const scheme = useScheme()
   align-items: center;
   margin: 20px 16px 0 16px;
   padding: 12px 16px 12px 12px;
-  border-radius: 32px;
-  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  border-radius: var(--shape-sheet);
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .top-result:active {
   transform: scale(0.98);
@@ -368,7 +368,7 @@ const scheme = useScheme()
   justify-content: center;
 }
 .top-sub {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 19px;
   opacity: 0.8;
 }
@@ -378,7 +378,7 @@ const scheme = useScheme()
 }
 .top-title {
   margin-bottom: 4px;
-  font-size: 26px;
+  font-size: var(--fs-headline-s);
   line-height: 29px;
   font-family: 'Deep Display';
 }
@@ -407,7 +407,7 @@ const scheme = useScheme()
 }
 .recent-text {
   margin-left: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
 }
 .browse-grid {
   display: flex;
@@ -422,11 +422,11 @@ const scheme = useScheme()
 .browse-tile {
   position: relative;
   height: 100px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   padding: 16px 16px;
   overflow: hidden;
   justify-content: flex-start;
-  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .browse-shape {
   position: absolute;
@@ -438,7 +438,7 @@ const scheme = useScheme()
   transform: scale(0.96);
 }
 .browse-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
   padding-right: 0px;
   color: var(--label);
@@ -451,14 +451,14 @@ const scheme = useScheme()
   margin-left: 14px;
 }
 .lyr-hit-line {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 20px;
   font-weight: 500;
   color: var(--label);
 }
 .lyr-hit-sub {
   margin-top: 3px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 </style>

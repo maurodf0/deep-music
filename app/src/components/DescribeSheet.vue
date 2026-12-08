@@ -254,7 +254,7 @@ function save() {
 }
 .ds-title {
   margin-top: 0;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .ds-sub {
   margin-top: 2px;
@@ -265,11 +265,11 @@ function save() {
 .ds-input {
   height: 52px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 16px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
   font-weight: 500;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .ds-go {
   width: 48px;
@@ -278,7 +278,7 @@ function save() {
   border-radius: 24px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .ds-row {
   margin-top: 12px;
@@ -291,12 +291,12 @@ function save() {
   justify-content: center;
   border-width: 1px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.18);
+  border-color: var(--md-outline-variant);
 }
 .ds-chip-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .ds-tags {
   flex-wrap: wrap;
@@ -306,10 +306,10 @@ function save() {
 .ds-tags-k {
   margin-right: 8px;
   margin-bottom: 6px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .ds-tag {
   height: 28px;
@@ -320,7 +320,7 @@ function save() {
   justify-content: center;
 }
 .ds-tag-t {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .ds-wait {
@@ -328,15 +328,15 @@ function save() {
 }
 .ds-err {
   margin-top: 12px;
-  font-size: 14px;
-  color: #ffb4ab;
+  font-size: var(--fs-body-m);
+  color: var(--md-error);
 }
 .ds-count {
   margin-top: 12px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
   letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .ds-list {
   max-height: 260px;
@@ -350,19 +350,19 @@ function save() {
   margin-left: 12px;
 }
 .ds-track-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .ds-track-a {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
 }
 .ds-note {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 17px;
   color: var(--label-3);
 }

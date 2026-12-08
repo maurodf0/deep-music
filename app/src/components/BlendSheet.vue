@@ -138,7 +138,7 @@ function openMix() {
 }
 .bl-title {
   margin-top: 0;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .bl-sub {
   margin-top: 2px;
@@ -156,11 +156,11 @@ function openMix() {
 .bl-or-line {
   flex: 1;
   height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--md-surface-container-highest);
 }
 .bl-or-t {
   margin: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .-join {
@@ -169,12 +169,12 @@ function openMix() {
 .bl-input {
   height: 50px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 18px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-title-m);
   font-weight: 600;
   letter-spacing: 2px;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .bl-join-btn {
   width: 48px;
@@ -183,14 +183,14 @@ function openMix() {
   border-radius: 24px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .bl-done {
   align-items: center;
   margin-top: 6px;
 }
 .bl-aff-k {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 600;
   letter-spacing: 2px;
   color: var(--label-2);
@@ -202,12 +202,12 @@ function openMix() {
 }
 .bl-err {
   margin-top: 12px;
-  font-size: 14px;
-  color: #ffb4ab;
+  font-size: var(--fs-body-m);
+  color: var(--md-error);
 }
 .bl-note {
   margin-top: 16px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 17px;
   color: var(--label-3);
 }

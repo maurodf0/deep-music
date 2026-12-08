@@ -728,7 +728,7 @@ function playTop() {
   margin-right: 8px;
 }
 .wr-brand {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 800;
   letter-spacing: 2.4px;
   color: #ffffff;
@@ -762,7 +762,7 @@ function playTop() {
   text-align: left;
 }
 .wr-kicker {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 800;
   letter-spacing: 2px;
   color: rgba(255, 255, 255, 0.82);
@@ -782,41 +782,41 @@ function playTop() {
   font-family: 'Deep Display';
 }
 .wr-unit {
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   color: #ffffff;
   font-family: 'Deep Display';
 }
 .wr-lead {
   margin-top: 16px;
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 600;
   line-height: 27px;
   color: #ffffff;
 }
 .wr-note {
   margin-top: 16px;
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
   line-height: 22px;
   color: rgba(255, 255, 255, 0.85);
 }
 .wr-hint {
   margin-top: 44px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 700;
   letter-spacing: 0.4px;
   color: rgba(255, 255, 255, 0.6);
 }
 .wr-title {
   margin-top: 24px;
-  font-size: 28px;
+  font-size: var(--fs-headline-s);
   line-height: 33px;
   font-weight: 800;
   color: #ffffff;
 }
 .wr-name {
   margin-top: 20px;
-  font-size: 46px;
+  font-size: var(--fs-display);
   line-height: 50px;
   letter-spacing: -0.5px;
   color: #ffffff;
@@ -840,11 +840,11 @@ function playTop() {
   width: 14px;
   border-radius: 7px;
   transform-origin: bottom;
-  animation: wr-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: wr-grow 0.7s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 .wr-month-l {
   margin-top: 6px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   color: rgba(255, 255, 255, 0.6);
 }
@@ -891,17 +891,17 @@ function playTop() {
 }
 .wr-rank-n {
   width: 28px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
 }
 .wr-rank-t {
   flex: 1;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 700;
   color: #ffffff;
 }
 .wr-rank-m {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.6);
 }
@@ -916,26 +916,26 @@ function playTop() {
   min-width: 0;
 }
 .wr-crown-n {
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   line-height: 38px;
   font-weight: 800;
 }
 .wr-crown-t {
   margin-top: 4px;
-  font-size: 21px;
+  font-size: var(--fs-title-l);
   line-height: 26px;
   font-weight: 800;
   color: #ffffff;
 }
 .wr-crown-s {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.78);
 }
 .wr-crown-p {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.6);
 }
@@ -944,7 +944,7 @@ function playTop() {
 }
 .wr-song-n {
   width: 30px;
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   color: #ffffff;
   font-family: 'Deep Display';
 }
@@ -953,13 +953,13 @@ function playTop() {
   min-width: 0;
 }
 .wr-song-t {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   color: #ffffff;
 }
 .wr-song-s {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: rgba(255, 255, 255, 0.7);
 }
 /* generi */
@@ -973,12 +973,12 @@ function playTop() {
   justify-content: space-between;
 }
 .wr-g-name {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 700;
   color: #ffffff;
 }
 .wr-g-pct {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
   color: #ffffff;
 }
@@ -993,7 +993,7 @@ function playTop() {
   height: 12px;
   border-radius: 6px;
   transform-origin: left;
-  animation: wr-fill 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: wr-fill 0.9s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 /* loop */
 .wr-loop {
@@ -1021,7 +1021,7 @@ function playTop() {
   background-color: rgba(0, 0, 0, 0.18);
 }
 .wr-chip-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
   color: #ffffff;
 }
@@ -1044,7 +1044,7 @@ function playTop() {
   justify-content: space-between;
 }
 .wr-clock-t {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   color: rgba(255, 255, 255, 0.55);
 }
@@ -1055,7 +1055,7 @@ function playTop() {
 }
 .wr-card {
   padding: 22px;
-  border-radius: 32px;
+  border-radius: var(--shape-sheet);
   border-width: 1px;
   border-style: solid;
   box-shadow: 0px 30px 70px rgba(0, 0, 0, 0.5);
@@ -1064,13 +1064,13 @@ function playTop() {
   justify-content: space-between;
 }
 .wr-card-brand {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 800;
   letter-spacing: 2.4px;
   color: #ffffff;
 }
 .wr-card-year {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
 }
 .wr-card-hero {
@@ -1082,13 +1082,13 @@ function playTop() {
 }
 .wr-card-artist {
   margin-top: 4px;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   line-height: 28px;
   font-weight: 800;
   color: #ffffff;
 }
 .wr-card-k {
-  font-size: 10px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 1.4px;
   color: rgba(255, 255, 255, 0.6);
@@ -1100,7 +1100,7 @@ function playTop() {
 }
 .wr-card-li {
   margin-top: 3px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 700;
   color: #ffffff;
   padding-right: 10px;
@@ -1114,18 +1114,18 @@ function playTop() {
   align-items: flex-start;
 }
 .wr-card-big {
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   line-height: 38px;
   font-family: 'Deep Display';
 }
 .wr-card-v {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   color: #ffffff;
 }
 .wr-card-v--sm {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.7);
 }
@@ -1159,7 +1159,7 @@ function playTop() {
 }
 .wr-pill-text {
   margin-left: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
 }
 /* in sottofondo */
@@ -1168,7 +1168,7 @@ function playTop() {
   margin-right: 16px;
   margin-top: 10px;
   padding: 8px 8px 8px 8px;
-  border-radius: 30px;
+  border-radius: var(--shape-sheet);
   background-color: rgba(0, 0, 0, 0.32);
   border-width: 1px;
   border-style: solid;
@@ -1197,14 +1197,14 @@ function playTop() {
   min-width: 0;
 }
 .wr-now-k {
-  font-size: 9px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 1.6px;
   color: rgba(255, 255, 255, 0.6);
 }
 .wr-now-t {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: #ffffff;
 }

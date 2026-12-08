@@ -78,7 +78,7 @@ function go(path: string) {
   height: 32px;
   border-radius: 16px;
   /* molla M3 Expressive: l'indicatore si allarga e si assesta */
-  transition: width 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: width 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
   align-items: center;
   justify-content: center;
 }
@@ -87,7 +87,7 @@ function go(path: string) {
 }
 .tab-label {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   letter-spacing: 0.5px;
 }

@@ -425,7 +425,7 @@ onMounted(async () => {
 }
 .behind-sheet {
   transform: scale(0.92);
-  border-radius: 28px;
+  border-radius: var(--shape-sheet);
   overflow: hidden;
 }
 .np-dim {
@@ -438,14 +438,14 @@ onMounted(async () => {
 }
 .np-dim-enter-active,
 .np-dim-leave-active {
-  transition: opacity 0.45s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .np-dim-enter-from,
 .np-dim-leave-to {
   opacity: 0;
 }
 .np-sheet-enter-active {
-  transition: transform 0.52s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .np-sheet-leave-active {
   transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
@@ -464,11 +464,11 @@ onMounted(async () => {
 }
 .np-zoom-enter-active {
   transform-origin: 50% 100%;
-  transition: transform 0.42s cubic-bezier(0.2, 0, 0, 1), opacity 0.3s cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 0.4s cubic-bezier(0.2, 0, 0, 1), opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-zoom-leave-active {
   transform-origin: 50% 100%;
-  transition: transform 0.3s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.24s cubic-bezier(0.3, 0, 0.8, 0.15);
+  transition: transform 0.25s cubic-bezier(0.3, 0, 0.8, 0.15), opacity 0.25s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 .np-zoom-enter-from,
 .np-zoom-leave-to {
@@ -477,10 +477,10 @@ onMounted(async () => {
 }
 /* con la copertina in volo il player entra ed esce in dissolvenza */
 .np-fade-enter-active {
-  transition: opacity 0.34s cubic-bezier(0.22, 0.8, 0.24, 1);
+  transition: opacity 0.4s cubic-bezier(0.32, 0.72, 0, 1);
 }
 .np-fade-leave-active {
-  transition: opacity 0.3s cubic-bezier(0.45, 0, 0.2, 1);
+  transition: opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .np-fade-enter-from,
 .np-fade-leave-to {

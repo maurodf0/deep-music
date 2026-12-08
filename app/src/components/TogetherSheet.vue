@@ -247,7 +247,7 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 .tg-sheet {
   padding-left: 20px;
   padding-right: 20px;
-  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+  background-color: var(--md-surface-container-low);
 }
 .tg-head {
   align-items: center;
@@ -255,21 +255,21 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 .tg-logo {
   width: 46px;
   height: 46px;
-  border-radius: 15px;
+  border-radius: var(--shape-l);
   margin-right: 14px;
   align-items: center;
   justify-content: center;
 }
 .tg-title {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 19px;
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--md-on-surface-variant);
 }
 .tg-body {
   margin-top: 18px;
@@ -277,18 +277,18 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 .tg-label {
   margin-top: 6px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 800;
   letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .tg-input {
   height: 50px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 16px;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-cta {
   margin-top: 16px;
@@ -299,12 +299,12 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   justify-content: center;
 }
 .tg-cta--off {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-cta--ghost {
   border-width: 1px;
   border-style: solid;
-  border-color: rgba(255, 255, 255, 0.22);
+  border-color: var(--md-outline-variant);
 }
 .tg-label--gap {
   margin-top: 20px;
@@ -314,17 +314,17 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   padding: 18px 0 6px 0;
 }
 .tg-joining-t {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-cta--busy {
   opacity: 0.7;
 }
 .tg-cta-t {
   margin-left: 10px;
-  color: #ffffff;
-  font-size: 16px;
+  color: var(--md-on-surface);
+  font-size: var(--fs-body-l);
   font-weight: 800;
 }
 .tg-or {
@@ -334,18 +334,18 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 .tg-or-line {
   flex: 1;
   height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-or-t {
   margin: 0 12px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.5);
+  font-size: var(--fs-body-s);
+  color: var(--md-on-surface-variant);
 }
 .tg-join {
   position: relative;
 }
 .tg-code-in {
-  font-size: 18px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   letter-spacing: 2px;
 }
@@ -358,44 +358,44 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   border-radius: 20px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-err {
   margin-top: 10px;
-  font-size: 13px;
-  color: #ffb4ab;
+  font-size: var(--fs-body-s);
+  color: var(--md-error);
 }
 .tg-note {
   margin-top: 16px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 17px;
-  color: rgba(255, 255, 255, 0.4);
+  color: var(--md-on-surface-variant);
 }
 .tg-code-card {
   align-items: center;
   padding: 18px 0 20px 0;
-  border-radius: 20px;
-  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: var(--shape-card);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-code-k {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 3px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .tg-code {
   margin-top: 6px;
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   font-weight: 800;
   letter-spacing: 3px;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-cast {
   align-items: center;
   margin: 6px 0 14px 0;
   padding: 12px 14px;
-  border-radius: 18px;
-  background-color: rgba(255, 255, 255, 0.06);
+  border-radius: var(--shape-l);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-cast-ic {
   width: 40px;
@@ -407,15 +407,15 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   background-color: rgba(255, 255, 255, 0.1);
 }
 .tg-cast-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-cast-s {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--md-on-surface-variant);
 }
 .tg-actions {
   margin-top: 12px;
@@ -431,13 +431,13 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 }
 .tg-act--ghost {
   margin-left: 10px;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-act-t {
   margin-left: 8px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-people {
   height: 84px;
@@ -458,10 +458,10 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 .tg-avatar--empty {
   border-width: 1.5px;
   border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: var(--md-outline-variant);
 }
 .tg-avatar-t {
-  font-size: 22px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
   color: #14141a;
 }
@@ -480,8 +480,8 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 }
 .tg-person-n {
   margin-top: 6px;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.75);
+  font-size: var(--fs-label-m);
+  color: var(--md-on-surface-variant);
 }
 .tg-reacts {
   justify-content: space-between;
@@ -492,10 +492,10 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   border-radius: 24px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.07);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-react-t {
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .tg-leave {
   margin-top: 20px;
@@ -508,9 +508,9 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   border-color: rgba(255, 180, 171, 0.4);
 }
 .tg-leave-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 700;
-  color: #ffb4ab;
+  color: var(--md-error);
 }
 .tg-next {
   align-items: center;
@@ -518,40 +518,40 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 }
 .tg-next-n {
   width: 22px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .tg-next-text {
   margin-left: 12px;
 }
 .tg-next-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .tg-next-a {
   margin-top: 1px;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: var(--fs-body-s);
+  color: var(--md-on-surface-variant);
 }
 .tg-msg {
   margin-top: 6px;
   padding: 8px 12px;
-  border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.07);
+  border-radius: var(--shape-m);
+  background-color: var(--md-surface-container-highest);
 }
 .tg-msg--me {
   background-color: rgba(255, 255, 255, 0.13);
 }
 .tg-msg-n {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.6);
+  color: var(--md-on-surface-variant);
 }
 .tg-msg-t {
-  font-size: 15px;
-  color: #ffffff;
+  font-size: var(--fs-body-l);
+  color: var(--md-on-surface);
 }
 .tg-say {
   align-items: center;

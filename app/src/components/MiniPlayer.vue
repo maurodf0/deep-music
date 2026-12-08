@@ -129,14 +129,14 @@ onMounted(async () => {
   margin-left: 12px;
 }
 .mini-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .mini-sub {
   margin-top: 1px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -148,14 +148,14 @@ onMounted(async () => {
   margin-left: 8px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.42s cubic-bezier(0.34, 1.45, 0.64, 1);
+  transition: border-radius 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 /* in riproduzione il pulsante si fa quadrato (shape morph M3 Expressive, con molla) */
 .mini-play--on {
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 .mini-play:active {
-  border-radius: 8px;
+  border-radius: var(--shape-s);
 }
 .mini-btn {
   width: 48px;
@@ -187,7 +187,7 @@ onMounted(async () => {
 .mini-dock {
   margin: 0 0 12px 0;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
   border-width: 0.5px;
   border-style: solid;
 }
@@ -198,7 +198,7 @@ onMounted(async () => {
 }
 .mini-from {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .mini-dock-progress {

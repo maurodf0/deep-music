@@ -72,7 +72,7 @@ function barStyle(v: number, i: number) {
 }
 .bc-val {
   margin-bottom: 4px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 700;
   color: var(--label);
   white-space: nowrap;
@@ -85,7 +85,7 @@ function barStyle(v: number, i: number) {
 }
 .bc-bar {
   transform-origin: 50% 100%;
-  animation: bc-grow 0.8s cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
+  animation: bc-grow 0.8s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 @keyframes bc-grow {
   0% {
@@ -109,7 +109,7 @@ function barStyle(v: number, i: number) {
   align-items: center;
 }
 .bc-label {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 600;
   color: var(--label-3);
   white-space: nowrap;

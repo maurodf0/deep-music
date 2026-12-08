@@ -119,7 +119,7 @@ const status = (d: (typeof list.value)[number]) => {
 }
 .dvs-title {
   margin-top: 0;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .dvs-sub {
   margin-top: 2px;
@@ -130,7 +130,7 @@ const status = (d: (typeof list.value)[number]) => {
 .dvs-dev {
   padding: 14px 16px;
   margin-bottom: 10px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-high);
 }
 .dvs-dev--off {
@@ -149,13 +149,13 @@ const status = (d: (typeof list.value)[number]) => {
   background-color: var(--md-surface-container-highest);
 }
 .dvs-name {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--label);
 }
 .dvs-status {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .dvs-live {
@@ -171,7 +171,7 @@ const status = (d: (typeof list.value)[number]) => {
   margin-left: 12px;
 }
 .dvs-track-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--label);
 }
@@ -187,7 +187,7 @@ const status = (d: (typeof list.value)[number]) => {
 }
 .dvs-why-t {
   margin-left: 12px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   color: var(--label);
 }
 </style>

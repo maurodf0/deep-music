@@ -216,26 +216,26 @@ function play() {
 .imp-logo {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--shape-m);
   margin-right: 14px;
   align-items: center;
   justify-content: center;
   background-color: var(--accent);
 }
 .imp-title {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
   color: var(--label);
 }
 .imp-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
 }
 .imp-tabs {
   margin-top: 18px;
   padding: 4px;
-  border-radius: 22px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-highest);
 }
 .imp-tab {
@@ -252,7 +252,7 @@ function play() {
   margin-left: 7px;
 }
 .imp-tab-t {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 800;
   color: var(--label-2);
 }
@@ -262,8 +262,8 @@ function play() {
 .imp-input {
   height: 52px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 15px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
   color: var(--label);
   background-color: var(--md-surface-container-highest);
 }
@@ -273,7 +273,7 @@ function play() {
 }
 .imp-help {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 18px;
   color: var(--label-3);
 }
@@ -291,13 +291,13 @@ function play() {
 }
 .imp-busy-t {
   margin-left: 10px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
   color: var(--label-2);
 }
 .imp-error {
   margin-top: 14px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
   color: var(--danger);
 }
@@ -318,7 +318,7 @@ function play() {
   margin-top: 0;
 }
 .imp-go-t {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 800;
 }
 .imp-go-t--icon {
@@ -332,20 +332,20 @@ function play() {
   min-width: 0;
 }
 .imp-res-k {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 1.4px;
   color: var(--label-3);
 }
 .imp-res-t {
   margin-top: 2px;
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   font-weight: 800;
   color: var(--label);
 }
 .imp-res-s {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
 }
 .imp-meter {
@@ -368,7 +368,7 @@ function play() {
 }
 .imp-row-n {
   width: 28px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 700;
   color: var(--label-3);
 }
@@ -377,12 +377,12 @@ function play() {
   min-width: 0;
 }
 .imp-row-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
   color: var(--label);
 }
 .imp-row-s {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .imp-missing {
@@ -390,14 +390,14 @@ function play() {
   margin-bottom: 8px;
 }
 .imp-missing-k {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 1.2px;
   color: var(--label-3);
   margin-bottom: 4px;
 }
 .imp-missing-t {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   line-height: 20px;
   color: var(--label-3);
 }

@@ -133,6 +133,22 @@ const fakeRows = [
           </view>
         </view>
 
+        <!-- testo: per chi legge meglio con caratteri più grandi -->
+        <text class="ap2-label">Testo</text>
+        <view class="ap2-item ap2-item--first ap2-item--last">
+          <text class="ap2-row-title">Dimensione testo</text>
+          <text class="ap2-row-sub">{{ prefs.state.textSize === 'large' ? 'Testi e pulsanti più grandi in tutta l\'app' : 'Come pensata da Deep' }}</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup
+              v-model="prefs.state.textSize"
+              :options="[
+                { key: 'normal', label: 'Normale' },
+                { key: 'large', label: 'Grande' },
+              ]"
+            />
+          </view>
+        </view>
+
         <!-- colori: lista segmentata M3 Expressive (voci staccate di 2px) -->
         <text class="ap2-label">Colori</text>
         <view class="ap2-item ap2-item--first">
@@ -295,7 +311,7 @@ const fakeRows = [
 }
 .ap2-preview {
   margin: 16px 20px 0 20px;
-  border-radius: 28px;
+  border-radius: var(--shape-sheet);
   overflow: hidden;
   border-color: var(--hairline);
 }
@@ -321,12 +337,12 @@ const fakeRows = [
   padding-bottom: 8px;
 }
 .ap2-prev-title {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
 }
 .ap2-prev-sub {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
 }
 .ap2-prev-actions {
   display: flex;
@@ -354,7 +370,7 @@ const fakeRows = [
 }
 .ap2-prev-play-text {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 700;
 }
 .ap2-prev-row {
@@ -369,7 +385,7 @@ const fakeRows = [
   margin-right: 12px;
 }
 .ap2-prev-row-title {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
 }
 .ap2-prev-bar {
@@ -385,7 +401,7 @@ const fakeRows = [
 }
 .ap2-label {
   margin: 28px 28px 8px 28px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
   color: var(--md-primary);
@@ -393,9 +409,9 @@ const fakeRows = [
 .ap2-item {
   margin: 2px 16px 0 16px;
   padding: 16px 20px;
-  border-radius: 4px;
+  border-radius: var(--shape-xs);
   background-color: var(--md-surface-container);
-  transition: border-radius 0.2s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .ap2-item--first {
   margin-top: 0;
@@ -410,7 +426,7 @@ const fakeRows = [
   align-items: center;
 }
 .ap2-item--tap:active {
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container-high);
 }
 .ap2-item-text {
@@ -438,14 +454,14 @@ const fakeRows = [
   border-radius: 22px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: border-radius 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
 }
 .ap2-swatch--on {
-  border-radius: 14px;
+  border-radius: var(--shape-m);
 }
 .ap2-swatch-name {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   color: var(--md-on-surface-variant);
 }
 .ap2-custom {
@@ -463,18 +479,18 @@ const fakeRows = [
 .ap2-slider-label {
   margin-top: 12px;
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
   color: var(--md-on-surface-variant);
 }
 .ap2-row-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--md-on-surface);
 }
 .ap2-row-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 20px;
   color: var(--md-on-surface-variant);
 }

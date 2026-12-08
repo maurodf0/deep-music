@@ -86,6 +86,38 @@
   --shape-xl-plus: 32px;
   --shape-xxl: 48px;
   --shape-full: 999px;
+  /* forme di Deep (docs/proposte.md 1.2): 6 gradini + pillola */
+  --shape-s: 8px;
+  --shape-m: 12px;
+  --shape-l: 16px;
+  --shape-card: 24px;
+  --shape-sheet: 32px;
+
+  /*
+   * Scala tipografica (docs/proposte.md 1.1). «Dimensione testo: Grande»
+   * (Aspetto) le ridefinisce tutte +2px dalla radice (prefs.themeVars).
+   */
+  --fs-display: 45px;
+  --fs-headline-l: 34px;
+  --fs-headline-s: 28px;
+  --fs-title-l: 20px;
+  --fs-title-m: 17px;
+  --fs-body-l: 16px;
+  --fs-body-m: 14px;
+  --fs-body-s: 13px;
+  --fs-label-l: 14px;
+  --fs-label-m: 12px;
+  --fs-label-s: 11px;
+
+  /* movimento (docs/proposte.md 1.4) */
+  --dur-short: 0.15s;
+  --dur-medium: 0.25s;
+  --dur-long: 0.4s;
+  --dur-xlong: 0.5s;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+
   /* alias storici */
   --r-xs: 4px;
   --r-sm: 8px;

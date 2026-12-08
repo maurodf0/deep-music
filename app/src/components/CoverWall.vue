@@ -133,7 +133,7 @@ function colStyle(c: number) {
   height: 118px;
   flex-shrink: 0;
   margin-bottom: 12px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   overflow: hidden;
 }
 .wall-img {

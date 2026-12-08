@@ -229,10 +229,10 @@ function onEnd(e: TouchLike) {
 }
 .slider-wave {
   overflow: hidden;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .slider-wave-flat {
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
 .slider-wave--hidden {
   opacity: 0;

@@ -78,6 +78,6 @@ function close() {
 
 <style>
 .gl-err {
-  color: #ffb4ab;
+  color: var(--md-error);
 }
 </style>

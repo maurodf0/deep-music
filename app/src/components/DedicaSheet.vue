@@ -130,7 +130,7 @@ function listen() {
 <style>
 .dd-title {
   margin-top: 0;
-  font-size: 26px;
+  font-size: var(--fs-headline-s);
 }
 .dd-track {
   align-items: center;
@@ -140,66 +140,66 @@ function listen() {
   margin-left: 12px;
 }
 .dd-track-t {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .dd-track-a {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
 }
 .dd-label {
   margin-top: 16px;
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
   letter-spacing: 1px;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .dd-input {
   height: 50px;
   padding: 0 16px;
-  border-radius: 16px;
-  font-size: 16px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-body-l);
   font-weight: 500;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .dd-note {
   margin-top: 14px;
 }
 .dd-card {
   padding: 22px;
-  border-radius: 24px;
+  border-radius: var(--shape-card);
 }
 .dd-kicker {
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--md-on-surface-variant);
 }
 .dd-msg {
   margin-top: 12px;
   font-family: 'Deep Display';
-  font-size: 30px;
+  font-size: var(--fs-headline-s);
   line-height: 34px;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .dd-card-track {
   align-items: center;
   margin-top: 20px;
 }
 .dd-card-t {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .dd-card-a {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.75);
+  color: var(--md-on-surface-variant);
 }
 </style>

@@ -79,7 +79,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
   align-items: center;
   margin: 0 8px;
   padding: 8px 0 8px 12px;
-  border-radius: 16px;
+  border-radius: var(--shape-l);
 }
 /* brano in riproduzione: contenitore tonale arrotondato (lista M3 Expressive) */
 .track-row--on {
@@ -98,7 +98,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
   top: 0;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
+  border-radius: var(--shape-s);
   background-color: rgba(0, 0, 0, 0.45);
   align-items: center;
   justify-content: center;
@@ -110,7 +110,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
   justify-content: center;
 }
 .track-num-text {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-3);
 }
 .track-text {
@@ -119,7 +119,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
   justify-content: center;
 }
 .track-title {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -129,7 +129,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
 }
 .track-sub {
   flex: 1;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-2);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -144,12 +144,12 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
   margin-right: 4px;
 }
 .explicit-text {
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   color: #08080c;
 }
 .track-dur {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   color: var(--label-3);
   margin-left: 8px;
 }

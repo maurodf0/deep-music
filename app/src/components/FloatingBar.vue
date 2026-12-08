@@ -62,14 +62,14 @@ const barStyle = computed(() => ({
   padding: 0 14px;
 }
 .fbar-title {
-  font-size: 20px;
+  font-size: var(--fs-title-l);
   line-height: 26px;
   font-weight: 500;
 }
 .fbar-group {
   display: flex;
   flex-direction: row;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   overflow: hidden;
   background-color: var(--md-secondary-container);
 }

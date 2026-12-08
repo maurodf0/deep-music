@@ -147,14 +147,14 @@ function mix() {
   padding: 0 20px 12px 20px;
 }
 .ap-name {
-  font-size: 42px;
+  font-size: var(--fs-display);
   font-weight: normal;
   letter-spacing: 0.2px;
   font-family: 'Deep Display';
 }
 .ap-subs {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
 }
 .ap-play {
   margin-left: 12px;
@@ -176,15 +176,15 @@ function mix() {
 .ap-about {
   margin: 0 20px;
   padding: 20px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
 }
 .ap-about-text {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 20px;
 }
 .ap-about-more {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 800;
 }
 </style>

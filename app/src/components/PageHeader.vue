@@ -47,7 +47,7 @@ const top = safeAreaTop()
 }
 .ph-title {
   flex: 1;
-  font-size: 42px;
+  font-size: var(--fs-display);
   font-weight: normal;
   letter-spacing: 0.4px;
   color: var(--label);
@@ -58,7 +58,7 @@ const top = safeAreaTop()
 }
 .ph-sub {
   margin: 8px 0 0 48px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 19px;
   color: var(--label-2);
 }

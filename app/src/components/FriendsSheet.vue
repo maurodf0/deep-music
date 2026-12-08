@@ -180,14 +180,14 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 }
 .fr-title {
   margin-top: 0;
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
 }
 .fr-sub {
   margin-top: 2px;
 }
 .fr-bullet {
   margin-bottom: 10px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 21px;
   font-weight: 500;
   color: var(--label-2);
@@ -214,8 +214,8 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 }
 .fr-initial-t {
   font-family: 'Deep Display';
-  font-size: 24px;
-  color: #ffffff;
+  font-size: var(--fs-headline-s);
+  color: var(--md-on-surface);
 }
 .fr-live {
   position: absolute;
@@ -231,19 +231,19 @@ async function listen(r: { name: string; track: { id: string } | null }) {
   margin-left: 14px;
 }
 .fr-name {
-  font-size: 16px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
-  color: #ffffff;
+  color: var(--md-on-surface);
 }
 .fr-when {
   margin-top: 1px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 600;
   color: var(--label-3);
 }
 .fr-track {
   margin-top: 1px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
 }
@@ -266,11 +266,11 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 .fr-or-line {
   flex: 1;
   height: 1px;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--md-surface-container-highest);
 }
 .fr-or-t {
   margin: 0 12px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .fr-join {
@@ -279,12 +279,12 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 .fr-input {
   height: 50px;
   padding: 0 64px 0 16px;
-  border-radius: 16px;
-  font-size: 18px;
+  border-radius: var(--shape-l);
+  font-size: var(--fs-title-m);
   font-weight: 600;
   letter-spacing: 2px;
-  color: #ffffff;
-  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--md-on-surface);
+  background-color: var(--md-surface-container-highest);
 }
 .fr-join-btn {
   position: absolute;
@@ -295,24 +295,24 @@ async function listen(r: { name: string; track: { id: string } | null }) {
   border-radius: 20px;
   align-items: center;
   justify-content: center;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--md-surface-container-highest);
 }
 .fr-mine {
   margin-top: 16px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   letter-spacing: 1px;
   color: var(--label-2);
 }
 .fr-note {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 17px;
   color: var(--label-3);
 }
 .fr-err {
   margin-top: 12px;
-  font-size: 14px;
-  color: #ffb4ab;
+  font-size: var(--fs-body-m);
+  color: var(--md-error);
 }
 </style>

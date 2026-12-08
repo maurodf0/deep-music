@@ -100,7 +100,7 @@ const second = computed(() =>
 }
 .state-title {
   font-family: 'Deep Display';
-  font-size: 24px;
+  font-size: var(--fs-headline-s);
   line-height: 28px;
   text-align: center;
 }
@@ -109,16 +109,16 @@ const second = computed(() =>
   padding: 0 24px;
   align-items: center;
   justify-content: center;
-  transition: border-radius 0.22s cubic-bezier(0.2, 0, 0, 1), transform 0.22s cubic-bezier(0.2, 0, 0, 1);
+  transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1), transform 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .state-btn-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 600;
 }
 .state-msg {
   margin-top: 8px;
   max-width: 300px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 21px;
   color: var(--label-2);
   text-align: center;

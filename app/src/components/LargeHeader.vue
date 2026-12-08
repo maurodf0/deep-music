@@ -62,7 +62,7 @@ const titleStyle = computed(() => {
 }
 .lh-sub {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 20px;
   font-weight: 500;
   color: var(--md-on-surface-variant);

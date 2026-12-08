@@ -158,13 +158,13 @@ function copy() {
 
 <style>
 .share-sheet {
-  background-image: linear-gradient(180deg, #1f1f28 0%, #141419 100%);
+  background-color: var(--md-surface-container-low);
 }
 .share-inner {
   align-items: center;
 }
 .share-head {
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 700;
   margin-bottom: 16px;
 }
@@ -185,7 +185,7 @@ function copy() {
 .share-seg {
   margin-bottom: 14px;
   padding: 3px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--surface-3);
 }
 .share-seg-b {
@@ -196,7 +196,7 @@ function copy() {
   justify-content: center;
 }
 .share-seg-t {
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 800;
   color: var(--label-2);
 }
@@ -214,7 +214,7 @@ function copy() {
   animation: share-spin 4s linear infinite;
 }
 .share-art--anim {
-  animation: share-breathe 3.2s ease-in-out infinite;
+  animation: share-breathe 3.2s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 .share-wave {
   margin-top: 12px;
@@ -233,14 +233,14 @@ function copy() {
 .share-card {
   width: 230px;
   padding: 16px 16px 16px 16px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   align-items: center;
   box-shadow: 0px 16px 36px rgba(0, 0, 0, 0.5);
 }
 .share-card-art {
   width: 198px;
   height: 198px;
-  border-radius: 12px;
+  border-radius: var(--shape-m);
   overflow: hidden;
   align-items: center;
   justify-content: center;
@@ -251,21 +251,21 @@ function copy() {
 }
 .share-kind {
   margin-top: 16px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 800;
   letter-spacing: 1px;
   color: var(--label-2);
 }
 .share-title {
   margin-top: 4px;
-  font-size: 17px;
+  font-size: var(--fs-title-m);
   font-weight: 800;
   text-align: center;
   color: var(--label);
 }
 .share-sub {
   margin-top: 2px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   color: var(--label-2);
 }
 .share-brand {
@@ -276,7 +276,7 @@ function copy() {
 }
 .share-brand-text {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   font-weight: 700;
   color: var(--label-2);
 }
@@ -302,13 +302,13 @@ function copy() {
 }
 .share-action-text {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   color: var(--label-2);
 }
 .share-url {
   margin: 16px 32px 0 32px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   text-align: center;
   color: var(--label-3);
 }

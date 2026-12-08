@@ -257,17 +257,17 @@ function when(at: number) {
   width: 31%;
   margin: 0 1% 8px 1%;
   padding: 14px 12px;
-  border-radius: 20px;
+  border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
 .us-kpi-v {
   font-family: 'Deep Display';
-  font-size: 34px;
+  font-size: var(--fs-headline-l);
   color: var(--md-on-surface);
 }
 .us-kpi-l {
   margin-top: 2px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   color: var(--md-on-surface-variant);
 }
@@ -284,19 +284,19 @@ function when(at: number) {
   align-items: center;
 }
 .us-row-t {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 500;
   color: var(--md-on-surface);
 }
 .us-row-n {
   margin-left: 12px;
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
   color: var(--md-on-surface);
 }
 .us-row-s {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   font-weight: 500;
   color: var(--md-on-surface-variant);
 }
@@ -314,7 +314,7 @@ function when(at: number) {
   margin: 8px 0;
 }
 .us-chips {
-  font-size: 14px;
+  font-size: var(--fs-body-m);
   line-height: 21px;
   font-weight: 500;
   color: var(--md-on-surface-variant);
@@ -343,7 +343,7 @@ function when(at: number) {
 .us-rate-l,
 .us-rate-n {
   width: 24px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   font-weight: 600;
   color: var(--md-on-surface-variant);
 }
@@ -355,7 +355,7 @@ function when(at: number) {
 }
 .us-comment-t {
   margin-top: 6px;
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   line-height: 21px;
   font-weight: 500;
   color: var(--md-on-surface);
@@ -366,7 +366,7 @@ function when(at: number) {
 }
 .us-foot {
   margin: 20px 28px 0 28px;
-  font-size: 12px;
+  font-size: var(--fs-label-m);
   line-height: 17px;
   color: var(--md-on-surface-variant);
 }

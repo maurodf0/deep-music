@@ -177,17 +177,17 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
   margin-left: 12px;
 }
 .db-title {
-  font-size: 15px;
+  font-size: var(--fs-body-l);
   font-weight: 700;
 }
 .db-sub {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: var(--fs-body-s);
   color: var(--label-2);
 }
 .db-from {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   color: var(--label-3);
 }
 .db-center {
@@ -208,12 +208,12 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
   right: 0;
   top: -4px;
   bottom: -4px;
-  border-radius: 24px;
+  border-radius: var(--shape-card);
   border-width: 1px;
   border-style: solid;
   opacity: 0;
   transform: scaleX(0.5);
-  transition: transform 0.5s cubic-bezier(0.22, 0.8, 0.24, 1), opacity 0.3s ease;
+  transition: transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.25s cubic-bezier(0.2, 0, 0, 1);
 }
 .db-drawer--on {
   opacity: 1;
@@ -252,7 +252,7 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
 }
 .db-time {
   width: 40px;
-  font-size: 11px;
+  font-size: var(--fs-label-s);
   color: var(--label-3);
   text-align: center;
 }
