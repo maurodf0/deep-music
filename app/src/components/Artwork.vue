@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { ink } from '../utils/tokens'
 import { computed, ref, watch } from 'vue-lynx'
 
 import { usePrefsStore } from '../stores/prefs'
 import { cachedPalette } from '../services/palettes'
-import { neutralPalette, tileGradient } from '../utils/color'
+import { hashString, mix, neutralPalette, tileGradient } from '../utils/color'
+import type { ShapeName } from '../utils/shapes'
 import Icon from './Icon.vue'
+import M3Shape from './M3Shape.vue'
 
 /**
  * Copertina con segnaposto nel colore della copertina (o neutro) mentre
- * l'immagine carica o se manca. `round` per gli artisti.
+ * l'immagine carica. Se l'immagine manca del tutto: segnaposto a tema, nei
+ * colori dell'app (cambiano con il colore in evidenza), con una forma M3
+ * scelta dal `seed` così due elementi vicini non sono identici.
+ * `round` per gli artisti.
  */
 const props = withDefaults(
   defineProps<{
@@ -44,6 +48,31 @@ const box = computed(() => ({
   ...tileGradient((cachedPalette(props.src) ?? neutralPalette).primary),
   ...(props.shadow ? { boxShadow: `0px ${Math.round(props.size / 14)}px ${Math.round(props.size / 6)}px rgba(0, 0, 0, 0.45)` } : {}),
 }))
+/* ------------------------------------------- segnaposto senza immagine */
+const PH_SHAPES: ShapeName[] = ['cookie9', 'clover', 'flower', 'cookie6', 'sun', 'gem', 'cookie12', 'cookie4']
+const ph = computed(() => {
+  const m = prefs.scheme
+  const h = hashString(props.seed ?? props.src ?? '')
+  const corner = h % 4
+  const big = Math.round(props.size * 0.95)
+  const off = -Math.round(props.size * 0.28)
+  return {
+    box: {
+      backgroundImage: `linear-gradient(${135 + (h % 3) * 30}deg, ${m.primaryContainer} 0%, ${mix(m.primaryContainer, m.secondaryContainer, 0.8)} 100%)`,
+    },
+    shape: PH_SHAPES[(h >>> 3) % PH_SHAPES.length],
+    shapeColor: mix(m.primaryContainer, m.primary, 0.32),
+    shapePos: {
+      width: `${big}px`,
+      height: `${big}px`,
+      [corner < 2 ? 'top' : 'bottom']: `${off}px`,
+      [corner % 2 ? 'left' : 'right']: `${off}px`,
+    },
+    big,
+    icon: m.onPrimaryContainer,
+  }
+})
+
 const img = computed(() => ({
   width: `${props.size}px`,
   height: `${props.size}px`,
@@ -53,8 +82,11 @@ const img = computed(() => ({
 
 <template>
   <view class="artwork" :style="box">
-    <view v-if="!current" class="artwork-empty">
-      <Icon :name="round ? 'user' : 'note'" :size="Math.max(16, Math.round(size * 0.34))" :color="ink.secondary" />
+    <view v-if="!current" class="artwork-empty" :style="ph.box">
+      <view v-if="size >= 40" class="artwork-ph-shape" :style="ph.shapePos">
+        <M3Shape :name="ph.shape" :size="ph.big" :color="ph.shapeColor" />
+      </view>
+      <Icon :name="round ? 'user' : 'note'" :size="Math.max(16, Math.round(size * 0.34))" :color="ph.icon" />
     </view>
     <image v-else :src="current" mode="aspectFill" :style="img" @error="onError" />
   </view>
@@ -66,7 +98,12 @@ const img = computed(() => ({
   overflow: hidden;
   flex-shrink: 0;
 }
+.artwork-ph-shape {
+  position: absolute;
+}
 .artwork-empty {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   height: 100%;
   align-items: center;

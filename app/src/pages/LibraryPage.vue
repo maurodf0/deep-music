@@ -159,7 +159,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <view class="h-scroll-inner">
             <view v-for="p in smart" :key="p.id" class="lib-smart-card" @tap="router.push(`/smart/${p.id}`)">
               <view class="lib-smart-cover">
-                <Artwork v-if="p.tracks[0]?.artwork" :src="p.tracks[0].artwork" :size="64" :radius="12" />
+                <Artwork :src="p.tracks[0]?.artwork" :size="64" :seed="p.id" :radius="12" />
                 <view class="lib-smart-dot" :style="{ backgroundColor: p.color }" />
                 <text class="lib-smart-name" text-maxline="2">{{ p.title }}</text>
               </view>

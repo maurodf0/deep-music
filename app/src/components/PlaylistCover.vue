@@ -3,9 +3,7 @@ import { computed } from 'vue-lynx'
 
 import type { LocalPlaylist } from '../stores/library'
 import { mix, tileGradient } from '../utils/color'
-import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
-import Icon from './Icon.vue'
 import M3Shape from './M3Shape.vue'
 
 /**
@@ -39,7 +37,7 @@ const nameSize = computed(() => Math.round(props.size * (props.pl.name.length > 
 </script>
 
 <template>
-  <view class="plc" :style="{ ...box, ...(mode === 'design' || mode === 'empty' ? bg : {}) }">
+  <view class="plc" :style="{ ...box, ...(mode === 'design' ? bg : {}) }">
     <template v-if="mode === 'design' && design">
       <view class="plc-shape" :style="{ right: `${-Math.round(size * 0.18)}px`, top: `${-Math.round(size * 0.12)}px` }">
         <M3Shape :name="design.shape" :size="Math.round(size * 0.92)" :color="shapeColor" />
@@ -56,7 +54,7 @@ const nameSize = computed(() => Math.round(props.size * (props.pl.name.length > 
       <image v-for="(src, i) in arts" :key="src" :src="src" mode="aspectFill" class="plc-tile" :style="{ width: `${half}px`, height: `${half}px`, left: `${(i % 2) * half}px`, top: `${Math.floor(i / 2) * half}px` }" />
     </view>
     <Artwork v-else-if="mode === 'first'" :src="arts[0]" :size="size" :seed="pl.id" :radius="radius" />
-    <Icon v-else name="note" :size="Math.round(size * 0.38)" :color="ink.primary" />
+    <Artwork v-else :size="size" :seed="pl.id" :radius="radius" />
   </view>
 </template>
 

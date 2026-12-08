@@ -11,6 +11,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Colori coerenti: tornando su una pagina già aperta (per esempio le Impostazioni) non restano più card del colore di prima o rosse di Natale
 - Nuovo equalizzatore in un pannello tutto suo: le 10 bande sono colonne unite da una curva da trascinare col dito, i preset in una riga e il valore in grande mentre regoli. Si apre da Impostazioni → Ascolto e dal pannello Audio del player
 - Deep è solo musica: niente più sezioni di video, video musicali nella Home, nelle pagine degli artisti e nei risultati di ricerca (sparito anche il filtro «Video»)
+- Brani, playlist e artisti senza immagine hanno un segnaposto nei colori dell'app, con una forma di Deep: cambia colore insieme al colore in evidenza
 - Nella notifica e nel controllo musicale di Android c'è l'icona di Deep al posto della nota generica
 - Questo aggiornamento installa anche la parte nativa dell'app
 
