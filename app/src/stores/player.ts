@@ -5,7 +5,7 @@ import type { Palette, Track } from '../../../shared/music'
 import { api, streamUrl } from '../api/client'
 import { eqGains, getAudioEngine, legacyPreset, type AudioState } from '../services/audio'
 import { NEUTRAL_TINT, nowPlayingTint } from '../services/tint'
-import { isChristmasCollection, playingChristmas } from '../services/christmas'
+import { christmasPalette, inChristmasSeason, isChristmasCollection, playingChristmas } from '../services/christmas'
 import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '../services/palettes'
 import { neutralPalette } from '../utils/color'
 import { artistNames } from '../utils/format'
@@ -83,7 +83,11 @@ export const usePlayerStore = defineStore('player', () => {
   /** etichetta del contesto (compatibilità con l'interfaccia esistente) */
   const source = computed(() => context.value?.label ?? '')
   /** sempre la palette di una copertina vera (o quella neutra): mai un colore provvisorio */
-  const palette = ref<Palette>(neutralPalette)
+  const coverPalette = ref<Palette>(neutralPalette)
+  /** colori del player: quelli della copertina, rosso di Natale per le canzoni di Natale */
+  const palette = computed<Palette>(() =>
+    playingChristmas.value && prefs.state.christmas !== false && inChristmasSeason() ? christmasPalette(coverPalette.value) : coverPalette.value,
+  )
   const lastError = ref('')
 
   const current = computed<Track | undefined>(() => queue.value[index.value])
@@ -99,7 +103,8 @@ export const usePlayerStore = defineStore('player', () => {
   watch(
     () => {
       const c = context.value
-      return !!current.value && !!c && (c.kind === 'playlist' || c.kind === 'album' || c.kind === 'mood') && isChristmasCollection(c.id, c.label)
+      // qualsiasi origine: playlist o album, sezione della Home, ricerca…
+      return !!current.value && !!c && isChristmasCollection(c.id, c.label)
     },
     (v) => (playingChristmas.value = v),
     { immediate: true },
@@ -296,7 +301,7 @@ export const usePlayerStore = defineStore('player', () => {
   /** Applica la palette al player e l'accento a tutta l'app, insieme. */
   function applyPalette(key: string, p: Palette) {
     paletteKey = key
-    palette.value = p
+    coverPalette.value = p
     nowPlayingTint.value = p.accent ?? NEUTRAL_TINT
   }
 

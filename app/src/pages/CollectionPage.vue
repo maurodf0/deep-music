@@ -27,6 +27,7 @@ import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
+import { CHRISTMAS_RED, christmasPalette, isChristmasCollection, useChristmas } from '../services/christmas'
 import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
 import { artistNames, formatDuration, formatTime, fitFont } from '../utils/format'
 import { iconLabel } from '../utils/a11y'
@@ -34,6 +35,8 @@ import { iconLabel } from '../utils/a11y'
 defineOptions({ name: 'CollectionPage' })
 
 const props = defineProps<{ kind: 'album' | 'playlist' | 'local' | 'liked' | 'offline' | 'smart'; id: string }>()
+const christmasOn = useChristmas()
+const xmasPage = computed(() => christmasOn.value && (props.kind === 'album' || props.kind === 'playlist') && isChristmasCollection(props.id, remote.data.value?.title))
 
 const router = useRouter()
 const nav = useNav()
@@ -137,9 +140,10 @@ const view = computed(() => {
     kicker: d.subtitle?.replace(/ • /g, ' · '),
     footer: d.meta?.replace(/ • /g, ' · '),
     images: d.artwork ? [d.artwork] : [],
-    fallbackColor: d.palette?.primary ?? neutralPalette.primary,
+    fallbackColor: xmasPage.value ? CHRISTMAS_RED : (d.palette?.primary ?? neutralPalette.primary),
     tracks: d.tracks,
-    palette: d.palette ?? neutralPalette,
+    // playlist di Natale: rossa come il resto dell'app mentre la ascolti
+    palette: xmasPage.value ? christmasPalette(d.palette ?? neutralPalette) : (d.palette ?? neutralPalette),
     artists: d.artists,
     description: d.description,
   }

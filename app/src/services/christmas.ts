@@ -6,6 +6,8 @@
  */
 import { computed, ref } from 'vue-lynx'
 
+import type { Palette } from '../../../shared/music'
+
 import { usePrefsStore } from '../stores/prefs'
 
 /** 8 dicembre – 6 gennaio (compresi) */
@@ -62,6 +64,23 @@ export function isChristmasCollection(id?: string, label?: string): boolean {
  * di prendere il colore della copertina (lo imposta il player).
  */
 export const playingChristmas = ref(false)
+
+/**
+ * Colori del player mentre suonano canzoni di Natale: rosso di Natale al
+ * posto di quelli della copertina. Resta solo il bordo della copertina, su
+ * cui l'immagine sfuma (altrimenti si vedrebbe uno stacco netto).
+ */
+export function christmasPalette(cover: Palette): Palette {
+  return {
+    primary: '#7a0f1f',
+    secondary: CHRISTMAS_RED,
+    deep: '#1c0408',
+    isLight: false,
+    accent: CHRISTMAS_RED,
+    edge: cover.edge,
+    edgeIsLight: cover.edgeIsLight,
+  }
+}
 
 /** avviso «È Natale su Deep» (si mostra una volta per stagione) */
 export const christmasSheetOpen = ref(false)

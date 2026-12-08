@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.23.2 — 2026-12-08
+
+- Modalità Natale: le canzoni delle playlist di Natale colorano di rosso tutta l'app, player compreso, ovunque le avvii (Home, ricerca, pagina della playlist); la pagina di una playlist di Natale è rossa anche lei. Con le altre canzoni i colori restano quelli della copertina
+
 ## 0.23.1 — 2026-12-08
 
 - Modalità Natale: mentre ascolti una playlist di Natale l'app resta rossa di Natale; con le altre playlist i colori seguono la copertina come sempre
