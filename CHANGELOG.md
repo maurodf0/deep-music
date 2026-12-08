@@ -6,6 +6,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
 ## 0.22.0 — 2026-12-08
 
+- Modalità Natale fino al 6 gennaio: playlist delle feste in cima alla Home, neve leggera, luci, saluti dei giorni di festa e il conto alla rovescia. Si spegne in Aspetto → «Modalità Natale»
 - Deep sulla TV Samsung: sfoglia, cerca e ascolta con il telecomando, con copertine e testo sincronizzato a tutto schermo. La TV usa la musica del telefono sulla stessa rete Wi-Fi: la colleghi da Impostazioni → TV scrivendo il codice che compare sullo schermo (Android)
 - Sveglia con la musica: scegli ora, giorni e playlist, e il volume sale piano in un minuto. In Impostazioni → Ascolto (Android)
 - Ogni venerdì una notifica con le nuove uscite degli artisti che ascolti; un tocco apre l'album. Si spegne in Impostazioni → Ascolto (Android)

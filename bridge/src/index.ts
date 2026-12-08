@@ -149,6 +149,39 @@ app.all('/tv/:token/*', async (c) => {
   return out
 })
 
+/* ------------------------------------------------------- modalità Natale */
+
+/**
+ * Playlist delle feste per la sezione «Natale su Deep» in Home (solo dall'8
+ * dicembre al 6 gennaio, lo decide l'app). Si riusa la ricerca: poche
+ * richieste, tenute in cache 12 ore.
+ */
+const CHRISTMAS_QUERIES = ['canzoni di natale', 'christmas hits', 'natale italiano', 'christmas jazz', 'christmas pop classics']
+app.get('/api/christmas', async (c) => {
+  const data = await cached('christmas', 12 * HOUR, async () => {
+    const seen = new Set<string>()
+    const out: CollectionCard[] = []
+    for (const q of CHRISTMAS_QUERIES) {
+      const req = new Request(`http://127.0.0.1:${port}/api/search?q=${encodeURIComponent(q)}`)
+      trustedRequests.add(req)
+      try {
+        const r = (await (await app.fetch(req, c.env)).json()) as SearchResults
+        for (const p of (r.playlists ?? []).slice(0, 3)) {
+          if (seen.has(p.id)) continue
+          seen.add(p.id)
+          out.push(p)
+        }
+      } catch {
+        /* una ricerca non riuscita: restano le altre */
+      }
+    }
+    // senza risultati non si tiene in cache: si riprova alla prossima apertura
+    if (!out.length) throw new Error('playlist di Natale non disponibili')
+    return { playlists: out.slice(0, 12) }
+  })
+  return c.json(data)
+})
+
 app.get('/api/tv', (c) => c.json(listTvs()))
 type TvBody = { code?: string; ip?: string; id?: string; name?: string }
 const tvBody = (c: { req: { json: <T>() => Promise<T> } }) => c.req.json<TvBody>().catch(() => ({}) as TvBody)

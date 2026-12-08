@@ -5,7 +5,11 @@ import { computed, onUnmounted, ref, watch, watchEffect } from 'vue-lynx'
 import { nowPlayingTint } from '../services/tint'
 import { useRouter } from 'vue-router'
 
-import type { MoodChip, Track } from '../../../shared/music'
+import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/music'
+import { api } from '../api/client'
+import Garland from '../components/Garland.vue'
+import Snowfall from '../components/Snowfall.vue'
+import { christmasCountdown, festiveGreeting, useChristmas } from '../services/christmas'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
 import IconButton from '../components/m3/IconButton.vue'
@@ -45,14 +49,39 @@ const stats = useStatsStore()
 const ui = useUiStore()
 const friends = useFriendsStore()
 const friendArt = (f: FriendStatus) => f.track?.artwork ?? (f.track ? `https://i.ytimg.com/vi/${f.track.id}/hqdefault.jpg` : undefined)
-const title = computed(() => greeting())
+/* modalità Natale (8 dicembre – 6 gennaio): saluti, neve, luci e playlist delle feste */
+const christmas = useChristmas()
+const xmasPlaylists = ref<CollectionCard[]>([])
+watch(
+  christmas,
+  (on) => {
+    if (on && !xmasPlaylists.value.length) void api.christmas().then((r) => (xmasPlaylists.value = r.playlists)).catch(() => {})
+  },
+  { immediate: true },
+)
+const xmasShelf = computed<Shelf | null>(() =>
+  christmas.value && xmasPlaylists.value.length
+    ? {
+        id: 'christmas',
+        title: 'Natale su Deep',
+        subtitle: 'Playlist per le feste',
+        layout: 'cards',
+        source: 'ytmusic',
+        items: xmasPlaylists.value.map((collection) => ({ type: 'collection' as const, collection })),
+      }
+    : null,
+)
+const title = computed(() => (christmas.value && festiveGreeting()) || greeting())
 /** sotto il saluto: quanta musica oggi, o un invito se non è ancora partito niente */
 const todayLine = computed(() => {
+  const xmas = christmas.value ? christmasCountdown() : null
   const start = new Date()
   start.setHours(0, 0, 0, 0)
   const min = Math.round(stats.plays.filter((p) => p.at >= start.getTime()).reduce((a, p) => a + p.ms, 0) / 60000)
-  if (min >= 60) return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min ` : ''}di musica oggi`
-  if (min > 0) return `${min} min di musica oggi`
+  const pre = xmas ? `${xmas} · ` : ''
+  if (min >= 60) return `${pre}${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min ` : ''}di musica oggi`
+  if (min > 0) return `${pre}${min} min di musica oggi`
+  if (xmas) return xmas
   return stats.plays.length ? 'Cosa ascoltiamo oggi?' : 'Cerca un brano per iniziare'
 })
 
@@ -285,6 +314,7 @@ function openMood(m: MoodChip) {
   <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
     <view class="home">
       <view class="home-glow" :style="topGlow" />
+      <Snowfall v-if="christmas" :height="260" />
 
       <LargeHeader :class="{ cascade: !calm }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
         <IconButton icon="sliders" label="Personalizza la Home" variant="tonal" @tap="router.push('/home/edit')" />
@@ -294,6 +324,11 @@ function openMood(m: MoodChip) {
           <Icon v-else name="user" :size="20" :color="ink.primary" />
         </view>
       </LargeHeader>
+      <Garland v-if="christmas" />
+      <!-- Natale: le playlist delle feste prima di tutto il resto -->
+      <view v-if="xmasShelf" class="xm-shelf">
+        <ShelfSection :shelf="xmasShelf" />
+      </view>
 
       <!-- continua l'ascolto da un altro dispositivo -->
       <view v-if="resume" class="row resume pressable" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="sync.takeFrom(resume.d)">

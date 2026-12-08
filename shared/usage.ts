@@ -81,6 +81,7 @@ export const USAGE_SETTINGS = {
   autoUpdateOff: 'Aggiornamenti automatici spenti',
   alarmOn: 'Sveglia attiva',
   largeText: 'Testo grande',
+  christmasOff: 'Modalità Natale spenta',
 } as const
 export type UsageSetting = keyof typeof USAGE_SETTINGS
 

@@ -75,6 +75,7 @@ function settingsSnapshot(): UsageSetting[] {
   add(!p.autoUpdate, 'autoUpdateOff')
   add(p.textSize === 'large', 'largeText')
   add(!!p.alarm?.on, 'alarmOn')
+  add(p.christmas === false, 'christmasOff')
   return out
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import M3Switch from '../components/m3/M3Switch.vue'
+import { inChristmasSeason } from '../services/christmas'
 import { computed } from 'vue-lynx'
 import { ink } from '../utils/tokens'
 import { useRouter } from 'vue-router'
@@ -88,6 +89,7 @@ const fakeRows = [
   { title: 'Primo brano', w: '62%' },
   { title: 'Secondo brano', w: '48%' },
 ]
+const xmasSeason = inChristmasSeason()
 </script>
 
 <template>
@@ -132,6 +134,18 @@ const fakeRows = [
             <Icon name="stats" :size="16" :color="previewSurface.text3" />
           </view>
         </view>
+
+        <!-- Natale: solo dall'8 dicembre al 6 gennaio -->
+        <template v-if="xmasSeason">
+          <text class="ap2-label">Feste</text>
+          <view class="row ap2-item ap2-item--first ap2-item--last ap2-item--tap" @tap="prefs.state.christmas = !prefs.state.christmas">
+            <view class="fill ap2-item-text">
+              <text class="ap2-row-title">Modalità Natale</text>
+              <text class="ap2-row-sub">Neve e luci in Home, saluti delle feste e playlist di Natale, fino al 6 gennaio</text>
+            </view>
+            <M3Switch :on="prefs.state.christmas !== false" />
+          </view>
+        </template>
 
         <!-- testo: per chi legge meglio con caratteri più grandi -->
         <text class="ap2-label">Testo</text>

@@ -348,6 +348,8 @@ export const api = {
     removeCreator: () => post<{ ok: boolean }>('/api/usage/creator/remove', {}, 5000),
     dashboard: (force = false) => get<UsageDashboard>(`/api/usage/dashboard${force ? '?force=1' : ''}`, 60000),
   },
+  /** playlist delle feste (modalità Natale) */
+  christmas: () => get<{ playlists: CollectionCard[] }>('/api/christmas', 60000),
   tv: {
     list: () => get<{ tvs: PairedTv[] }>('/api/tv', 5000),
     pair: (code: string, ip: string) => post<{ ok: boolean; error?: string; tv?: { id: string; name: string } }>('/api/tv/pair', { code, ip }, 30000),

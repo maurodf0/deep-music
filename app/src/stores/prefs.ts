@@ -132,6 +132,8 @@ interface PrefsState {
   shareUsage: boolean
   /** dimensione dei testi: normale o grande (+2px a tutta la scala) */
   textSize: 'normal' | 'large'
+  /** modalità Natale (8 dicembre – 6 gennaio): addobbi e playlist delle feste */
+  christmas: boolean
   /** notifica il venerdì con le nuove uscite dei tuoi artisti (Android) */
   notifyReleases: boolean
   /** sveglia con la musica (solo Android, resta su questo dispositivo) */
@@ -188,6 +190,7 @@ const DEFAULTS: PrefsState = {
   autoUpdate: true,
   shareUsage: true,
   textSize: 'normal',
+  christmas: true,
   notifyReleases: true,
   alarm: { on: false, hour: 7, minute: 0, days: [1, 2, 3, 4, 5], source: 'liked', shuffle: true },
   v: 8,

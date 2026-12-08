@@ -31,7 +31,9 @@ import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
+import ChristmasSheet from './components/ChristmasSheet.vue'
 import SurveySheet from './components/SurveySheet.vue'
+import { christmasSheetOpen, inChristmasSeason } from './services/christmas'
 import { startUsage, surveyOpen } from './services/usage'
 import { api, bridgeUrl } from './api/client'
 import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
@@ -271,9 +273,19 @@ function loadFonts() {
   }
 }
 
+/** modalità Natale: l'avviso compare una volta per stagione, poco dopo l'apertura */
+function maybeChristmas() {
+  if (!inChristmasSeason() || !prefs.state.onboarded || prefs.state.christmas === false) return
+  const now = new Date()
+  const tag = `christmas-${now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()}`
+  if (prefs.state.tips.includes(tag)) return
+  if (ui.nowPlayingOpen || ui.sheetTrack || ui.shareTarget || update.open || surveyOpen.value) return void setTimeout(maybeChristmas, 60_000)
+  christmasSheetOpen.value = true
+}
+
 /** il sondaggio si propone da solo una volta: dopo almeno 7 giorni e 20 ascolti */
 function maybeAskSurvey() {
-  if (!prefs.state.onboarded || prefs.state.tips.includes('survey') || surveyOpen.value) return
+  if (!prefs.state.onboarded || prefs.state.tips.includes('survey') || surveyOpen.value || christmasSheetOpen.value) return
   const first = stats.plays[0]?.at
   if (!first || Date.now() - first < 7 * 86400_000 || stats.plays.length < 20) return
   // non sopra il player o un altro foglio: si riprova più tardi
@@ -299,6 +311,7 @@ onMounted(async () => {
     () => setAlarm(prefs.state.alarm),
     { immediate: true },
   )
+  setTimeout(maybeChristmas, 2500)
   setTimeout(maybeAskSurvey, 90_000)
   const link = initialLink()
   if (link) openLink(link)
@@ -359,6 +372,7 @@ onMounted(async () => {
     <GiveLoginSheet />
     <UpdateSheet />
     <SurveySheet />
+    <ChristmasSheet />
     <Toast />
 
     <Transition name="fade">

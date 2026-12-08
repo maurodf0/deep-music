@@ -1,0 +1,48 @@
+/**
+ * Modalità Natale: dall'8 dicembre al 6 gennaio Deep si addobba (neve e
+ * luci in Home, saluti delle feste) e propone le playlist di Natale.
+ * Si spegne da Aspetto. Fuori stagione tutto questo sparisce da solo; per
+ * toglierla del tutto basta cercare «christmas» nel codice.
+ */
+import { computed, ref } from 'vue-lynx'
+
+import { usePrefsStore } from '../stores/prefs'
+
+/** 8 dicembre – 6 gennaio (compresi) */
+export function inChristmasSeason(d = new Date()): boolean {
+  const m = d.getMonth()
+  const day = d.getDate()
+  return (m === 11 && day >= 8) || (m === 0 && day <= 6)
+}
+
+export function useChristmas() {
+  const prefs = usePrefsStore()
+  return computed(() => inChristmasSeason() && prefs.state.christmas !== false)
+}
+
+/** saluto dei giorni di festa, altrimenti null (resta il saluto normale) */
+export function festiveGreeting(d = new Date()): string | null {
+  const m = d.getMonth()
+  const day = d.getDate()
+  const h = d.getHours()
+  if (m === 11 && day === 24) return h >= 17 ? 'Buona Vigilia' : null
+  if (m === 11 && day === 25) return 'Buon Natale'
+  if (m === 11 && day === 26) return 'Buon Santo Stefano'
+  if (m === 11 && day === 31) return h >= 18 ? 'Buon anno nuovo' : null
+  if (m === 0 && day === 1) return 'Buon anno'
+  if (m === 0 && day === 6) return 'Buona Befana'
+  return null
+}
+
+/** riga sotto il titolo della Home: quanti giorni a Natale */
+export function christmasCountdown(d = new Date()): string | null {
+  if (d.getMonth() !== 11 || d.getDate() >= 25) return null
+  const days = 25 - d.getDate()
+  return days === 1 ? 'Domani è Natale' : `${days} giorni a Natale`
+}
+
+/** colori delle luci (rosso, oro, verde, azzurro): uguali su ogni tema */
+export const LIGHTS = ['#ff4d5e', '#ffd166', '#3ddc97', '#5ec8ff']
+
+/** avviso «È Natale su Deep» (si mostra una volta per stagione) */
+export const christmasSheetOpen = ref(false)
