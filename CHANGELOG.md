@@ -4,7 +4,16 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
-## 0.23.3 — 2026-12-08
+## 0.24.0 — 2026-12-08
+
+- Playlist con gli amici: in una tua playlist tocca «Invita» e manda il link. Chi lo apre entra nella playlist e tutti possono aggiungere e togliere brani; le modifiche arrivano agli altri da sole
+- Radio infinita: finita una playlist o un album la musica continua con brani simili. Nel player 👍 «Più così» e 👎 «Meno così» cambiano i brani in arrivo (si spegne in Impostazioni → Ascolto)
+- Ricerca a voce: tocca il microfono in Cerca e di' cosa vuoi ascoltare
+- «Che brano è?»: in Cerca fai ascoltare a Deep la musica intorno a te e trovi subito il brano, da ascoltare, salvare o usare per una radio
+- Modalità auto: tasti enormi, voce e scorciatoie per usare Deep mentre guidi (pannello Audio del player → Modalità auto)
+- Spazio dei download (Impostazioni → Ascolto → Spazio): quanto occupa Deep, un limite massimo, la pulizia dei brani che non ascolti da tempo e l'elenco dei brani da togliere
+- Cerca nella Libreria: tocca la lente per trovare brani, playlist e artisti salvati; ordina per recenti, nome o autore
+- Deep sull'orologio (Wear OS): installa «Deep-Music-…-wear.apk» sull'orologio per comandare la musica e leggere il testo sincronizzato
 
 - Risolte le schermate vuote che su alcuni telefoni comparivano cambiando pagina (per esempio la Home o «Personalizza Home»): succedeva soprattutto con le animazioni di sistema ridotte o dopo aver lasciato l'app in background
 - La Home non resta più invisibile se l'animazione d'entrata viene interrotta
