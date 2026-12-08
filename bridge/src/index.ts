@@ -39,7 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
-import { enqueue, listOffline, offlineLoudness, removeOffline, serveOffline } from './offline.js'
+import { enqueue, listOffline, offlineLoudness, offlineLyrics, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
@@ -709,24 +709,31 @@ app.get('/api/related/:videoId', async (c) => {
  * precisa, altrimenti vince il primo testo sincronizzato. `providers` elenca
  * le fonti che hanno un testo, per poter passare dall'una all'altra.
  */
+type LyricsList = (ProviderLyrics & { credit?: string })[]
+/** Tutti i testi trovati per un brano (LRCLIB e gli altri, più quello di YouTube Music). */
+async function fetchLyrics(videoId: string, title: string, artist: string, duration?: number): Promise<LyricsList> {
+  const [found, yt] = await Promise.all([
+    lyricsFromAll({ title, artist, duration }).catch(() => [] as ProviderLyrics[]),
+    getYT()
+      .then((y) => y.music.getLyrics(videoId))
+      .then((l: Node) => ({ text: text(l?.description), footer: text(l?.footer) || undefined }))
+      .catch(() => ({ text: '', footer: undefined as string | undefined })),
+  ])
+  const list = [...found]
+  if (yt.text.trim()) list.push({ provider: 'youtube', lines: [], plain: yt.text, credit: yt.footer } as ProviderLyrics & { credit?: string })
+  return list as (ProviderLyrics & { credit?: string })[]
+}
+// i brani scaricati si portano dietro il testo
+setLyricsFetcher((t) => fetchLyrics(t.id, t.title, t.artists.map((a) => a.name).join(', '), t.duration))
+
 app.get('/api/lyrics/:videoId', async (c) => {
   const videoId = c.req.param('videoId')
   const title = c.req.query('title') ?? ''
   const artist = c.req.query('artist') ?? ''
   const duration = Number(c.req.query('duration')) || undefined
   const want = c.req.query('source') as LyricsProvider | undefined
-  const all = await cached(`lyrics2:${videoId}`, 24 * HOUR, async () => {
-    const [found, yt] = await Promise.all([
-      lyricsFromAll({ title, artist, duration }).catch(() => [] as ProviderLyrics[]),
-      getYT()
-        .then((y) => y.music.getLyrics(videoId))
-        .then((l: Node) => ({ text: text(l?.description), footer: text(l?.footer) || undefined }))
-        .catch(() => ({ text: '', footer: undefined as string | undefined })),
-    ])
-    const list = [...found]
-    if (yt.text.trim()) list.push({ provider: 'youtube', lines: [], plain: yt.text, credit: yt.footer } as ProviderLyrics & { credit?: string })
-    return list as (ProviderLyrics & { credit?: string })[]
-  })
+  // brano scaricato: il testo salvato con l'audio vale anche senza rete
+  const all = offlineLyrics<LyricsList>(videoId) ?? (await cached(`lyrics2:${videoId}`, 24 * HOUR, () => fetchLyrics(videoId, title, artist, duration)))
   const providers = all
     .filter((r) => r.lines.length || r.plain)
     .map((r) => ({ id: r.provider, name: PROVIDER_NAMES[r.provider], synced: r.lines.length > 0 }))

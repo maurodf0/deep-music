@@ -40,6 +40,30 @@ function load(): Record<string, Entry> {
 }
 const save = () => writeFileSync(INDEX, JSON.stringify(index))
 const fileOf = (id: string) => path.join(DIR, `${id.replace(/[^\w-]/g, '_')}.m4a`)
+const lyricsOf = (id: string) => path.join(DIR, `${id.replace(/[^\w-]/g, '_')}.lyrics.json`)
+
+/** testi dei brani scaricati: chi li cerca (index.ts) e dove si salvano */
+let lyricsFetcher: ((t: Track) => Promise<unknown>) | null = null
+export function setLyricsFetcher(fn: (t: Track) => Promise<unknown>) {
+  lyricsFetcher = fn
+}
+/** testo salvato con il brano (anche senza rete), null se non c'è */
+export function offlineLyrics<T>(id: string): T | null {
+  try {
+    return existsSync(lyricsOf(id)) ? (JSON.parse(readFileSync(lyricsOf(id), 'utf8')) as T) : null
+  } catch {
+    return null
+  }
+}
+async function saveLyrics(t: Track) {
+  if (!lyricsFetcher || existsSync(lyricsOf(t.id))) return
+  try {
+    const all = await lyricsFetcher(t)
+    if (Array.isArray(all) && all.length) writeFileSync(lyricsOf(t.id), JSON.stringify(all))
+  } catch {
+    /* il testo è facoltativo: senza, il brano suona lo stesso */
+  }
+}
 
 /** volume del brano scaricato: null se non è offline, undefined se non si sa */
 export function offlineLoudness(id: string): number | undefined | null {
@@ -105,6 +129,7 @@ async function runOnce({ id, track }: { id: string; track: Track }, last: boolea
     load()[id] = { track, bytes, mime, at: Date.now(), loudnessDb }
     save()
     jobs.delete(id)
+    void saveLyrics(track)
     return true
   } catch (err) {
     await fh.close().catch(() => {})
@@ -122,6 +147,7 @@ export function removeOffline(ids: string[]) {
   const idx = load()
   for (const id of ids) {
     rmSync(fileOf(id), { force: true })
+    rmSync(lyricsOf(id), { force: true })
     delete idx[id]
   }
   save()
