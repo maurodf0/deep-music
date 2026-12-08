@@ -43,6 +43,7 @@ import { api, bridgeUrl } from './api/client'
 import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
 import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, screenHeight, screenWidth, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
+import { joinShared, startSharedSync } from './services/sharedLists'
 import { askNotifications, canTv, lanIp, moveToBackground, onNativeEvent, setAlarm } from './services/native'
 import { useAccountStore } from './stores/account'
 import { useOfflineStore } from './stores/offline'
@@ -144,6 +145,15 @@ async function openLink(raw: string) {
   } else if (target.type === 'friend') {
     ui.friendInvite = { code: target.id, name: target.name }
     ui.friendsOpen = true
+  } else if (target.type === 'lista') {
+    // playlist con gli amici: entri e la trovi in Libreria
+    ui.showToast('Entro nella playlist…', { icon: 'together' })
+    joinShared(target.id, target.name)
+      .then((id) => {
+        router.push(`/local/${id}`)
+        ui.showToast('Sei dentro: aggiungi i tuoi brani dal menu ⋯', { icon: 'together' })
+      })
+      .catch((e) => ui.showToast((e as Error).message))
   } else if (target.type === 'blend') {
     ui.blendCode = target.id
     ui.blendOpen = true
@@ -357,6 +367,7 @@ onMounted(async () => {
   offline.load()
   // statistiche d'uso anonime (spegnibili) e sondaggio proposto una volta, dopo una settimana d'uso
   startUsage(router)
+  startSharedSync()
   // TV abbinate: ritrovano il telefono anche se il suo indirizzo è cambiato
   if (canTv()) void lanIp().then((ip) => api.tv.announce(ip)).catch(() => {})
   // sveglia: la parte nativa la programma (e la riprogramma dopo un riavvio)

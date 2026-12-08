@@ -53,7 +53,7 @@
     // (schema deepmusic://); chi non ce l'ha può scaricarla o usare YouTube Music.
     const q = new URLSearchParams(location.search)
     const clean = (v) => (v || '').replace(/[^\w-]/g, '')
-    const KINDS = { dedica: 'Dedica', login: 'Accesso', together: 'Ascolta insieme', blend: 'Mix in comune', amico: 'Amici', track: 'Brano', album: 'Album', playlist: 'Playlist', artist: 'Artista' }
+    const KINDS = { dedica: 'Dedica', login: 'Accesso', together: 'Ascolta insieme', blend: 'Mix in comune', lista: 'Playlist con gli amici', amico: 'Amici', track: 'Brano', album: 'Album', playlist: 'Playlist', artist: 'Artista' }
     const kind = Object.keys(KINDS).find((k) => q.get(k))
     const id = kind ? clean(q.get(kind)) : ''
     const name = q.get('n') || ''
@@ -69,8 +69,8 @@
           ? `deepmusic://login/${id}?pk=${clean(q.get('pk'))}&n=${encodeURIComponent(name)}`
           : kind === 'together'
             ? `deepmusic://together/${id}`
-            : kind === 'amico'
-              ? `deepmusic://amico/${id}?n=${encodeURIComponent(name)}`
+            : kind === 'amico' || kind === 'lista'
+              ? `deepmusic://${kind}/${id}?n=${encodeURIComponent(name)}`
               : kind === 'dedica'
               ? `deepmusic://dedica/${id}?${['m', 'f', 'n', 's'].filter((k) => q.get(k)).map((k) => `${k}=${encodeURIComponent(q.get(k))}`).join('&')}`
               : `deepmusic://${kind}/${id}`
@@ -80,6 +80,7 @@
         dedica: `${m}/watch?v=${id}`,
         together: track ? `${m}/watch?v=${track}` : '',
         blend: '',
+        lista: '',
         amico: '',
         track: `${m}/watch?v=${id}`,
         album: `${m}/browse/${id}`,
@@ -89,8 +90,8 @@
       $('kind').textContent = KINDS[kind]
       const from = (q.get('f') || '').slice(0, 24)
       const msg = (q.get('m') || '').slice(0, 200)
-      $('title').textContent = kind === 'login' ? `Accedi su ${name || 'computer'} con questo telefono` : kind === 'together' ? 'Ti hanno invitato ad ascoltare insieme' : kind === 'blend' ? 'Un mix con i gusti di tutti e due' : kind === 'amico' ? `${name || 'Un amico'} vuole condividere la musica con te` : kind === 'dedica' ? (msg ? `«${msg}»` : from ? `${from} ti dedica un brano` : 'Una dedica per te') : name || KINDS[kind]
-      $('sub').textContent = kind === 'login' ? 'Si apre Deep: tocca «Consenti» e hai finito.' : kind === 'together' ? (name ? `Sta suonando «${name}» · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : `Codice ${id}`) : kind === 'blend' ? `Si apre Deep e il mix si crea da solo · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : kind === 'amico' ? 'Si apre Deep: vedrete cosa state ascoltando, solo voi due.' : kind === 'dedica' ? `${from ? `Da ${from} · ` : ''}${name}${sub ? ` di ${sub}` : ''}` : sub
+      $('title').textContent = kind === 'login' ? `Accedi su ${name || 'computer'} con questo telefono` : kind === 'together' ? 'Ti hanno invitato ad ascoltare insieme' : kind === 'blend' ? 'Un mix con i gusti di tutti e due' : kind === 'lista' ? `«${name || 'Playlist'}»: aggiungi i tuoi brani` : kind === 'amico' ? `${name || 'Un amico'} vuole condividere la musica con te` : kind === 'dedica' ? (msg ? `«${msg}»` : from ? `${from} ti dedica un brano` : 'Una dedica per te') : name || KINDS[kind]
+      $('sub').textContent = kind === 'login' ? 'Si apre Deep: tocca «Consenti» e hai finito.' : kind === 'together' ? (name ? `Sta suonando «${name}» · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : `Codice ${id}`) : kind === 'blend' ? `Si apre Deep e il mix si crea da solo · codice ${id.slice(0, 5)}\u2011${id.slice(5)}` : kind === 'lista' ? 'Una playlist che fate insieme: chiunque abbia il link aggiunge e toglie brani.' : kind === 'amico' ? 'Si apre Deep: vedrete cosa state ascoltando, solo voi due.' : kind === 'dedica' ? `${from ? `Da ${from} · ` : ''}${name}${sub ? ` di ${sub}` : ''}` : sub
       document.title = `${name || KINDS[kind]} · Deep Music`
       const video = kind === 'track' || kind === 'dedica' ? id : kind === 'together' ? track : ''
       if (video) {

@@ -17,6 +17,8 @@ export type LinkTarget =
   | { type: 'together'; id: string }
   /** invito a un mix in comune (id = codice) */
   | { type: 'blend'; id: string }
+  /** invito a una playlist con gli amici (id = codice, name = nome della playlist) */
+  | { type: 'lista'; id: string; name: string }
   /** invito a vedere cosa ascolta un amico (id = suo codice) */
   | { type: 'friend'; id: string; name: string }
   /** scorciatoia dell'icona Android: deepmusic://action/resume|mix|search|liked */
@@ -37,6 +39,8 @@ export function parseLink(raw: string): LinkTarget | null {
   if (blend) return { type: 'blend', id: blend[1] }
   const action = url.match(/^deepmusic:\/\/action\/(resume|mix|search|liked)\b/i)
   if (action) return { type: 'action', id: action[1].toLowerCase() }
+  const lista = url.match(/^deepmusic:\/\/lista\/([\w-]+)\??(.*)$/i)
+  if (lista) return { type: 'lista', id: lista[1], name: decodeParam(lista[2] ?? '', 'n', 40) }
   const friend = url.match(/^deepmusic:\/\/amico\/([\w-]+)\??(.*)$/i)
   if (friend) return { type: 'friend', id: friend[1], name: decodeParam(friend[2] ?? '', 'n', 24) }
   const ded = url.match(/^deepmusic:\/\/dedica\/([\w-]+)\??(.*)$/i)
@@ -50,6 +54,8 @@ export function parseLink(raw: string): LinkTarget | null {
     if (code) return { type: 'together', id: code }
     const blendCode = p('blend')
     if (blendCode) return { type: 'blend', id: blendCode }
+    const listaCode = p('lista')
+    if (listaCode) return { type: 'lista', id: listaCode, name: decodeParam(query, 'n', 40) }
     const friendCode = p('amico')
     if (friendCode) return { type: 'friend', id: friendCode, name: decodeParam(query, 'n', 24) }
     const dedicaId = p('dedica')

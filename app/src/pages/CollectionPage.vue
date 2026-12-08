@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ink, status } from '../utils/tokens'
-import { computed, ref, watch } from 'vue-lynx'
+import { computed, onMounted, ref, watch } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
 import type { CollectionCard, CollectionDetail, Palette, Track } from '../../../shared/music'
@@ -24,6 +24,8 @@ import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
 import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
+import { copyText, shareRawText } from '../services/share'
+import { sharePlaylist, syncShared } from '../services/sharedLists'
 import { useUiStore } from '../stores/ui'
 import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
@@ -256,6 +258,35 @@ function startEdit() {
 function onDraftInput(e: { detail?: { value?: string } }) {
   draftName.value = e.detail?.value ?? ''
 }
+/* playlist con gli amici */
+const sharing = ref(false)
+const sharedSub = computed(() => {
+  const sh = localPlaylist.value?.shared
+  if (!sh) return 'Chi ha il link aggiunge e toglie brani'
+  const others = sh.members.filter((m) => m !== (prefs.state.displayName || prefs.state.togetherName))
+  return others.length ? `Con ${others.slice(0, 3).join(', ')}${others.length > 3 ? ` e altri ${others.length - 3}` : ''}` : 'Manda il link: chi lo apre entra nella playlist'
+})
+async function inviteFriends() {
+  const pl = localPlaylist.value
+  if (!pl || sharing.value) return
+  sharing.value = true
+  try {
+    const link = await sharePlaylist(pl.id)
+    const text = `Facciamo insieme la playlist «${pl.name}» su Deep: ${link}`
+    if (!shareRawText(pl.name, text)) {
+      copyText(link)
+      ui.showToast('Link copiato: mandalo ai tuoi amici', { icon: 'link' })
+    }
+  } catch (e) {
+    ui.showToast((e as Error).message)
+  } finally {
+    sharing.value = false
+  }
+}
+onMounted(() => {
+  if (localPlaylist.value?.shared) void syncShared(localPlaylist.value.id)
+})
+
 function saveEdit() {
   if (localPlaylist.value) library.renamePlaylist(localPlaylist.value.id, draftName.value)
   editing.value = false
@@ -339,6 +370,16 @@ function openShare() {
           </HeroArtwork>
 
           <SurfaceBody :surface="surface">
+          <!-- playlist con gli amici: chi c'è e il link per invitare -->
+          <view v-if="kind === 'local' && localPlaylist" class="row cp-shared" :style="{ backgroundColor: surface.chipBg }" @tap="inviteFriends">
+            <Icon name="together" :size="20" :color="surface.chipText" />
+            <view class="fill cp-shared-text">
+              <text class="cp-shared-t" :style="{ color: surface.chipText }">{{ localPlaylist.shared ? 'Playlist con gli amici' : 'Falla insieme agli amici' }}</text>
+              <text class="cp-shared-s" text-maxline="1" :style="{ color: surface.chipText }">{{ sharedSub }}</text>
+            </view>
+            <text class="cp-shared-cta" :style="{ color: surface.chipText }">{{ sharing ? '…' : 'Invita' }}</text>
+          </view>
+
           <!-- comandi: casuale · Riproduci · salva/modifica -->
           <view class="cp-actions">
             <IconButton icon="shuffle" variant="tonal" size="md" label="Casuale" @tap="play(true)" />
@@ -424,6 +465,30 @@ function openShare() {
 </template>
 
 <style>
+.cp-shared {
+  align-items: center;
+  margin: 4px 16px 10px 16px;
+  padding: 12px 16px;
+  border-radius: var(--shape-card);
+}
+.cp-shared-text {
+  margin-left: 12px;
+}
+.cp-shared-t {
+  font-size: var(--fs-body-l);
+  font-weight: 700;
+}
+.cp-shared-s {
+  font-size: var(--fs-body-s);
+  opacity: 0.85;
+  margin-top: 2px;
+}
+.cp-shared-cta {
+  font-size: var(--fs-label-l);
+  font-weight: 700;
+  margin-left: 10px;
+}
+
 .cp-dl-dot {
   position: absolute;
   right: 12px;

@@ -39,6 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
+import { listCode, newListCode, pullOps, pushOps, type SharedOp } from './sharedlist.js'
 import { recognizeFile, recognizeStatus, setRecognizeToken } from './recognize.js'
 import { enforceLimits, enqueue, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
@@ -1224,6 +1225,21 @@ app.post('/api/account/like/:id', async (c) => {
   if (like) await yt.interact.like(c.req.param('id'))
   else await yt.interact.removeRating(c.req.param('id'))
   return c.json({ ok: true })
+})
+
+/* ------------------------------------------------- playlist con gli amici */
+app.post('/api/shared/new', (c) => c.json({ code: newListCode() }))
+/** Body: { code, ops } — pubblica operazioni (aggiunte, rimozioni, nome, copia intera). */
+app.post('/api/shared/push', async (c) => {
+  const { code, ops } = await c.req.json<{ code: string; ops: SharedOp[] }>()
+  const r = await pushOps(code, Array.isArray(ops) ? ops : [])
+  return r.ok ? c.json(r) : c.json(r, 502)
+})
+/** Body: { code } — operazioni ancora sul relay. */
+app.post('/api/shared/pull', async (c) => {
+  const { code } = await c.req.json<{ code: string }>()
+  const r = await pullOps(code)
+  return 'error' in r ? c.json(r, 502) : c.json({ code: listCode(code), ...r })
 })
 
 /* ---------------------------------------------------------- che brano è? */

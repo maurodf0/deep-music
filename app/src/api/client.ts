@@ -326,6 +326,11 @@ export const api = {
     settings: (s: { limitMb?: number; cleanDays?: number }) =>
       request<OfflineList>('/api/offline/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }, 8000),
   },
+  shared: {
+    new: () => post<{ code: string }>('/api/shared/new', {}),
+    push: (code: string, ops: unknown[]) => post<{ ok: boolean }>('/api/shared/push', { code, ops }, 30000),
+    pull: (code: string) => post<{ code: string; ops: unknown[] }>('/api/shared/pull', { code }, 20000),
+  },
   recognize: {
     status: () => get<{ hasToken: boolean }>('/api/recognize', 8000),
     file: (path: string) => post<{ result: { title: string; artist: string; album?: string; track?: Track } | null }>('/api/recognize', { path }, 30000),

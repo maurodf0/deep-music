@@ -18,6 +18,22 @@ export interface LocalPlaylist {
   cover?: PlaylistCoverStyle
   /** cartella in Libreria */
   folder?: string
+  /** playlist con gli amici: chi ha il codice aggiunge e toglie brani (vedi services/sharedLists.ts) */
+  shared?: SharedState
+}
+
+/** stato di sincronizzazione di una playlist condivisa */
+export interface SharedState {
+  code: string
+  /** per brano: ultima aggiunta (a) e ultima rimozione (r); vince la più recente */
+  entries: Record<string, { a: number; r?: number; by?: string }>
+  /** ultimo cambio di nome ricevuto o fatto */
+  nameAt: number
+  /** ultima copia intera pubblicata */
+  lastSnap: number
+  lastSync: number
+  /** nomi di chi ha toccato la playlist */
+  members: string[]
 }
 
 /** Copertina di una playlist: creata da Deep, di un brano o mosaico di quattro. */
@@ -198,6 +214,8 @@ export const useLibraryStore = defineStore('library', () => {
     if (pl && name.trim()) {
       pl.name = name.trim()
       pl.updatedAt = Date.now()
+      // playlist con gli amici: il nome nuovo vale per tutti (alla prossima sincronizzazione)
+      if (pl.shared) pl.shared.nameAt = pl.updatedAt
     }
   }
 
