@@ -8,9 +8,9 @@ import { api } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import DeepLogo from '../components/DeepLogo.vue'
 import Icon from '../components/Icon.vue'
-import EqEditor from '../components/EqEditor.vue'
 import M3Shape from '../components/M3Shape.vue'
 import PageHeader from '../components/PageHeader.vue'
+import { closeEqSheet, eqPresetLabel, openEqSheet } from '../services/eqSheet'
 import { appVersion, isStandalone, platform } from '../config'
 import { canAlarm } from '../services/native'
 import { useAccountStore } from '../stores/account'
@@ -412,9 +412,12 @@ const SERVICES = [
 
           <text class="set-label">Equalizzatore</text>
           <view class="set-card">
-            <text class="set-row-sub">Vale per tutta la musica di Deep, anche in cuffia e in auto. Scegli un preset o regola le 10 bande.</text>
-            <view class="set-eq">
-              <EqEditor :accent="prefs.accent.colors[0]" :on-accent="prefs.onAccent" :text2="ink.secondary" :track-color="ink.faint" />
+            <view class="row set-row" @tap="openEqSheet">
+              <view class="fill">
+                <text class="set-row-title">{{ eqPresetLabel(prefs.state.eq) }}</text>
+                <text class="set-row-sub">Vale per tutta la musica di Deep, anche in cuffia e in auto. Tocca per scegliere un preset o regolare le 10 bande.</text>
+              </view>
+              <Icon name="chevronRight" :size="20" :color="prefs.scheme.onSurfaceVariant" />
             </view>
           </view>
 

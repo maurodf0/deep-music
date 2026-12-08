@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue-lynx'
+import { computed, onMounted, reactive, watch } from 'vue-lynx'
 import { RouterView, useRouter } from 'vue-router'
 
 import ColorWave from './components/ColorWave.vue'
@@ -32,6 +32,7 @@ import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
 import ChristmasSheet from './components/ChristmasSheet.vue'
+import EqSheet from './components/EqSheet.vue'
 import SurveySheet from './components/SurveySheet.vue'
 import { christmasSheetOpen, inChristmasSeason } from './services/christmas'
 import { startUsage, surveyOpen } from './services/usage'
@@ -60,6 +61,19 @@ const bedside = useBedsideStore()
 const account = useAccountStore()
 const offline = useOfflineStore()
 const router = useRouter()
+
+/**
+ * Colori delle pagine tenute vive (KeepAlive). Su Lynx un cambio delle
+ * variabili CSS del tema non sempre arriva agli elementi di una pagina già
+ * disegnata: tornandoci si vedevano card ancora rosse di Natale o del brano
+ * prima, finché non le si toccava. Ogni pagina ricorda con che colori è stata
+ * aperta; se nel frattempo il tema è cambiato, si ridisegna da capo.
+ */
+const pageTheme = reactive<Record<string, string>>({})
+router.beforeEach((to) => {
+  pageTheme[to.fullPath] = prefs.scheme.primary
+})
+const pageKey = (fullPath: string) => `${fullPath}#${pageTheme[fullPath] ?? ''}`
 const update = useUpdateStore()
 /** pagine a tutto schermo (riepilogo annuale): niente tab bar e mini player */
 const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
@@ -344,7 +358,7 @@ onMounted(async () => {
              pagina nuova restava vuota -->
         <Transition name="page" mode="out-in" :css="!ui.reduceMotion" :duration="{ enter: 520, leave: 170 }">
           <KeepAlive :max="10">
-            <component :is="Component" :key="route.fullPath" />
+            <component :is="Component" :key="pageKey(route.fullPath)" />
           </KeepAlive>
         </Transition>
       </RouterView>
@@ -376,6 +390,7 @@ onMounted(async () => {
     <UpdateSheet />
     <SurveySheet />
     <ChristmasSheet />
+    <EqSheet />
     <Toast />
 
     <Transition name="fade" :duration="270">

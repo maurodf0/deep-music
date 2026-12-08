@@ -27,7 +27,7 @@ import { hasBedsideNative, haptic } from '../services/native'
 import { copyText, shareCard } from '../services/share'
 import { useBedsideStore } from '../stores/bedside'
 import { blockSheetDrag } from '../composables/sheetDrag'
-import EqEditor from './EqEditor.vue'
+import { closeEqSheet, eqPresetLabel, openEqSheet } from '../services/eqSheet'
 import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
@@ -953,8 +953,10 @@ const blobs = computed(() => {
           <Icon name="eq" :size="18" :color="tone.text2" />
           <text class="np-au-label" :style="{ color: tone.text2 }">Equalizzatore</text>
         </view>
-        <view class="np-eq">
-          <EqEditor collapsible :accent="surface.primaryBg" :on-accent="surface.primaryText" :text2="tone.text2" :chip-bg="panel" :track-color="rgba(ink.primary, 0.14)" />
+        <view class="row np-chips">
+          <view class="np-chip" :style="chipOn" @tap="openEqSheet">
+            <text class="np-chip-text" :style="chipOnText">{{ eqPresetLabel(prefs.state.eq) }} · Regola</text>
+          </view>
         </view>
 
         <view class="row np-au-head">
