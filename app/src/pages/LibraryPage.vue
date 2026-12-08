@@ -5,6 +5,8 @@ import { computed, ref } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
 import Artwork from '../components/Artwork.vue'
+import TrackRow from '../components/TrackRow.vue'
+import type { Track } from '../../../shared/music'
 import Icon from '../components/Icon.vue'
 import PlaylistCover from '../components/PlaylistCover.vue'
 import LargeHeader from '../components/LargeHeader.vue'
@@ -68,6 +70,61 @@ const saved = computed(() => {
     return true
   })
 })
+/* ------------------------------------------- cerca e ordina nella Libreria */
+const searchOpen = ref(false)
+const query = ref('')
+const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const q = computed(() => fold(query.value.trim()))
+function onQuery(e: { detail?: { value?: string } }) {
+  query.value = e.detail?.value ?? ''
+}
+function toggleSearch() {
+  searchOpen.value = !searchOpen.value
+  if (!searchOpen.value) query.value = ''
+}
+type Sort = 'recent' | 'az' | 'artist'
+const sort = ref<Sort>('recent')
+const SORTS: Array<{ key: Sort; label: string }> = [
+  { key: 'recent', label: 'Recenti' },
+  { key: 'az', label: 'A–Z' },
+  { key: 'artist', label: 'Autore' },
+]
+const byName = (a: string, b: string) => a.localeCompare(b, 'it', { sensitivity: 'base' })
+/** playlist locali (fuori dalle cartelle) nell'ordine scelto */
+const localSorted = computed(() => {
+  const list = [...library.inFolder(undefined)]
+  if (sort.value !== 'recent') list.sort((a, b) => byName(a.name, b.name))
+  return list
+})
+const savedSorted = computed(() => {
+  const list = [...saved.value]
+  if (sort.value === 'az') list.sort((a, b) => byName(a.title, b.title))
+  else if (sort.value === 'artist') list.sort((a, b) => byName(a.kind === 'artist' ? a.title : a.subtitle?.split(' • ').slice(-1)[0] ?? '', b.kind === 'artist' ? b.title : b.subtitle?.split(' • ').slice(-1)[0] ?? ''))
+  return list
+})
+/** risultati: playlist, raccolte salvate e brani (preferiti, playlist tue, scaricati) */
+const results = computed(() => {
+  const k = q.value
+  if (!k) return null
+  const has = (...xs: Array<string | undefined>) => xs.some((x) => x && fold(x).includes(k))
+  const playlists = library.state.playlists.filter((p) => has(p.name, p.description))
+  const collections = saved.value.filter((c) => has(c.title, c.subtitle))
+  const seen = new Set<string>()
+  const tracks: Track[] = []
+  // anche i brani ascoltati di recente: spesso cerchi quello che hai sentito ieri
+  const pool = [...library.state.liked, ...library.state.playlists.flatMap((p) => p.tracks), ...offline.list.tracks, ...stats.recentTracks(300)]
+  for (const t of pool) {
+    if (seen.has(t.id) || !has(t.title, artistNames(t.artists, ''), t.album?.name)) continue
+    seen.add(t.id)
+    tracks.push(t)
+    if (tracks.length >= 60) break
+  }
+  return { playlists, collections, tracks }
+})
+function playResult(i: number) {
+  const r = results.value
+  if (r) player.playQueue(r.tracks, i, { context: playContext('library', `«${query.value.trim()}» nella Libreria`) })
+}
 const showLocal = computed(() => filter.value === 'all' || filter.value === 'playlist')
 const isEmpty = computed(
   () => !library.state.liked.length && !library.state.playlists.length && !saved.value.length,
@@ -123,10 +180,43 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   <view class="fill">
   <scroll-view class="page-scroll" scroll-orientation="vertical">
     <view>
-      <LargeHeader title="Libreria" :actions="1">
+      <LargeHeader title="Libreria" :actions="2">
+        <IconButton :icon="searchOpen ? 'close' : 'search'" :label="searchOpen ? 'Chiudi la ricerca' : 'Cerca nella Libreria'" variant="tonal" @tap="toggleSearch" />
         <IconButton icon="plus" label="Nuova playlist o cartella" variant="tonal" @tap="newOpen = true" />
       </LargeHeader>
 
+      <view v-if="searchOpen" class="lib-search">
+        <Icon name="search" :size="20" :color="ink.secondary" />
+        <input class="lib-search-input" :value="query" placeholder="Cerca tra brani, playlist e artisti salvati" :focus="true" confirm-type="search" @input="onQuery" />
+        <view v-if="query" class="lib-search-x" @tap="query = ''" :accessibility-element="true" :accessibility-label="iconLabel('close')">
+          <Icon name="close" :size="18" :color="ink.secondary" />
+        </view>
+      </view>
+
+      <!-- risultati della ricerca nella Libreria -->
+      <view v-if="results" class="lib-list">
+        <view v-for="pl in results.playlists" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
+          <PlaylistCover :pl="pl" :size="52" :radius="8" />
+          <view class="lib-text">
+            <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
+            <text class="t-sub">Playlist · {{ pl.tracks.length }} brani · tua</text>
+          </view>
+        </view>
+        <view v-for="c in results.collections" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
+          <Artwork :src="c.artwork" :size="52" :seed="c.id" :radius="8" :round="c.kind === 'artist'" />
+          <view class="lib-text">
+            <text class="lib-title" text-maxline="1">{{ c.title }}</text>
+            <text class="t-sub" text-maxline="1">{{ kindLabel[c.kind] }}</text>
+          </view>
+        </view>
+        <text v-if="results.tracks.length" class="lib-res-label">Brani</text>
+        <TrackRow v-for="(t, i) in results.tracks" :key="t.id" :track="t" @play="playResult(i)" />
+        <text v-if="!results.tracks.length && !results.playlists.length && !results.collections.length" class="lib-res-empty">
+          Niente nella tua Libreria. Prova in Cerca per tutto il catalogo.
+        </text>
+      </view>
+
+      <template v-if="!results">
       <!-- porta la tua musica da Spotify (o da un elenco) -->
       <view class="row lib-import" @tap="ui.openImport()">
         <view class="lib-import-badge">
@@ -149,6 +239,17 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
             @tap="filter = f.key"
           >
             <text class="filter-text" :style="filter === f.key ? { color: prefs.onAccent, fontWeight: '700' } : undefined">{{ f.label }}</text>
+          </view>
+          <view class="lib-sort-sep" />
+          <view
+            v-for="o in SORTS"
+            :key="o.key"
+            class="filter-chip lib-sort-chip"
+            :style="sort === o.key ? { backgroundColor: prefs.scheme.secondaryContainer } : undefined"
+            @tap="sort = o.key"
+          >
+            <Icon v-if="sort === o.key" name="check" :size="14" :color="prefs.scheme.onSecondaryContainer" />
+            <text class="filter-text" :style="sort === o.key ? { color: prefs.scheme.onSecondaryContainer, fontWeight: '700' } : undefined">{{ o.label }}</text>
           </view>
         </view>
       </scroll-view>
@@ -282,7 +383,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
               <text v-if="!library.inFolder(f.id).length" class="lib-folder-empty">Vuota: apri una playlist, tocca «Modifica» e scegli questa cartella</text>
             </template>
           </template>
-          <view v-for="pl in library.inFolder(undefined)" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
+          <view v-for="pl in localSorted" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
             <PlaylistCover :pl="pl" :size="64" :radius="10" />
             <view class="lib-text">
               <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
@@ -293,7 +394,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         </template>
 
         <!-- raccolte salvate -->
-        <view v-for="c in saved" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
+        <view v-for="c in savedSorted" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
           <Artwork :src="c.artwork" :size="64" :seed="c.id" :radius="10" :round="c.kind === 'artist'" />
           <view class="lib-text">
             <text class="lib-title" text-maxline="1">{{ c.title }}</text>
@@ -303,8 +404,10 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         </view>
       </view>
 
+      </template>
+
       <StateView
-        v-if="isEmpty"
+        v-if="isEmpty && !results"
         kind="empty"
         icon="library"
         title="La tua libreria è vuota"
@@ -346,6 +449,55 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 </template>
 
 <style>
+.lib-search {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 52px;
+  margin: 4px 16px 8px 16px;
+  padding: 0 8px 0 18px;
+  border-radius: 26px;
+  background-color: var(--md-surface-container-high);
+}
+.lib-search-input {
+  flex: 1;
+  height: 52px;
+  margin-left: 8px;
+  font-size: var(--fs-body-l);
+  color: var(--label);
+  caret-color: var(--accent);
+}
+.lib-search-x {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.lib-res-label {
+  font-size: var(--fs-title-m);
+  font-weight: 600;
+  color: var(--label);
+  margin: 18px 16px 6px 16px;
+}
+.lib-res-empty {
+  font-size: var(--fs-body-m);
+  color: var(--label-2);
+  margin: 24px 16px;
+}
+.lib-sort-chip {
+  flex-direction: row;
+  align-items: center;
+}
+.lib-sort-chip .filter-text {
+  margin-left: 4px;
+}
+.lib-sort-sep {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background-color: rgba(255, 255, 255, 0.16);
+}
+
 .lib-import {
   margin: 6px 20px 4px 20px;
   padding: 14px 14px 14px 14px;
