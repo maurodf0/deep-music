@@ -111,6 +111,8 @@ jobs:
           # telefoni: solo 64 bit
           build
           cp app/build/outputs/apk/release/app-release.apk "../out/Deep-Music-$V.apk"
+          # orologio Wear OS (stessa firma: si parla con l'app del telefono)
+          cp wear/build/outputs/apk/release/wear-release.apk "../out/Deep-Music-$V-wear.apk"
           # Android TV / Google TV: molte sono a 32 bit, serve anche armeabi-v7a
           build -PdeepAbis=arm64-v8a,armeabi-v7a
           cp app/build/outputs/apk/release/app-release.apk "../out/Deep-Music-$V-tv.apk"
@@ -133,7 +135,7 @@ jobs:
         run: |
           V=${{ steps.v.outputs.version }}
           gh release create "v$V" --title "Deep Music $V" --notes-file out/notes.md \
-            out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk" "out/Deep-Music-$V-tv.apk"
+            out/update.json out/main.lynx.bundle out/bridge.mjs "out/Deep-Music-$V.apk" "out/Deep-Music-$V-tv.apk" "out/Deep-Music-$V-wear.apk"
 
   # App Windows (Electron): installer NSIS + latest.yml per gli aggiornamenti automatici
   windows:

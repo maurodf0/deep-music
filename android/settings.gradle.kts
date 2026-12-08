@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Deep"
 include(":app")
+include(":wear")

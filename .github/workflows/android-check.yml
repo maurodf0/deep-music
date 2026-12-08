@@ -38,7 +38,7 @@ jobs:
         run: |
           cd android
           for i in 1 2 3; do
-            ./gradlew --no-daemon :app:compileReleaseKotlin && exit 0
+            ./gradlew --no-daemon :app:compileReleaseKotlin :wear:compileReleaseKotlin && exit 0
             echo "Tentativo $i fallito, riprovo fra $((i * 45))s"
             sleep $((i * 45))
           done
