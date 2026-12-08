@@ -23,6 +23,7 @@ export const USAGE_FEATURES = {
   import: 'Importa playlist',
   cast: 'Chromecast',
   'sleep-timer': 'Timer di spegnimento',
+  alarm: 'Sveglia con la musica',
   together: 'Ascolta insieme',
   blend: 'Mix con un amico',
   dedica: 'Dedica un brano',
@@ -78,6 +79,7 @@ export const USAGE_SETTINGS = {
   animatedPlayer: 'Player animato',
   homeChanged: 'Home personalizzata',
   autoUpdateOff: 'Aggiornamenti automatici spenti',
+  alarmOn: 'Sveglia attiva',
   largeText: 'Testo grande',
 } as const
 export type UsageSetting = keyof typeof USAGE_SETTINGS

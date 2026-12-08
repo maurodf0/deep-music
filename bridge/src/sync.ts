@@ -38,7 +38,7 @@ const GIST_DESC = 'Deep Music · sincronizzazione (cifrata)'
 /** dati sincronizzati (chiavi di /api/state) */
 export const SYNC_KEYS = ['library', 'history', 'genres', 'prefs'] as const
 /** preferenze che restano del singolo dispositivo */
-const LOCAL_PREFS = ['bridgeUrl', 'onboarded', 'audioQuality']
+const LOCAL_PREFS = ['bridgeUrl', 'onboarded', 'audioQuality', 'alarm']
 
 const PERIOD_MS = 3 * 60_000
 const AFTER_CHANGE_MS = 15_000

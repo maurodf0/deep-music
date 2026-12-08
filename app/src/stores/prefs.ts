@@ -11,6 +11,7 @@ import { setInk } from '../utils/tokens'
 import { type Intensity, type SurfaceStyle } from '../utils/surface'
 import type { PlayerTransition } from './ui'
 import type { EqPreset } from '../services/audio'
+import type { AlarmConfig } from '../services/native'
 
 export const ACCENTS = {
   deep: { name: 'Deep', colors: ['#00d8ff', '#7eeaff'] },
@@ -131,6 +132,8 @@ interface PrefsState {
   shareUsage: boolean
   /** dimensione dei testi: normale o grande (+2px a tutta la scala) */
   textSize: 'normal' | 'large'
+  /** sveglia con la musica (solo Android, resta su questo dispositivo) */
+  alarm: AlarmConfig
   /** versione delle preferenze: serve a migrare i predefiniti nuovi */
   v: number
 }
@@ -183,6 +186,7 @@ const DEFAULTS: PrefsState = {
   autoUpdate: true,
   shareUsage: true,
   textSize: 'normal',
+  alarm: { on: false, hour: 7, minute: 0, days: [1, 2, 3, 4, 5], source: 'liked', shuffle: true },
   v: 8,
 }
 

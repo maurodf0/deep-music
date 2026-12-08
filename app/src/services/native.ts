@@ -111,3 +111,25 @@ export function keepAwake(on: boolean) {
 export function dimScreen(level: number) {
   mod('DeepBedside')?.dim?.(level)
 }
+
+/* ------------------------------------------------ sveglia con la musica */
+export interface AlarmConfig {
+  on: boolean
+  hour: number
+  minute: number
+  /** lunedì = 1 … domenica = 7; vuoto = tutti i giorni */
+  days: number[]
+  /** cosa suona: 'liked', 'recent' o 'local:<id playlist>' */
+  source: string
+  shuffle: boolean
+}
+export const canAlarm = () => !!mod('DeepAlarm')
+export function setAlarm(cfg: AlarmConfig) {
+  mod('DeepAlarm')?.set(JSON.stringify(cfg))
+}
+/** prossima suonata (ms), 0 = spenta */
+export function nextAlarm(): Promise<number> {
+  const m = mod('DeepAlarm')
+  if (!m) return Promise.resolve(0)
+  return new Promise((resolve) => m.next((at: number) => resolve(Number(at) || 0)))
+}

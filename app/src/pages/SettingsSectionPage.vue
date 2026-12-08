@@ -12,6 +12,7 @@ import EqEditor from '../components/EqEditor.vue'
 import M3Shape from '../components/M3Shape.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { appVersion, isStandalone, platform } from '../config'
+import { canAlarm } from '../services/native'
 import { useAccountStore } from '../stores/account'
 import { useOfflineStore } from '../stores/offline'
 import { useLibraryStore } from '../stores/library'
@@ -101,6 +102,47 @@ function setQuality(k: (typeof QUALITIES)[number]['key']) {
 function setCrossfade(c: number) {
   prefs.state.crossfade = c
 }
+/* ------------------------------------------------------------ sveglia */
+const alarmAvailable = canAlarm()
+const alarm = computed(() => prefs.state.alarm)
+const DAYS = [
+  { n: 1, l: 'L', name: 'lunedì' },
+  { n: 2, l: 'M', name: 'martedì' },
+  { n: 3, l: 'M', name: 'mercoledì' },
+  { n: 4, l: 'G', name: 'giovedì' },
+  { n: 5, l: 'V', name: 'venerdì' },
+  { n: 6, l: 'S', name: 'sabato' },
+  { n: 7, l: 'D', name: 'domenica' },
+]
+const two = (n: number) => String(n).padStart(2, '0')
+const alarmTime = computed(() => `${two(alarm.value.hour)}:${two(alarm.value.minute)}`)
+function patchAlarm(p: Partial<typeof prefs.state.alarm>) {
+  prefs.state.alarm = { ...prefs.state.alarm, ...p }
+}
+function stepHour(d: number) {
+  patchAlarm({ hour: (alarm.value.hour + d + 24) % 24 })
+}
+function stepMinute(d: number) {
+  const total = (alarm.value.hour * 60 + alarm.value.minute + d + 1440) % 1440
+  patchAlarm({ hour: Math.floor(total / 60), minute: total % 60 })
+}
+function toggleDay(n: number) {
+  const days = alarm.value.days.includes(n) ? alarm.value.days.filter((x) => x !== n) : [...alarm.value.days, n].sort()
+  patchAlarm({ days })
+}
+const alarmDays = computed(() => {
+  const d = [...alarm.value.days].sort()
+  if (!d.length || d.length === 7) return 'Tutti i giorni'
+  if (d.join() === '1,2,3,4,5') return 'Dal lunedì al venerdì'
+  if (d.join() === '6,7') return 'Sabato e domenica'
+  return d.map((n) => DAYS[n - 1].name).join(', ')
+})
+const alarmSources = computed(() => [
+  { id: 'liked', label: 'Brani che ti piacciono' },
+  { id: 'recent', label: 'Ascoltati di recente' },
+  ...library.state.playlists.slice(0, 8).map((p) => ({ id: `local:${p.id}`, label: p.name })),
+])
+
 const engineLabel = computed(() =>
   player.engineKind === 'native' ? 'Nativo (Media3) · notifica, cuffie, Android Auto' : 'Simulato: nell\'anteprima non c\'è audio reale',
 )
@@ -397,6 +439,53 @@ const SERVICES = [
                 </view>
                 <M3Switch :on="prefs.state.spatialAudio" />
               </view>
+            </view>
+          </template>
+
+          <template v-if="alarmAvailable">
+            <text class="set-label">Sveglia con la musica</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="patchAlarm({ on: !alarm.on })">
+                <view class="fill">
+                  <text class="set-row-title">{{ alarm.on ? `Suona alle ${alarmTime}` : 'Svegliati con la tua musica' }}</text>
+                  <text class="set-row-sub">{{ alarm.on ? alarmDays : 'La musica parte piano e sale in un minuto' }}</text>
+                </view>
+                <M3Switch :on="alarm.on" />
+              </view>
+              <template v-if="alarm.on">
+                <view class="row al-time hairline-top">
+                  <view class="al-step" accessibility-element="true" accessibility-label="Un'ora prima" @tap="stepHour(-1)"><text class="al-step-t">−</text></view>
+                  <text class="al-big">{{ two(alarm.hour) }}</text>
+                  <view class="al-step" accessibility-element="true" accessibility-label="Un'ora dopo" @tap="stepHour(1)"><text class="al-step-t">+</text></view>
+                  <text class="al-big al-colon">:</text>
+                  <view class="al-step" accessibility-element="true" accessibility-label="Cinque minuti prima" @tap="stepMinute(-5)"><text class="al-step-t">−</text></view>
+                  <text class="al-big">{{ two(alarm.minute) }}</text>
+                  <view class="al-step" accessibility-element="true" accessibility-label="Cinque minuti dopo" @tap="stepMinute(5)"><text class="al-step-t">+</text></view>
+                </view>
+                <view class="row al-days">
+                  <view
+                    v-for="d in DAYS"
+                    :key="d.n"
+                    class="al-day"
+                    :style="alarm.days.includes(d.n) ? chipOn : undefined"
+                    accessibility-element="true"
+                    :accessibility-label="d.name"
+                    @tap="toggleDay(d.n)"
+                  >
+                    <text class="set-chip-text" :style="alarm.days.includes(d.n) ? chipOnText : undefined">{{ d.l }}</text>
+                  </view>
+                </view>
+                <text class="set-field-label al-src-label">Cosa suona</text>
+                <view class="row set-chips al-src">
+                  <view v-for="src in alarmSources" :key="src.id" class="set-chip" :style="alarm.source === src.id ? chipOn : undefined" @tap="patchAlarm({ source: src.id })">
+                    <text class="set-chip-text" :style="alarm.source === src.id ? chipOnText : undefined">{{ src.label }}</text>
+                  </view>
+                </view>
+                <view class="row set-row hairline-top" @tap="patchAlarm({ shuffle: !alarm.shuffle })">
+                  <text class="set-row-title fill">In ordine casuale</text>
+                  <M3Switch :on="alarm.shuffle" />
+                </view>
+              </template>
             </view>
           </template>
 
@@ -723,6 +812,52 @@ const SERVICES = [
 }
 .set-hid-text {
   margin-left: 12px;
+}
+.al-time {
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0 8px 0;
+}
+.al-big {
+  min-width: 64px;
+  text-align: center;
+  font-family: 'Deep Display';
+  font-size: var(--fs-display);
+  color: var(--md-on-surface);
+}
+.al-colon {
+  min-width: 16px;
+}
+.al-step {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-surface-container-highest);
+}
+.al-step-t {
+  font-size: var(--fs-title-l);
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+.al-days {
+  justify-content: space-between;
+  padding: 8px 0;
+}
+.al-day {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-surface-container-highest);
+}
+.al-src-label {
+  margin-top: 12px;
+}
+.al-src {
+  flex-wrap: wrap;
 }
 .set-more {
   align-items: center;

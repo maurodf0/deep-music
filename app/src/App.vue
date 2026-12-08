@@ -37,7 +37,7 @@ import { api, bridgeUrl } from './api/client'
 import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
 import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
-import { askNotifications, moveToBackground, onNativeEvent } from './services/native'
+import { askNotifications, moveToBackground, onNativeEvent, setAlarm } from './services/native'
 import { useAccountStore } from './stores/account'
 import { useOfflineStore } from './stores/offline'
 import { useLibraryStore } from './stores/library'
@@ -291,6 +291,12 @@ onMounted(async () => {
   offline.load()
   // statistiche d'uso anonime (spegnibili) e sondaggio proposto una volta, dopo una settimana d'uso
   startUsage(router)
+  // sveglia: la parte nativa la programma (e la riprogramma dopo un riavvio)
+  watch(
+    () => JSON.stringify(prefs.state.alarm),
+    () => setAlarm(prefs.state.alarm),
+    { immediate: true },
+  )
   setTimeout(maybeAskSurvey, 90_000)
   const link = initialLink()
   if (link) openLink(link)

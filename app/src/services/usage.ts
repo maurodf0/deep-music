@@ -74,6 +74,7 @@ function settingsSnapshot(): UsageSetting[] {
   add(p.pinnedMoods.length > 0 || p.homeHidden.length !== 4, 'homeChanged')
   add(!p.autoUpdate, 'autoUpdateOff')
   add(p.textSize === 'large', 'largeText')
+  add(!!p.alarm?.on, 'alarmOn')
   return out
 }
 
@@ -136,6 +137,7 @@ export function startUsage(router: Router) {
   on(() => bedside.open, 'bedside')
   on(() => cast.casting, 'cast')
   on(() => player.sleepAt !== null, 'sleep-timer')
+  on(() => prefs.state.alarm?.on, 'alarm')
   // le liste che crescono di poco: un nuovo «Mi piace», una playlist, un download, un ascolto
   // (i salti grandi sono caricamenti o sincronizzazioni, non gesti di chi usa l'app)
   const grows = (get: () => number, name: UsageFeature) =>

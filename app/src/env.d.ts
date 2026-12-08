@@ -77,6 +77,11 @@ declare global {
           keepAwake?(on: boolean): void
           dim?(level: number): void
         }
+        /** Sveglia con la musica (AlarmManager) */
+        DeepAlarm?: {
+          set(json: string): void
+          next(cb: (at: number) => void): void
+        }
         /** Aggiornamenti dell'APK dall'app (PackageInstaller) */
         DeepUpdate?: {
           /** callback(json { canInstall, silent }) */
