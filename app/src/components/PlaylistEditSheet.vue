@@ -13,6 +13,7 @@ import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
 import M3Shape from './M3Shape.vue'
 import PlaylistCover from './PlaylistCover.vue'
+import { iconLabel } from '../utils/a11y'
 
 /** Foglio «Modifica playlist»: nome e copertina. */
 const props = defineProps<{ open: boolean; pl: LocalPlaylist | undefined }>()
@@ -125,7 +126,7 @@ function save() {
       </scroll-view>
       <scroll-view class="h-scroll pe-row" scroll-orientation="horizontal" @touchstart="blockSheetDrag">
         <view class="row">
-          <view v-for="c in COLORS" :key="c" class="pe-color" :class="{ 'pe-color--on': color === c }" :style="{ backgroundColor: c }" @tap="color = c">
+          <view v-for="c in COLORS" :key="c" class="pe-color" :class="{ 'pe-color--on': color === c }" :style="{ backgroundColor: c }" @tap="color = c" :accessibility-element="true" :accessibility-label="iconLabel('check')">
             <Icon v-if="color === c" name="check" :size="18" color="#ffffff" />
           </view>
         </view>

@@ -11,6 +11,7 @@ import { useUiStore } from '../stores/ui'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Foglio «Ascolta insieme»: avvia una sessione o entra con un codice; a
@@ -225,7 +226,7 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       </view>
       <view class="row tg-say">
         <input class="tg-input fill" :value="msg" placeholder="Scrivi a tutti…" :maxlength="140" confirm-type="send" @input="(e: any) => (msg = e.detail.value)" @confirm="sendMsg" />
-        <view class="tg-say-btn" :style="{ backgroundColor: accent }" @tap="sendMsg"><Icon name="chevronRight" :size="20" :color="onAccent" /></view>
+        <view class="tg-say-btn" :style="{ backgroundColor: accent }" @tap="sendMsg" :accessibility-element="true" :accessibility-label="iconLabel('chevronRight')"><Icon name="chevronRight" :size="20" :color="onAccent" /></view>
       </view>
 
       <text class="tg-label">Reazioni</text>

@@ -6,6 +6,7 @@ import { allowInstalls, canSelfInstall, installApk, installStatus, onNativeEvent
 import { usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
 import { useUiStore } from './ui'
+import { errorText } from '../utils/errors'
 
 export type UpdatePhase = 'idle' | 'checking' | 'downloading' | 'permission' | 'installing' | 'restarting' | 'error'
 
@@ -143,7 +144,7 @@ export const useUpdateStore = defineStore('update', () => {
 
   function fail(e: unknown, background?: boolean) {
     phase.value = 'error'
-    error.value = (e as Error)?.message || 'Download non riuscito'
+    error.value = errorText(e)
     if (background) open.value = true
   }
 

@@ -9,6 +9,7 @@ import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import QueuePanel from './QueuePanel.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Desktop con finestra larga: coda sempre visibile a destra dei contenuti,
@@ -30,7 +31,7 @@ const style = computed(() => ({
   <view class="sq" :style="style">
     <view class="row sq-head">
       <text class="fill sq-title">In coda</text>
-      <view class="sq-x" @tap="prefs.state.sideQueue = false">
+      <view class="sq-x" @tap="prefs.state.sideQueue = false" :accessibility-element="true" :accessibility-label="iconLabel('close')">
         <Icon name="close" :size="18" :color="ink.secondary" />
       </view>
     </view>

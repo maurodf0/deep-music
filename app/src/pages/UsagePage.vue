@@ -8,6 +8,8 @@ import Icon from '../components/Icon.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { usePrefsStore } from '../stores/prefs'
 import { ink } from '../utils/tokens'
+import { errorText } from '../utils/errors'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Cruscotto del creatore: chi usa Deep, cosa usa e cosa no, cosa dice il
@@ -28,7 +30,7 @@ async function load(force = false) {
   try {
     data.value = await api.usage.dashboard(force)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Non riesco a leggere le statistiche'
+    error.value = errorText(e)
   } finally {
     loading.value = false
   }
@@ -85,7 +87,7 @@ function when(at: number) {
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader title="Uso dell'app" :subtitle="subtitle">
-          <view class="us-refresh" @tap="load(true)"><Icon name="refresh" :size="20" :color="ink.secondary" /></view>
+          <view class="us-refresh" @tap="load(true)" :accessibility-element="true" :accessibility-label="iconLabel('refresh')"><Icon name="refresh" :size="20" :color="ink.secondary" /></view>
         </PageHeader>
 
         <view v-if="error" class="set-card set-card--first">
@@ -241,7 +243,10 @@ function when(at: number) {
 
 <style>
 .us-refresh {
-  padding: 8px;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
 }
 .us-kpis {
   flex-direction: row;

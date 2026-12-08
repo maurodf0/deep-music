@@ -11,6 +11,7 @@ import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
 import { prettyCode, useTogetherStore } from './together'
 import { useUiStore } from './ui'
+import { errorText } from '../utils/errors'
 
 /**
  * Mix in comune con un amico: ognuno manda i suoi brani più ascoltati
@@ -72,7 +73,7 @@ export const useBlendStore = defineStore('blend', () => {
       saveState('blendPending', pending.value)
       watchPending()
     } catch (e) {
-      error.value = (e as Error).message
+      error.value = errorText(e)
     } finally {
       busy.value = false
     }
@@ -89,7 +90,7 @@ export const useBlendStore = defineStore('blend', () => {
       if (!r.partner) throw new Error(r.error || 'Codice non trovato')
       build(r.partner, t)
     } catch (e) {
-      error.value = (e as Error).message
+      error.value = errorText(e)
     } finally {
       busy.value = false
     }

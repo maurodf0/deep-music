@@ -24,6 +24,7 @@ import { useFriendsStore } from '../stores/friends'
 import { playContext, usePlayerStore } from '../stores/player'
 import { artistNames, formatTime } from '../utils/format'
 import { tileGradient } from '../utils/color'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'LibraryPage' })
 
@@ -122,8 +123,8 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   <view class="fill">
   <scroll-view class="page-scroll" scroll-orientation="vertical">
     <view>
-      <LargeHeader title="Libreria">
-        <IconButton icon="plus" variant="tonal" @tap="newOpen = true" />
+      <LargeHeader title="Libreria" :actions="1">
+        <IconButton icon="plus" label="Nuova playlist o cartella" variant="tonal" @tap="newOpen = true" />
       </LargeHeader>
 
       <!-- porta la tua musica da Spotify (o da un elenco) -->
@@ -196,7 +197,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
                 <view class="lib-bm-art">
                   <Artwork :src="b.track.artwork" :size="136" :seed="b.track.id" :radius="16" />
                   <view class="lib-bm-time"><Icon name="bookmarkFill" :size="12" color="#ffffff" /><text class="lib-bm-time-t">{{ formatTime(b.pos) }}</text></view>
-                  <view class="lib-bm-x" @tap.stop="removeBookmark(b.id)"><Icon name="close" :size="14" color="#ffffff" /></view>
+                  <view class="lib-bm-x" @tap.stop="removeBookmark(b.id)" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="14" color="#ffffff" /></view>
                 </view>
                 <text class="lib-ep-t" text-maxline="2">{{ b.track.title }}</text>
                 <text class="lib-smart-sub" text-maxline="1">{{ artistNames(b.track.artists, '') }}</text>
@@ -264,7 +265,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
                 <text class="lib-title" text-maxline="1">{{ f.name }}</text>
                 <text class="t-sub">Cartella · {{ library.inFolder(f.id).length }} playlist</text>
               </view>
-              <view class="lib-more" @tap.stop="editFolder(f)">
+              <view class="lib-more" @tap.stop="editFolder(f)" :accessibility-element="true" :accessibility-label="iconLabel('more')">
                 <Icon name="more" :size="20" :color="ink.tertiary" />
               </view>
               <Icon :name="openFolders.includes(f.id) ? 'chevronUp' : 'chevronDown'" :size="16" :color="ink.tertiary" />

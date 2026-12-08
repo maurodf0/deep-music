@@ -11,6 +11,7 @@ import { rgba } from '../utils/color'
 import { artistNames, hiRes } from '../utils/format'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Modalità comodino: orologio, copertina e testo in grande, schermo acceso.
@@ -143,19 +144,19 @@ const t = computed(() => player.current)
           </view>
 
           <view v-if="!dimmed" class="row bs-ctrl">
-            <view class="bs-btn" @tap.stop="tap(() => player.previous())"><Icon name="prev" :size="30" color="#ffffff" /></view>
-            <view class="bs-play" :style="{ backgroundColor: surface.accent }" @tap.stop="tap(() => player.toggle())">
+            <view class="bs-btn" @tap.stop="tap(() => player.previous())" :accessibility-element="true" :accessibility-label="iconLabel('prev')"><Icon name="prev" :size="30" color="#ffffff" /></view>
+            <view class="bs-play" :style="{ backgroundColor: surface.accent }" @tap.stop="tap(() => player.toggle())" :accessibility-element="true" :accessibility-label="iconLabel(playing ? 'pause' : 'play')">
               <Icon :name="playing ? 'pause' : 'play'" :size="30" :color="surface.primaryText" />
             </view>
-            <view class="bs-btn" @tap.stop="tap(() => player.next())"><Icon name="next" :size="30" color="#ffffff" /></view>
+            <view class="bs-btn" @tap.stop="tap(() => player.next())" :accessibility-element="true" :accessibility-label="iconLabel('next')"><Icon name="next" :size="30" color="#ffffff" /></view>
           </view>
         </view>
       </view>
 
       <!-- in alto: gira e chiudi -->
       <view v-if="!dimmed" class="row bs-top">
-        <view class="bs-small" @tap.stop="tap(() => bedside.rotate())"><Icon name="refresh" :size="20" color="#ffffff" /></view>
-        <view class="bs-small" @tap.stop="bedside.close()"><Icon name="close" :size="22" color="#ffffff" /></view>
+        <view class="bs-small" @tap.stop="tap(() => bedside.rotate())" :accessibility-element="true" :accessibility-label="iconLabel('refresh')"><Icon name="refresh" :size="20" color="#ffffff" /></view>
+        <view class="bs-small" @tap.stop="bedside.close()" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="22" color="#ffffff" /></view>
       </view>
     </view>
   </view>

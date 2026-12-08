@@ -10,6 +10,7 @@ import { measure, nextFrame } from '../utils/measure'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import { haptic } from '../services/native'
+import { iconLabel } from '../utils/a11y'
 
 const props = withDefaults(defineProps<{ /** dentro la barra laterale del Mac */ docked?: boolean }>(), { docked: false })
 
@@ -64,16 +65,16 @@ onMounted(async () => {
       <view class="mini-progress-fill" :style="fill" />
     </view>
     <view class="mini-dock-ctrl">
-      <view class="mini-btn" @tap.stop="haptic(); player.previous()">
+      <view class="mini-btn" @tap.stop="haptic(); player.previous()" :accessibility-element="true" :accessibility-label="iconLabel('prev')">
         <Icon name="prev" :size="22" />
       </view>
-      <view class="mini-play" :style="playBtn" @tap.stop="haptic(); player.toggle()">
+      <view class="mini-play" :style="playBtn" @tap.stop="haptic(); player.toggle()" :accessibility-element="true" :accessibility-label="iconLabel(player.isPlaying || player.isLoading ? 'pause' : 'play')">
         <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="20" :color="prefs.onAccent" />
       </view>
-      <view class="mini-btn" @tap.stop="haptic(); player.next()">
+      <view class="mini-btn" @tap.stop="haptic(); player.next()" :accessibility-element="true" :accessibility-label="iconLabel('next')">
         <Icon name="next" :size="22" />
       </view>
-      <view class="mini-btn" @tap.stop="ui.openNowPlaying('queue')">
+      <view class="mini-btn" @tap.stop="ui.openNowPlaying('queue')" :accessibility-element="true" :accessibility-label="iconLabel('queue')">
         <Icon name="queue" :size="20" />
       </view>
     </view>
@@ -95,10 +96,10 @@ onMounted(async () => {
         <Icon name="devices" :size="22" :color="sync.playingElsewhere ? accent : prefs.scheme.onSurfaceVariant" />
         <view v-if="sync.playingElsewhere" class="mini-dot" :style="playBtn" />
       </view>
-      <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="haptic(); player.toggle()">
+      <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="haptic(); player.toggle()" :accessibility-element="true" :accessibility-label="iconLabel(playing ? 'pause' : 'play')">
         <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />
       </view>
-      <view class="mini-btn" @tap.stop="haptic(); player.next()">
+      <view class="mini-btn" @tap.stop="haptic(); player.next()" :accessibility-element="true" :accessibility-label="iconLabel('next')">
         <Icon name="next" :size="24" :color="prefs.scheme.onSurfaceVariant" />
       </view>
     </view>

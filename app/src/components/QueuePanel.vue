@@ -10,6 +10,7 @@ import M3Button from './m3/M3Button.vue'
 import { haptic } from '../services/native'
 import { useRouter } from 'vue-router'
 import { useLibraryStore } from '../stores/library'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Coda del player: brano in corso, prossimi brani (trascina la maniglia per
@@ -185,7 +186,7 @@ const endNote = computed(() => {
               <text class="q-sub" text-maxline="1" :style="{ color: props.text2 }">{{ artistNames(t.artists, '') }}</text>
             </view>
           </view>
-          <view class="q-btn" @tap="remove(i)">
+          <view class="q-btn" @tap="remove(i)" :accessibility-element="true" :accessibility-label="iconLabel('close')">
             <Icon name="close" :size="18" :color="props.text3" />
           </view>
           <view

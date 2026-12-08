@@ -13,6 +13,7 @@ import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Foglio «Cosa ascoltano gli amici»: si attiva qui, si invitano gli amici con
@@ -131,7 +132,7 @@ async function listen(r: { name: string; track: { id: string } | null }) {
             <text class="fr-when" text-maxline="1" :style="r.playing ? { color: prefs.accent.colors[0] } : undefined">{{ r.when }}</text>
             <text v-if="r.track" class="fr-track" text-maxline="1">{{ r.track.title }} · {{ r.track.artist }}</text>
           </view>
-          <view class="fr-x" @tap.stop="friends.remove(r.id)">
+          <view class="fr-x" @tap.stop="friends.remove(r.id)" :accessibility-element="true" :accessibility-label="iconLabel('close')">
             <Icon name="close" :size="18" :color="ink.tertiary" />
           </view>
         </view>
@@ -151,7 +152,7 @@ async function listen(r: { name: string; track: { id: string } | null }) {
         <view>
           <input class="fr-input" :value="code" placeholder="ABCDE-FGHJK" :maxlength="11" confirm-type="go" @input="(e: any) => (code = e.detail.value)" @confirm="addCode" />
         </view>
-        <view class="fr-join-btn" :style="codeOk ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="addCode">
+        <view class="fr-join-btn" :style="codeOk ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="addCode" :accessibility-element="true" :accessibility-label="iconLabel('chevronRight')">
           <Icon name="chevronRight" :size="22" :color="codeOk ? prefs.onAccent : 'rgba(255,255,255,0.4)'" />
         </view>
       </view>

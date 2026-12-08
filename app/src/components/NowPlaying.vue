@@ -36,6 +36,7 @@ import Slider from './Slider.vue'
 import QueuePanel from './QueuePanel.vue'
 import BottomSheet from './BottomSheet.vue'
 import M3Button from './m3/M3Button.vue'
+import { iconLabel } from '../utils/a11y'
 
 const player = usePlayerStore()
 const library = useLibraryStore()
@@ -634,7 +635,7 @@ const blobs = computed(() => {
 
     <!-- barra superiore -->
     <view class="np-top" :style="{ paddingTop: `${top}px` }">
-      <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="ui.closeNowPlaying()">
+      <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="ui.closeNowPlaying()" :accessibility-element="true" :accessibility-label="iconLabel('chevronDown')">
         <Icon name="chevronDown" :size="24" :color="topIcon" />
       </view>
       <view class="np-source">
@@ -650,7 +651,7 @@ const blobs = computed(() => {
           <text class="np-tg-count-t" :style="{ color: surface.primaryText }">{{ together.people.length }}</text>
         </view>
       </view>
-      <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="player.current && ui.openTrackSheet(player.current)">
+      <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="player.current && ui.openTrackSheet(player.current)" :accessibility-element="true" :accessibility-label="iconLabel('more')">
         <Icon name="more" :size="20" :color="topIcon" />
       </view>
     </view>
@@ -700,7 +701,7 @@ const blobs = computed(() => {
               <text class="np-compact-title" text-maxline="1">{{ player.current.title }}</text>
               <text class="np-compact-sub" text-maxline="1" :style="{ color: tone.text2 }">{{ artistNames(player.current.artists, '') }}</text>
             </view>
-            <view id="np-like-compact" class="np-circle np-circle--sm" :class="{ 'np-pop': heartPop === 'np-like-compact' }" :style="chip" @tap="like('np-like-compact')">
+            <view id="np-like-compact" class="np-circle np-circle--sm" :class="{ 'np-pop': heartPop === 'np-like-compact' }" :style="chip" @tap="like('np-like-compact')" :accessibility-element="true" :accessibility-label="iconLabel(liked ? 'heartFill' : 'heart')">
               <Icon :name="liked ? 'heartFill' : 'heart'" :size="20" :color="liked ? scheme.onPrimaryContainer : ink.primary" />
             </view>
           </view>
@@ -771,7 +772,7 @@ const blobs = computed(() => {
           <!-- righe scelte: condividi come immagine -->
           <view v-if="ui.playerTab === 'lyrics' && picked" class="row np-pick-bar" :style="{ backgroundColor: scheme.inverseSurface }">
             <text class="fill np-pick-t" :style="{ color: scheme.inverseOnSurface }">{{ picked.length ? `${picked.length} ${picked.length === 1 ? 'riga' : 'righe'} · tocca per aggiungere` : 'Tocca le righe da condividere' }}</text>
-            <view class="np-pick-x" @tap="picked = null"><Icon name="close" :size="20" :color="scheme.inverseOnSurface" /></view>
+            <view class="np-pick-x" @tap="picked = null" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="20" :color="scheme.inverseOnSurface" /></view>
             <M3Button label="Condividi" icon="share" size="sm" @tap="sharePicked" />
           </view>
 
@@ -785,13 +786,13 @@ const blobs = computed(() => {
           <text class="np-title" text-maxline="2" :style="{ fontSize: fitFont(player.current.title, 30, 22, 16), lineHeight: fitFont(player.current.title, 33, 25, 16) }">{{ player.current.title }}</text>
           <text class="np-artist" text-maxline="1" :style="{ color: tone.text2 }" @tap="openArtist">{{ artistNames(player.current.artists) }}</text>
         </view>
-        <view v-if="player.current.podcast" class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="bookmark">
+        <view v-if="player.current.podcast" class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="bookmark" :accessibility-element="true" :accessibility-label="iconLabel('bookmark')">
           <Icon name="bookmark" :size="20" />
         </view>
-        <view v-else class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="player.startRadio(player.current)">
+        <view v-else class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="player.startRadio(player.current)" :accessibility-element="true" :accessibility-label="iconLabel('radio')">
           <Icon name="radio" :size="20" />
         </view>
-        <view id="np-like" class="np-circle np-circle--sm np-card-btn np-like-shape" :class="{ 'np-pop': heartPop === 'np-like', 'np-like-shape--on': liked }" :style="liked ? { backgroundColor: scheme.primaryContainer } : cardBtn" @tap="like('np-like')">
+        <view id="np-like" class="np-circle np-circle--sm np-card-btn np-like-shape" :class="{ 'np-pop': heartPop === 'np-like', 'np-like-shape--on': liked }" :style="liked ? { backgroundColor: scheme.primaryContainer } : cardBtn" @tap="like('np-like')" :accessibility-element="true" :accessibility-label="iconLabel(liked ? 'heartFill' : 'heart')">
           <Icon :name="liked ? 'heartFill' : 'heart'" :size="20" :color="liked ? scheme.onPrimaryContainer : ink.primary" />
         </view>
       </view>
@@ -834,7 +835,7 @@ const blobs = computed(() => {
             @touchend="release"
             @touchcancel="release"
             @tap="haptic(); player.previous()"
-          >
+           :accessibility-element="true" :accessibility-label="iconLabel('skipPrev')">
             <Icon name="skipPrev" :size="28" :color="minimal ? ink.primary : skipIconColor" />
           </view>
           <view
@@ -845,7 +846,7 @@ const blobs = computed(() => {
             @touchend="release"
             @touchcancel="release"
             @tap="haptic(); player.toggle()"
-          >
+           :accessibility-element="true" :accessibility-label="iconLabel(player.isPlaying || player.isLoading ? 'pause' : 'play')">
             <Icon :name="player.isPlaying || player.isLoading ? 'pause' : 'play'" :size="minimal ? 56 : 36" :color="minimal ? ink.primary : playIconColor" />
           </view>
           <view
@@ -856,7 +857,7 @@ const blobs = computed(() => {
             @touchend="release"
             @touchcancel="release"
             @tap="haptic(); player.next()"
-          >
+           :accessibility-element="true" :accessibility-label="iconLabel('skipNext')">
             <Icon name="skipNext" :size="28" :color="minimal ? ink.primary : skipIconColor" />
           </view>
         </view>

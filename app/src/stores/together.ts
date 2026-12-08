@@ -9,6 +9,7 @@ import { useCastStore } from './cast'
 import { playContext, usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
 import { useUiStore } from './ui'
+import { errorText } from '../utils/errors'
 
 /** reazione che vola sopra il player */
 export interface FloatingReaction {
@@ -85,7 +86,7 @@ export const useTogetherStore = defineStore('together', () => {
       await refresh()
       run()
     } catch (e) {
-      error.value = (e as Error)?.message || 'Codice non valido'
+      error.value = errorText(e)
     } finally {
       busy.value = false
     }

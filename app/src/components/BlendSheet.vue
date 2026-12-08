@@ -10,6 +10,7 @@ import { useUiStore } from '../stores/ui'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Foglio «Mix con un amico»: crea un codice da mandare oppure inserisce
@@ -115,7 +116,7 @@ function openMix() {
             @confirm="join"
           />
         </view>
-        <view class="bl-join-btn" :style="codeOk ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="join">
+        <view class="bl-join-btn" :style="codeOk ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="join" :accessibility-element="true" :accessibility-label="iconLabel('chevronRight')">
           <Icon name="chevronRight" :size="22" :color="codeOk ? prefs.onAccent : 'rgba(255,255,255,0.4)'" />
         </view>
       </view>

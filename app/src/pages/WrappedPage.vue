@@ -20,6 +20,7 @@ import { useUiStore } from '../stores/ui'
 import { mix, neutralPalette, rgba } from '../utils/color'
 import { artistNames, hiRes, nPlays } from '../utils/format'
 import { SHAPE_CYCLE } from '../utils/shapes'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'WrappedPage' })
 
@@ -401,7 +402,7 @@ function playTop() {
         <view class="wr-dot" :style="{ backgroundColor: hi }" />
         <text class="wr-brand">DEEP REWIND · {{ year }}</text>
       </view>
-      <view class="wr-close" @tap="router.back()"><Icon name="close" :size="20" color="#ffffff" /></view>
+      <view class="wr-close" @tap="router.back()" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="20" color="#ffffff" /></view>
     </view>
 
     <view class="wr-body" @tap="tap" @touchstart="onPress" @touchend="onRelease" @touchcancel="onRelease">
@@ -597,9 +598,9 @@ function playTop() {
               <Icon name="share" :size="17" :color="palette.deep" />
               <text class="wr-pill-text" :style="pillText">Condividi</text>
             </view>
-            <view class="wr-round" @tap.stop="saveTop"><Icon name="addList" :size="20" color="#ffffff" /></view>
-            <view class="wr-round" @tap.stop="copyList"><Icon name="link" :size="20" color="#ffffff" /></view>
-            <view class="wr-round" @tap.stop="go(-100)"><Icon name="refresh" :size="20" color="#ffffff" /></view>
+            <view class="wr-round" @tap.stop="saveTop" :accessibility-element="true" :accessibility-label="iconLabel('addList')"><Icon name="addList" :size="20" color="#ffffff" /></view>
+            <view class="wr-round" @tap.stop="copyList" :accessibility-element="true" :accessibility-label="iconLabel('link')"><Icon name="link" :size="20" color="#ffffff" /></view>
+            <view class="wr-round" @tap.stop="go(-100)" :accessibility-element="true" :accessibility-label="iconLabel('refresh')"><Icon name="refresh" :size="20" color="#ffffff" /></view>
           </view>
         </view>
       </view>
@@ -616,7 +617,7 @@ function playTop() {
         <text class="wr-now-t" text-maxline="1">{{ nowTrack.title }} · {{ artistNames(nowTrack.artists, '') }}</text>
       </view>
       <EqBars v-if="!muted" :color="hi" :playing="player.isPlaying && !holding" />
-      <view class="wr-mute" @tap.stop="toggleMute"><Icon :name="muted ? 'volumeOff' : 'volume'" :size="20" color="#ffffff" /></view>
+      <view class="wr-mute" @tap.stop="toggleMute" :accessibility-element="true" :accessibility-label="iconLabel(muted ? 'volumeOff' : 'volume')"><Icon :name="muted ? 'volumeOff' : 'volume'" :size="20" color="#ffffff" /></view>
     </view>
   </view>
 </template>

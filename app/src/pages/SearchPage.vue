@@ -22,6 +22,7 @@ import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { mix, moodColor } from '../utils/color'
 import { artistNames } from '../utils/format'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'SearchPage' })
 
@@ -130,7 +131,7 @@ const scheme = useScheme()
           @input="onInput"
           @confirm="submit()"
         />
-        <view v-if="input" class="search-clear" @tap="clear">
+        <view v-if="input" class="search-clear" @tap="clear" :accessibility-element="true" :accessibility-label="iconLabel('close')">
           <Icon name="close" :size="20" :color="ink.secondary" />
         </view>
       </view>

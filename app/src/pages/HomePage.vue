@@ -30,6 +30,7 @@ import M3Shape from '../components/M3Shape.vue'
 import M3Button from '../components/m3/M3Button.vue'
 import { useScheme } from '../composables/useSurface'
 import { shapeFor } from '../utils/shapes'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'HomePage' })
 
@@ -45,6 +46,15 @@ const ui = useUiStore()
 const friends = useFriendsStore()
 const friendArt = (f: FriendStatus) => f.track?.artwork ?? (f.track ? `https://i.ytimg.com/vi/${f.track.id}/hqdefault.jpg` : undefined)
 const title = computed(() => greeting())
+/** sotto il saluto: quanta musica oggi, o un invito se non è ancora partito niente */
+const todayLine = computed(() => {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  const min = Math.round(stats.plays.filter((p) => p.at >= start.getTime()).reduce((a, p) => a + p.ms, 0) / 60000)
+  if (min >= 60) return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min ` : ''}di musica oggi`
+  if (min > 0) return `${min} min di musica oggi`
+  return stats.plays.length ? 'Cosa ascoltiamo oggi?' : 'Cerca un brano o scegli un mood per iniziare'
+})
 
 /* «Continua l'ascolto» dall'ultimo dispositivo (sincronizzazione attiva) */
 const sync = useSyncStore()
@@ -276,9 +286,9 @@ function openMood(m: MoodChip) {
     <view class="home">
       <view class="home-glow" :style="topGlow" />
 
-      <LargeHeader :class="{ cascade: !calm }" :style="{ ...cascade(0), ...headStyle }" :title="title">
-        <IconButton icon="sliders" variant="tonal" @tap="router.push('/home/edit')" />
-        <view class="home-avatar" :style="account.loggedIn && !account.info.photo ? prefs.accentGradient : undefined" @tap="router.push('/settings')">
+      <LargeHeader :class="{ cascade: !calm }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
+        <IconButton icon="sliders" label="Personalizza la Home" variant="tonal" @tap="router.push('/home/edit')" />
+        <view class="home-avatar" :accessibility-element="true" accessibility-label="Impostazioni" :style="account.loggedIn && !account.info.photo ? prefs.accentGradient : undefined" @tap="router.push('/settings')">
           <Artwork v-if="account.info.photo" :src="account.info.photo" :size="40" round />
           <text v-else-if="account.loggedIn" class="home-avatar-text">{{ account.initial }}</text>
           <Icon v-else name="user" :size="20" :color="ink.primary" />
@@ -297,7 +307,7 @@ function openMood(m: MoodChip) {
           <text class="resume-sub" :style="{ color: scheme.onSecondaryContainer }" text-maxline="1">{{ artistNames(resume.np.track.artists, '') }} · {{ formatTime(livePos(resume.np)) }}</text>
         </view>
         <view class="resume-play" :style="{ backgroundColor: scheme.primary }"><Icon name="play" :size="20" :color="scheme.onPrimary" /></view>
-        <view class="resume-x" @tap.stop="resumeHidden = resume.key"><Icon name="close" :size="16" :color="scheme.onSecondaryContainer" /></view>
+        <view class="resume-x" @tap.stop="resumeHidden = resume.key" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="16" :color="scheme.onSecondaryContainer" /></view>
       </view>
 
       <!-- suggerimento: collega gli altri dispositivi (una volta sola) -->

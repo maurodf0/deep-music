@@ -17,6 +17,8 @@ import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
+import { errorText } from '../utils/errors'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * «Playlist da una descrizione»: scrivi cosa vuoi ascoltare, Deep capisce
@@ -137,7 +139,7 @@ async function build() {
     if (list.length < 5) error.value = 'Ho trovato poco: prova a descriverla in un altro modo'
     else tracks.value = list
   } catch (e) {
-    error.value = `Non riesco a creare la playlist (${(e as Error)?.message || 'errore'}): riprova tra poco`
+    error.value = `Non riesco a creare la playlist: ${errorText(e).toLowerCase()}`
   } finally {
     busy.value = false
   }
@@ -195,7 +197,7 @@ function save() {
           @confirm="build"
         />
       </view>
-      <view class="ds-go" :style="text.trim() ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="build">
+      <view class="ds-go" :style="text.trim() ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="build" :accessibility-element="true" :accessibility-label="iconLabel('chevronRight')">
         <Icon name="chevronRight" :size="22" :color="text.trim() ? prefs.onAccent : 'rgba(255,255,255,0.4)'" />
       </view>
     </view>

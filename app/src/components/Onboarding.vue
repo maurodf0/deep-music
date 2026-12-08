@@ -21,6 +21,7 @@ import EqBars from './EqBars.vue'
 import Icon from './Icon.vue'
 import M3Shape from './M3Shape.vue'
 import Segmented from './Segmented.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Primo avvio (e Impostazioni → Aiuto), in quattro passi:
@@ -227,7 +228,7 @@ const ORBIT_POS = [
     <!-- barra in alto: indietro, avanzamento, salta -->
     <view class="row ob-top" :style="{ paddingTop: `${top + 8}px` }">
       <view class="row ob-top-left">
-        <view v-if="i > 0" class="ob-back m3s-sm-round" :style="{ backgroundColor: m.surfaceContainerHigh }" @tap="back">
+        <view v-if="i > 0" class="ob-back m3s-sm-round" :style="{ backgroundColor: m.surfaceContainerHigh }" @tap="back" :accessibility-element="true" :accessibility-label="iconLabel('chevronLeft')">
           <Icon name="chevronLeft" :size="22" :color="m.onSurface" />
         </view>
         <view class="row ob-progress">

@@ -23,6 +23,8 @@ import { useUpdateStore } from '../stores/update'
 import { mix, rgba } from '../utils/color'
 import { nPlays } from '../utils/format'
 import { isCreator, refreshCreator, surveyOpen } from '../services/usage'
+import { errorText } from '../utils/errors'
+import { iconLabel } from '../utils/a11y'
 
 export type SettingsSection = 'account' | 'playback' | 'offline' | 'lastfm' | 'data' | 'help' | 'about'
 /** Le 4 pagine delle Impostazioni: ognuna raccoglie più sezioni. */
@@ -138,7 +140,7 @@ async function lastfmLogin() {
     lfPass.value = ''
     ui.showToast('Last.fm collegato')
   } catch (e) {
-    lfError.value = e instanceof Error ? e.message : 'Accesso non riuscito'
+    lfError.value = errorText(e)
   } finally {
     lfBusy.value = false
   }
@@ -434,7 +436,7 @@ const SERVICES = [
                 <text class="set-row-title" text-maxline="1">{{ h.name }}</text>
                 <text class="set-row-sub">Artista</text>
               </view>
-              <view class="set-hid-x" @tap="library.unhideArtist(h.id)"><Icon name="close" :size="20" :color="ink.secondary" /></view>
+              <view class="set-hid-x" @tap="library.unhideArtist(h.id)" :accessibility-element="true" accessibility-label="Torna a propormelo"><Icon name="close" :size="20" :color="ink.secondary" /></view>
             </view>
             <view v-for="(h, i) in library.state.hiddenTracks" :key="'t' + h.id" class="row set-row" :class="{ 'hairline-top': i > 0 || library.state.hiddenArtists.length > 0 }">
               <Artwork :src="h.artwork" :size="40" :seed="h.id" :radius="8" />
@@ -442,7 +444,7 @@ const SERVICES = [
                 <text class="set-row-title" text-maxline="1">{{ h.name }}</text>
                 <text class="set-row-sub" text-maxline="1">{{ h.sub || 'Brano' }}</text>
               </view>
-              <view class="set-hid-x" @tap="library.unhideTrack(h.id)"><Icon name="close" :size="20" :color="ink.secondary" /></view>
+              <view class="set-hid-x" @tap="library.unhideTrack(h.id)" :accessibility-element="true" accessibility-label="Torna a propormelo"><Icon name="close" :size="20" :color="ink.secondary" /></view>
             </view>
           </view>
         </template>
@@ -692,3 +694,23 @@ const SERVICES = [
     </scroll-view>
   </view>
 </template>
+
+<style>
+/* area di tocco di 48dp per la X di «Non propormi» (l'icona resta da 20) */
+.set-hid-x {
+  width: 48px;
+  height: 48px;
+  margin-right: -12px;
+  align-items: center;
+  justify-content: center;
+}
+.set-hid-icon {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
+.set-hid-text {
+  margin-left: 12px;
+}
+</style>

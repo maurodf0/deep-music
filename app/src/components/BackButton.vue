@@ -3,13 +3,14 @@ import { useRouter } from 'vue-router'
 
 import { safeAreaTop } from '../config'
 import Icon from './Icon.vue'
+import { iconLabel } from '../utils/a11y'
 
 const router = useRouter()
 const top = safeAreaTop()
 </script>
 
 <template>
-  <view class="back-btn" :style="{ top: `${top + 4}px` }" @tap="router.back()">
+  <view class="back-btn" :style="{ top: `${top + 4}px` }" @tap="router.back()" :accessibility-element="true" :accessibility-label="iconLabel('chevronLeft')">
     <Icon name="chevronLeft" :size="22" />
   </view>
 </template>

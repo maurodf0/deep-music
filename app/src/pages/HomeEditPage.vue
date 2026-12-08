@@ -9,6 +9,7 @@ import { safeAreaTop } from '../config'
 import { LOCAL_SHELVES, usePrefsStore, type LocalShelfId } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { moodColor } from '../utils/color'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'HomeEditPage' })
 
@@ -46,7 +47,7 @@ function reset() {
         <text class="edit-label">SEZIONI</text>
         <view class="edit-card">
           <view v-for="(r, i) in rows" :key="r.id" class="edit-row" :class="{ 'hairline-top': i > 0 }">
-            <view class="edit-eye" @tap="prefs.toggleShelf(r.id)">
+            <view class="edit-eye" @tap="prefs.toggleShelf(r.id)" :accessibility-element="true" :accessibility-label="iconLabel(prefs.state.homeHidden.includes(r.id) ? 'eyeOff' : 'eye')">
               <Icon
                 :name="prefs.state.homeHidden.includes(r.id) ? 'eyeOff' : 'eye'"
                 :size="20"
@@ -61,10 +62,10 @@ function reset() {
               >{{ r.title }}</text>
               <text class="edit-src">{{ r.source === 'local' ? (r.empty ? 'Per te · appare quando ascolti' : 'Per te') : 'YouTube Music' }}</text>
             </view>
-            <view class="edit-arrow" @tap="prefs.moveShelf(ids, r.id, -1)">
+            <view class="edit-arrow" @tap="prefs.moveShelf(ids, r.id, -1)" :accessibility-element="true" :accessibility-label="iconLabel('arrowUp')">
               <Icon name="arrowUp" :size="18" :color="i === 0 ? ink.faint : ink.secondary" />
             </view>
-            <view class="edit-arrow" @tap="prefs.moveShelf(ids, r.id, 1)">
+            <view class="edit-arrow" @tap="prefs.moveShelf(ids, r.id, 1)" :accessibility-element="true" :accessibility-label="iconLabel('arrowDown')">
               <Icon name="arrowDown" :size="18" :color="i === rows.length - 1 ? ink.faint : ink.secondary" />
             </view>
           </view>

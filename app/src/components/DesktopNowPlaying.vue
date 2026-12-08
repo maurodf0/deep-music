@@ -18,6 +18,7 @@ import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import QueuePanel from './QueuePanel.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Mac: schermata del brano a tutta finestra (tra barra laterale e barra del
@@ -161,13 +162,13 @@ onBeforeUnmount(() => {
         </text>
         <text v-if="player.source" class="dnp-from" :style="{ width: `${artSize}px`, color: tone.text3 }">Da: {{ player.source }}</text>
         <view class="dnp-actions" :style="{ width: `${artSize}px` }">
-          <view class="dnp-btn" @tap="like">
+          <view class="dnp-btn" @tap="like" :accessibility-element="true" :accessibility-label="iconLabel(liked ? 'heartFill' : 'heart')">
             <Icon :name="liked ? 'heartFill' : 'heart'" :size="20" :color="liked ? accent : ink.primary" />
           </view>
-          <view v-if="player.current.podcast" class="dnp-btn" @tap="bookmark"><Icon name="bookmark" :size="20" /></view>
-          <view v-else class="dnp-btn" @tap="player.startRadio(player.current)"><Icon name="radio" :size="20" /></view>
-          <view class="dnp-btn" @tap="openAlbum"><Icon name="disc" :size="20" /></view>
-          <view class="dnp-btn" @tap="player.current && ui.openTrackSheet(player.current)"><Icon name="more" :size="20" /></view>
+          <view v-if="player.current.podcast" class="dnp-btn" @tap="bookmark" :accessibility-element="true" :accessibility-label="iconLabel('bookmark')"><Icon name="bookmark" :size="20" /></view>
+          <view v-else class="dnp-btn" @tap="player.startRadio(player.current)" :accessibility-element="true" :accessibility-label="iconLabel('radio')"><Icon name="radio" :size="20" /></view>
+          <view class="dnp-btn" @tap="openAlbum" :accessibility-element="true" :accessibility-label="iconLabel('disc')"><Icon name="disc" :size="20" /></view>
+          <view class="dnp-btn" @tap="player.current && ui.openTrackSheet(player.current)" :accessibility-element="true" :accessibility-label="iconLabel('more')"><Icon name="more" :size="20" /></view>
         </view>
       </view>
 
@@ -184,7 +185,7 @@ onBeforeUnmount(() => {
             <text class="dnp-tab-text" :style="{ color: ui.playerTab === t.key ? ink.primary : ink.secondary }">{{ t.label }}</text>
           </view>
           <view class="fill" />
-          <view class="dnp-btn" @tap="ui.closeNowPlaying()"><Icon name="chevronDown" :size="20" /></view>
+          <view class="dnp-btn" @tap="ui.closeNowPlaying()" :accessibility-element="true" :accessibility-label="iconLabel('chevronDown')"><Icon name="chevronDown" :size="20" /></view>
         </view>
 
         <scroll-view

@@ -14,6 +14,7 @@ import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import Slider from './Slider.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Mac: barra del player fissa in basso, a tutta larghezza (come le app
@@ -93,7 +94,7 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
         <text class="db-sub" text-maxline="1">{{ artistNames(t.artists, '') }}</text>
         <text v-if="from" class="db-from" text-maxline="1">{{ from }}</text>
       </view>
-      <view class="db-icon" @tap.stop="like">
+      <view class="db-icon" @tap.stop="like" :accessibility-element="true" :accessibility-label="iconLabel(liked ? 'heartFill' : 'heart')">
         <Icon :name="liked ? 'heartFill' : 'heart'" :size="18" :color="liked ? accent : ink.secondary" />
       </view>
     </view>
@@ -102,15 +103,15 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
     <view class="db-center">
       <view class="db-ctrls">
         <view v-if="prefs.state.controlsDrawer" class="db-drawer" :class="{ 'db-drawer--on': playing }" :style="drawerStyle" />
-        <view class="db-icon" @tap="player.toggleShuffle()">
+        <view class="db-icon" @tap="player.toggleShuffle()" :accessibility-element="true" :accessibility-label="iconLabel('shuffle')">
           <Icon name="shuffle" :size="18" :color="player.shuffle ? accent : ink.secondary" />
         </view>
-        <view class="db-icon" @tap="player.previous()"><Icon name="skipPrev" :size="22" /></view>
-        <view class="db-play" @tap="player.toggle()">
+        <view class="db-icon" @tap="player.previous()" :accessibility-element="true" :accessibility-label="iconLabel('skipPrev')"><Icon name="skipPrev" :size="22" /></view>
+        <view class="db-play" @tap="player.toggle()" :accessibility-element="true" :accessibility-label="iconLabel(playing ? 'pause' : 'play')">
           <Icon :name="playing ? 'pause' : 'play'" :size="20" :color="ink.onLight" />
         </view>
-        <view class="db-icon" @tap="player.next()"><Icon name="skipNext" :size="22" /></view>
-        <view class="db-icon" @tap="player.cycleRepeat()">
+        <view class="db-icon" @tap="player.next()" :accessibility-element="true" :accessibility-label="iconLabel('skipNext')"><Icon name="skipNext" :size="22" /></view>
+        <view class="db-icon" @tap="player.cycleRepeat()" :accessibility-element="true" :accessibility-label="iconLabel(player.repeat === 'one' ? 'repeatOne' : 'repeat')">
           <Icon :name="player.repeat === 'one' ? 'repeatOne' : 'repeat'" :size="18" :color="player.repeat !== 'off' ? accent : ink.secondary" />
         </view>
       </view>
@@ -132,17 +133,17 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
 
     <!-- schermata del brano -->
     <view class="db-right">
-      <view class="db-icon" :class="{ 'db-icon--on': tabOn('lyrics') }" @tap="openTab('lyrics')">
+      <view class="db-icon" :class="{ 'db-icon--on': tabOn('lyrics') }" @tap="openTab('lyrics')" :accessibility-element="true" :accessibility-label="iconLabel('lyrics')">
         <Icon name="lyrics" :size="19" :color="tabOn('lyrics') ? accent : ink.secondary" />
       </view>
-      <view class="db-icon" :class="{ 'db-icon--on': queueOn }" @tap="queueTap">
+      <view class="db-icon" :class="{ 'db-icon--on': queueOn }" @tap="queueTap" :accessibility-element="true" :accessibility-label="iconLabel('queue')">
         <Icon name="queue" :size="19" :color="queueOn ? accent : ink.secondary" />
       </view>
-      <view v-if="sync.configured" class="db-icon" @tap="ui.devicesOpen = true">
+      <view v-if="sync.configured" class="db-icon" @tap="ui.devicesOpen = true" :accessibility-element="true" :accessibility-label="iconLabel('devices')">
         <Icon name="devices" :size="19" :color="sync.playingElsewhere ? accent : ink.secondary" />
       </view>
-      <view class="db-icon" @tap="t && ui.openTrackSheet(t)"><Icon name="more" :size="18" :color="ink.secondary" /></view>
-      <view class="db-icon" @tap="toggleOpen">
+      <view class="db-icon" @tap="t && ui.openTrackSheet(t)" :accessibility-element="true" :accessibility-label="iconLabel('more')"><Icon name="more" :size="18" :color="ink.secondary" /></view>
+      <view class="db-icon" @tap="toggleOpen" :accessibility-element="true" :accessibility-label="iconLabel(ui.nowPlayingOpen ? 'chevronDown' : 'chevronUp')">
         <Icon :name="ui.nowPlayingOpen ? 'chevronDown' : 'chevronUp'" :size="20" :color="ink.secondary" />
       </view>
     </view>

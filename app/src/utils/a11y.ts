@@ -1,0 +1,70 @@
+/**
+ * Nomi in italiano dei pulsanti a sola icona, letti da TalkBack e VoiceOver.
+ * Un pulsante con un nome proprio (es. «Apri la coda») lo passa a mano;
+ * altrimenti vale quello dell'icona.
+ */
+import type { IconName } from '../components/icons'
+
+const LABELS: Partial<Record<IconName, string>> = {
+  devices: 'Dispositivi',
+  together: 'Ascolta con…',
+  home: 'Home',
+  search: 'Cerca',
+  folder: 'Cartella',
+  bookmark: 'Aggiungi un segnalibro',
+  bookmarkFill: 'Togli il segnalibro',
+  library: 'Libreria',
+  stats: 'Statistiche',
+  play: 'Riproduci',
+  pause: 'Pausa',
+  next: 'Brano successivo',
+  prev: 'Brano precedente',
+  skipNext: 'Avanti di 30 secondi',
+  skipPrev: 'Indietro di 15 secondi',
+  shuffle: 'Riproduzione casuale',
+  repeat: 'Ripeti',
+  repeatOne: 'Ripeti il brano',
+  heart: 'Mi piace',
+  heartFill: 'Togli Mi piace',
+  more: 'Altre azioni',
+  help: 'Aiuto',
+  chevronUp: 'Chiudi',
+  chevronDown: 'Chiudi il player',
+  chevronLeft: 'Indietro',
+  chevronRight: 'Apri',
+  cast: 'Trasmetti',
+  castOn: 'Trasmissione attiva',
+  download: 'Scarica',
+  downloaded: 'Scaricato',
+  timer: 'Timer di spegnimento',
+  eq: 'Audio',
+  plus: 'Aggiungi',
+  close: 'Chiudi',
+  check: 'Fatto',
+  queue: 'Coda',
+  lyrics: 'Testo',
+  sliders: 'Personalizza',
+  edit: 'Modifica',
+  eye: 'Mostra',
+  eyeOff: 'Nascondi',
+  arrowUp: 'Sposta su',
+  arrowDown: 'Sposta giù',
+  radio: 'Avvia la radio',
+  trash: 'Elimina',
+  user: 'Account',
+  sparkle: 'Novità',
+  playNext: 'Riproduci dopo',
+  addList: 'Aggiungi a una playlist',
+  translate: 'Traduci',
+  share: 'Condividi',
+  volume: 'Volume',
+  volumeOff: 'Audio disattivato',
+  link: 'Copia il link',
+  info: 'Informazioni',
+  refresh: 'Aggiorna',
+  qr: 'Codice QR',
+}
+
+export function iconLabel(name: string | undefined | null): string {
+  return (name && LABELS[name as IconName]) || ''
+}

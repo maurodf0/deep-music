@@ -14,6 +14,8 @@ import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import { blockSheetDrag } from '../composables/sheetDrag'
+import { errorText } from '../utils/errors'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Importa una playlist da Spotify (link pubblico, anche da «Condividi → Deep»)
@@ -66,7 +68,7 @@ async function run() {
     result.value = mode.value === 'spotify' ? await api.import.spotify(link.value.trim()) : await api.import.text(listText.value)
     if (!result.value.tracks.length) error.value = 'Nessun brano trovato su YouTube Music'
   } catch (e) {
-    error.value = e instanceof Error ? e.message : 'Importazione non riuscita'
+    error.value = errorText(e)
   } finally {
     busy.value = false
     if (stepTimer) clearInterval(stepTimer)
@@ -194,8 +196,8 @@ function play() {
               <Icon name="plus" :size="18" :color="onAccentColor" />
               <text class="imp-go-t imp-go-t--icon" :style="{ color: onAccentColor }">Salva in Libreria</text>
             </view>
-            <view class="imp-round" @tap="play"><Icon name="play" :size="20" :color="iconColor" /></view>
-            <view class="imp-round" @tap="reset"><Icon name="close" :size="20" :color="iconColor" /></view>
+            <view class="imp-round" @tap="play" :accessibility-element="true" :accessibility-label="iconLabel('play')"><Icon name="play" :size="20" :color="iconColor" /></view>
+            <view class="imp-round" @tap="reset" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="20" :color="iconColor" /></view>
           </view>
         </view>
   </BottomSheet>

@@ -11,6 +11,7 @@ import { formatTime, trackSubtitle } from '../utils/format'
 import Artwork from './Artwork.vue'
 import EqBars from './EqBars.vue'
 import Icon from './Icon.vue'
+import { iconLabel } from '../utils/a11y'
 
 const props = withDefaults(
   defineProps<{
@@ -65,7 +66,7 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
     </view>
 
     <text v-if="showDuration && track.duration" class="track-dur" :style="{ color: tone.text3 }">{{ formatTime(track.duration) }}</text>
-    <view class="track-more" @tap.stop="ui.openTrackSheet(track, playlistId)">
+    <view class="track-more" @tap.stop="ui.openTrackSheet(track, playlistId)" :accessibility-element="true" :accessibility-label="iconLabel('more')">
       <Icon name="more" :size="20" :color="tone.text2" />
     </view>
   </view>

@@ -13,6 +13,7 @@ import { computed } from 'vue-lynx'
 import { useScheme } from '../../composables/useSurface'
 import type { IconName } from '../icons'
 import Icon from '../Icon.vue'
+import { iconLabel } from '../../utils/a11y'
 
 export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined' | 'scrim'
 
@@ -84,7 +85,7 @@ function onTap() {
     :class="shapeClass"
     :style="style"
     :accessibility-element="true"
-    :accessibility-label="label"
+    :accessibility-label="label || iconLabel(icon)"
     @tap.stop="onTap"
   >
     <Icon :name="icon" :size="dims.icon" :color="color ?? colors.fg" />

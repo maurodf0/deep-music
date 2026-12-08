@@ -84,7 +84,7 @@ async function send() {
     <scroll-view class="sv-body" :style="{ height: `${bodyH}px` }" scroll-orientation="vertical" @touchstart="blockSheetDrag">
       <text class="sv-q">Quanto ti piace Deep?</text>
       <view class="row sv-stars">
-        <view v-for="n in 5" :key="n" class="sv-star" @tap="a.rating = a.rating === n ? 0 : n">
+        <view v-for="n in 5" :key="n" class="sv-star" @tap="a.rating = a.rating === n ? 0 : n" :accessibility-element="true" :accessibility-label="`Voto ${n} su 5`">
           <Icon :name="n <= a.rating ? 'heartFill' : 'heart'" :size="30" :color="n <= a.rating ? prefs.accent.colors[0] : 'rgba(255,255,255,0.35)'" />
         </view>
       </view>

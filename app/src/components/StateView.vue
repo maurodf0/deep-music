@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
+import { computed } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
 import { usePrefsStore } from '../stores/prefs'
@@ -9,9 +10,10 @@ import { useScheme } from '../composables/useSurface'
 import Icon from './Icon.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
+import { friendlyError } from '../utils/errors'
 
 /** Stati di caricamento / errore / vuoto, coerenti in tutta l'app. */
-withDefaults(
+const props = withDefaults(
   defineProps<{
     kind: 'loading' | 'error' | 'empty'
     title?: string
@@ -26,6 +28,23 @@ const emit = defineEmits<{ (e: 'retry'): void; (e: 'action'): void }>()
 const router = useRouter()
 const prefs = usePrefsStore()
 const scheme = useScheme()
+
+/** errore spiegato: il testo tecnico non arriva mai sullo schermo */
+const err = computed(() => (props.kind === 'error' ? friendlyError(props.message) : null))
+const shownTitle = computed(() => {
+  if (props.kind !== 'error') return props.title ?? 'Niente da mostrare'
+  // offline o accesso scaduto: il titolo dice la causa; altrimenti quello della pagina
+  return err.value!.action !== 'retry' ? err.value!.title : props.title ?? err.value!.title
+})
+const shownMessage = computed(() => (props.kind === 'error' ? err.value!.message : props.message))
+const errIcon = computed<IconName>(() => (err.value?.action === 'login' ? 'user' : err.value?.action === 'offline' ? 'wifiOff' : 'refresh'))
+const second = computed(() =>
+  err.value?.action === 'offline'
+    ? { label: 'Apri Scaricati', go: '/offline' }
+    : err.value?.action === 'login'
+      ? { label: 'Account', go: '/settings/account' }
+      : null,
+)
 </script>
 
 <template>
@@ -43,14 +62,14 @@ const scheme = useScheme()
           :spin="kind === 'empty' && !prefs.state.reduceMotion ? 28 : 0"
         />
         <view class="state-glyph">
-          <Icon :name="icon ?? (kind === 'error' ? 'wifiOff' : 'note')" :size="36" :color="kind === 'empty' ? scheme.onPrimaryContainer : scheme.onSurfaceVariant" />
+          <Icon :name="icon ?? (kind === 'error' ? errIcon : 'note')" :size="36" :color="kind === 'empty' ? scheme.onPrimaryContainer : scheme.onSurfaceVariant" />
         </view>
       </view>
-      <text class="state-title">{{ title ?? (kind === 'error' ? 'Qualcosa è andato storto' : 'Niente da mostrare') }}</text>
-      <text v-if="message" class="state-msg">{{ message }}</text>
+      <text class="state-title">{{ shownTitle }}</text>
+      <text v-if="shownMessage" class="state-msg">{{ shownMessage }}</text>
       <view v-if="kind === 'error'" class="row state-actions">
         <view class="state-btn m3s-md-round" :style="{ backgroundColor: scheme.primary }" @tap="emit('retry')"><text class="state-btn-t" :style="{ color: scheme.onPrimary }">Riprova</text></view>
-        <view class="state-btn state-settings m3s-md-round" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="router.push('/settings')"><text class="state-btn-t" :style="{ color: scheme.onSecondaryContainer }">Impostazioni</text></view>
+        <view v-if="second" class="state-btn state-settings m3s-md-round" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="router.push(second.go)"><text class="state-btn-t" :style="{ color: scheme.onSecondaryContainer }">{{ second.label }}</text></view>
       </view>
       <view v-else-if="action" class="row state-actions">
         <view class="state-btn m3s-md-round" :style="{ backgroundColor: scheme.primary }" @tap="emit('action')"><text class="state-btn-t" :style="{ color: scheme.onPrimary }">{{ action }}</text></view>

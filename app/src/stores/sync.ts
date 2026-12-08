@@ -11,6 +11,7 @@ import { playContext, usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
 import { useUiStore } from './ui'
+import { errorText } from '../utils/errors'
 
 /** posizione attuale stimata di un brano remoto */
 export function livePos(np: RemoteNowPlaying) {
@@ -165,7 +166,7 @@ export const useSyncStore = defineStore('sync', () => {
     try {
       return await fn()
     } catch (e) {
-      error.value = (e as Error)?.message || 'Operazione non riuscita'
+      error.value = errorText(e)
       return null
     } finally {
       busy.value = false

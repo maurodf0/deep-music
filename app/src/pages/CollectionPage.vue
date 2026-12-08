@@ -29,6 +29,7 @@ import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
 import { artistNames, formatDuration, formatTime, fitFont } from '../utils/format'
+import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'CollectionPage' })
 
@@ -317,7 +318,7 @@ function openShare() {
                   @input="onDraftInput"
                   @confirm="saveEdit"
                 />
-                <view class="cp-edit-ok" :style="{ backgroundColor: surface.primaryBg }" @tap="saveEdit">
+                <view class="cp-edit-ok" :style="{ backgroundColor: surface.primaryBg }" @tap="saveEdit" :accessibility-element="true" :accessibility-label="iconLabel('check')">
                   <Icon name="check" :size="18" :color="surface.primaryText" />
                 </view>
               </view>
@@ -382,7 +383,7 @@ function openShare() {
                 <text class="cp-bm-time-t" :style="{ color: surface.chipText }">{{ formatTime(b.pos) }}</text>
               </view>
               <text class="fill cp-bm-t" text-maxline="1" :style="{ color: surface.text1 }">{{ b.track.title }}</text>
-              <view class="cp-bm-x" @tap.stop="removeBookmark(b.id)"><Icon name="close" :size="16" :color="surface.text2" /></view>
+              <view class="cp-bm-x" @tap.stop="removeBookmark(b.id)" :accessibility-element="true" :accessibility-label="iconLabel('close')"><Icon name="close" :size="16" :color="surface.text2" /></view>
             </view>
           </view>
 

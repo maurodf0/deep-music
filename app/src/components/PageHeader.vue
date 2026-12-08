@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 
 import { safeAreaTop } from '../config'
 import Icon from './Icon.vue'
+import { iconLabel } from '../utils/a11y'
 
 /**
  * Intestazione delle pagine secondarie: tasto indietro e titolo sulla stessa
@@ -16,7 +17,7 @@ const top = safeAreaTop()
 <template>
   <view class="ph" :style="{ paddingTop: `${top + 10}px` }">
     <view class="row ph-row">
-      <view class="ph-back" @tap="router.back()">
+      <view class="ph-back" @tap="router.back()" :accessibility-element="true" :accessibility-label="iconLabel('chevronLeft')">
         <Icon name="chevronLeft" :size="22" />
       </view>
       <text class="ph-title" text-maxline="1">{{ title }}</text>
@@ -35,10 +36,11 @@ const top = safeAreaTop()
   min-height: 48px;
 }
 .ph-back {
-  width: 40px;
-  height: 40px;
-  border-radius: 20px;
-  margin-right: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  margin-left: -4px;
+  margin-right: 8px;
   align-items: center;
   justify-content: center;
   background-color: var(--surface-2);
