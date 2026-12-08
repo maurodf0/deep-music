@@ -26,7 +26,7 @@ import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'SearchPage' })
 
-type Filter = 'all' | 'songs' | 'lyrics' | 'albums' | 'artists' | 'playlists' | 'videos'
+type Filter = 'all' | 'songs' | 'lyrics' | 'albums' | 'artists' | 'playlists'
 const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'all', label: 'Tutto' },
   { key: 'songs', label: 'Brani' },
@@ -34,7 +34,6 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'albums', label: 'Album' },
   { key: 'artists', label: 'Artisti' },
   { key: 'playlists', label: 'Playlist' },
-  { key: 'videos', label: 'Video' },
 ]
 
 const router = useRouter()
@@ -239,10 +238,6 @@ const scheme = useScheme()
             </view>
           </template>
 
-          <view v-if="showFilter('videos') && r.videos.length" class="section">
-            <SectionHeader title="Video" />
-            <TrackRow v-for="(t, i) in r.videos" :key="t.id" :track="t" @play="player.playQueue(r.videos, i, { context: playContext('search', `Ricerca · ${r.query}`) })" />
-          </view>
         </template>
       </view>
 

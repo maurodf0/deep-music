@@ -208,7 +208,9 @@ export function toShelfItem(node: Node): ShelfItem | null {
 export function toShelf(section: Node): Shelf | null {
   const title = text(section.header?.title ?? section.title)
   const contents: Node[] = section.contents ?? []
-  const items = contents.map(toShelfItem).filter(Boolean) as ShelfItem[]
+  // Deep per ora è solo musica: niente sezioni di video né video musicali
+  if (/\bvideo/i.test(title)) return null
+  const items = (contents.map(toShelfItem).filter(Boolean) as ShelfItem[]).filter((i) => !(i.type === 'track' && i.track.isVideo))
   if (!title || !items.length) return null
 
   const firstNode = contents[0]

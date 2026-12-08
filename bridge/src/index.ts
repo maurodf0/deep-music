@@ -566,8 +566,10 @@ app.get('/api/search', async (c) => {
       const key = it.type === 'track' ? it.track.id : it.collection.id
       if (seen.has(key)) return
       seen.add(key)
-      if (it.type === 'track') (it.track.isVideo ? out.videos : out.songs).push(it.track)
-      else if (it.collection.kind === 'album') out.albums.push(it.collection)
+      // i video musicali non si mostrano (Deep per ora è solo musica)
+      if (it.type === 'track') {
+        if (!it.track.isVideo) out.songs.push(it.track)
+      } else if (it.collection.kind === 'album') out.albums.push(it.collection)
       else if (it.collection.kind === 'artist') out.artists.push(it.collection)
       else out.playlists.push(it.collection)
     }
@@ -755,7 +757,7 @@ app.get('/api/artist/:id', async (c) => {
     const sections: Node[] = artist.sections ?? []
     const songsShelf = sections.find((s) => s.type === 'MusicShelf')
     const artwork = artworkOf(h, 1080)
-    const topTracks = (songsShelf?.contents ?? []).map((n: Node) => toTrack(n)).filter(Boolean) as Track[]
+    const topTracks = (songsShelf?.contents ?? []).map((n: Node) => toTrack(n)).filter((t: Track | null): t is Track => !!t && !t.isVideo)
     const shelves = shelvesOf(sections.filter((s) => s !== songsShelf))
     await fixArtworks([...topTracks, ...shelfTracks(shelves)])
     const name = text(h.title)
