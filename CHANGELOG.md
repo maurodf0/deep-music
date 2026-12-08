@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.22.1 — 2026-12-08
+
+- Modalità Natale: la neve non si ferma più dopo un cambio di pagina o al ritorno nell'app, ed è più leggera (meno fiocchi, luci che brillano a turno)
+
 ## 0.22.0 — 2026-12-08
 
 - Modalità Natale fino al 6 gennaio: playlist delle feste in cima alla Home, neve leggera, luci, saluti dei giorni di festa, il conto alla rovescia e i colori in rosso di Natale finché non suona un brano (poi tornano quelli della copertina). Si spegne in Aspetto → «Modalità Natale»

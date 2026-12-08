@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue-lynx'
+import { computed, onActivated, ref } from 'vue-lynx'
 
 import { screenWidth } from '../config'
 import { LIGHTS } from '../services/christmas'
@@ -23,6 +23,9 @@ const bulbs = computed(() =>
   }),
 )
 const still = computed(() => prefs.state.reduceMotion)
+/** di ritorno sulla pagina le lucine si ricreano: Lynx ferma le animazioni delle pagine nascoste */
+const gen = ref(0)
+onActivated(() => gen.value++)
 
 /** tratto di filo tra due lampadine (ruotato) */
 function wire(a: { x: number; y: number }, b: { x: number; y: number }) {
@@ -39,7 +42,7 @@ function wire(a: { x: number; y: number }, b: { x: number; y: number }) {
 </script>
 
 <template>
-  <view class="garland" :user-interaction-enabled="false">
+  <view :key="gen" class="garland" :user-interaction-enabled="false">
     <!-- il filo: un tratto per ogni lampadina, dal punto di quella prima -->
     <view
       v-for="(b, i) in bulbs.slice(1)"
@@ -51,7 +54,7 @@ function wire(a: { x: number; y: number }, b: { x: number; y: number }) {
       v-for="(b, i) in bulbs"
       :key="i"
       class="garland-bulb"
-      :class="{ 'garland-bulb--twinkle': !still }"
+      :class="{ 'garland-bulb--twinkle': !still && i % 2 === 1 }"
       :style="{ left: `${b.x - 4}px`, top: `${b.y}px`, backgroundColor: b.color, animationDelay: b.delay, boxShadow: `0px 0px 8px ${b.color}` }"
     >
       <view class="garland-cap" />
@@ -87,7 +90,7 @@ function wire(a: { x: number; y: number }, b: { x: number; y: number }) {
   background-color: rgba(255, 255, 255, 0.35);
 }
 .garland-bulb--twinkle {
-  animation: garland-twinkle 2s ease-in-out infinite;
+  animation: garland-twinkle 3s ease-in-out infinite;
 }
 @keyframes garland-twinkle {
   0% {

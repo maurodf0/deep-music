@@ -32,7 +32,7 @@ function turnOff() {
 <template>
   <BottomSheet :open="christmasSheetOpen" :z="92" panel-class="dk-sheet xm-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="close">
     <view class="xm-top">
-      <Snowfall :height="190" :count="12" />
+      <Snowfall :height="190" :count="8" />
       <Garland />
       <view class="dk-center xm-center">
         <view class="xm-badge">
