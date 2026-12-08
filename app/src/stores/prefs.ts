@@ -127,6 +127,8 @@ interface PrefsState {
   recapPreview: boolean
   /** aggiornamenti scaricati e installati da soli (anche l'APK), senza chiedere */
   autoUpdate: boolean
+  /** statistiche d'uso anonime per il creatore (cifrate, vedi bridge/src/telemetry.ts) */
+  shareUsage: boolean
   /** versione delle preferenze: serve a migrare i predefiniti nuovi */
   v: number
 }
@@ -177,6 +179,7 @@ const DEFAULTS: PrefsState = {
   skipSilence: false,
   recapPreview: false,
   autoUpdate: true,
+  shareUsage: true,
   v: 8,
 }
 

@@ -22,6 +22,7 @@ import { useUiStore } from '../stores/ui'
 import { useUpdateStore } from '../stores/update'
 import { mix, rgba } from '../utils/color'
 import { nPlays } from '../utils/format'
+import { isCreator, refreshCreator, surveyOpen } from '../services/usage'
 
 export type SettingsSection = 'account' | 'playback' | 'offline' | 'lastfm' | 'data' | 'help' | 'about'
 /** Le 4 pagine delle Impostazioni: ognuna raccoglie più sezioni. */
@@ -216,6 +217,51 @@ function openLinkSettings() {
 }
 function replayGuide() {
   ui.openOnboarding()
+}
+
+/* ----------------------------------------- sondaggio e statistiche dell'app */
+function openSurvey() {
+  surveyOpen.value = true
+}
+/** 7 tocchi sulla versione: compare il campo per la chiave del creatore */
+const versionTaps = ref(0)
+const creatorForm = ref(false)
+function tapVersion() {
+  if (isCreator.value) return
+  versionTaps.value++
+  if (versionTaps.value >= 7) creatorForm.value = true
+}
+const creatorDraft = ref('')
+const creatorError = ref('')
+const creatorBusy = ref(false)
+async function saveCreator() {
+  if (creatorBusy.value || !creatorDraft.value.trim()) return
+  creatorBusy.value = true
+  creatorError.value = ''
+  try {
+    const r = await api.usage.setCreator(creatorDraft.value).catch(() => ({ ok: false, error: 'Motore non raggiungibile' }))
+    if (!r.ok) {
+      creatorError.value = r.error || 'Chiave non valida'
+      return
+    }
+    creatorDraft.value = ''
+    creatorForm.value = false
+    await refreshCreator()
+    ui.showToast('Chiave salvata: ora vedi le statistiche dell\'app')
+  } finally {
+    creatorBusy.value = false
+  }
+}
+const confirmCreatorOff = ref(false)
+async function removeCreator() {
+  if (!confirmCreatorOff.value) {
+    confirmCreatorOff.value = true
+    return
+  }
+  confirmCreatorOff.value = false
+  await api.usage.removeCreator().catch(() => {})
+  await refreshCreator()
+  ui.showToast('Chiave rimossa da questo dispositivo')
 }
 
 /* --------------------------------------------------------- informazioni */
@@ -494,6 +540,16 @@ const SERVICES = [
             <text class="set-bullet">• Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text>
             <text class="set-bullet">• Con l'account Google, il permesso di accesso resta solo sul telefono</text>
           </view>
+          <text class="set-label">Statistiche d'uso anonime</text>
+          <view class="set-card">
+            <view class="row set-row" @tap="prefs.state.shareUsage = !prefs.state.shareUsage">
+              <view class="fill">
+                <text class="set-row-title">Aiuta a migliorare Deep</text>
+                <text class="set-row-sub">Una volta al giorno manda quali funzioni e pagine hai usato e quante volte, con piattaforma e versione. Mai brani, ricerche, nomi o account. È cifrato: lo legge solo chi ha creato l'app.</text>
+              </view>
+              <M3Switch :on="prefs.state.shareUsage" />
+            </view>
+          </view>
           <view class="set-card set-card--gap">
             <view class="row set-row" @tap="clearHistory">
               <view class="fill">
@@ -519,6 +575,15 @@ const SERVICES = [
               <text class="set-guide-s">Il tour iniziale con tutte le funzioni di Deep</text>
             </view>
             <view class="set-guide-go" :style="{ backgroundColor: prefs.accent.colors[0] }"><Icon name="play" :size="16" :color="prefs.onAccent" /></view>
+          </view>
+          <view class="set-card set-card--gap">
+            <view class="row set-row" @tap="openSurvey">
+              <view class="fill">
+                <text class="set-row-title">Dicci la tua</text>
+                <text class="set-row-sub">Cosa ti piace, cosa non va e cosa vorresti trovare in Deep: un minuto, risposte anonime</text>
+              </view>
+              <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+            </view>
           </view>
           <view v-if="canOpenLinkSettings" class="set-card set-card--gap">
             <view class="row set-row" @tap="openLinkSettings">
@@ -547,8 +612,34 @@ const SERVICES = [
           <view class="set-about">
             <DeepLogo :size="96" />
             <text class="set-about-name">DEEP Music</text>
-            <text class="set-about-ver">Versione {{ version }} · {{ platform }}</text>
+            <text class="set-about-ver" @tap="tapVersion">Versione {{ version }} · {{ platform }}</text>
           </view>
+          <template v-if="isCreator">
+            <text class="set-label">Creatore</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="router.push('/settings/usage')">
+                <view class="fill">
+                  <text class="set-row-title">Statistiche dell'app</text>
+                  <text class="set-row-sub">Chi usa Deep, cosa usa e cosa no, risposte al sondaggio</text>
+                </view>
+                <Icon name="stats" :size="20" :color="prefs.accent.colors[0]" />
+              </view>
+              <view class="row set-row hairline-top" @tap="removeCreator">
+                <text class="set-row-title fill set-danger">{{ confirmCreatorOff ? 'Tocca di nuovo per rimuovere' : 'Rimuovi la chiave da questo dispositivo' }}</text>
+              </view>
+            </view>
+          </template>
+          <template v-else-if="creatorForm">
+            <text class="set-label">Chiave del creatore</text>
+            <view class="set-card">
+              <text class="set-field-label">Incolla la chiave privata delle statistiche (43 caratteri). Resta cifrata su questo dispositivo.</text>
+              <input class="set-input" :value="creatorDraft" placeholder="Chiave" type="password" @input="(e: any) => (creatorDraft = e.detail.value)" @confirm="saveCreator" />
+              <view class="row set-bridge-row">
+                <view class="pill pill--accent" @tap="saveCreator"><text class="pill-text">{{ creatorBusy ? 'Verifico…' : 'Sblocca' }}</text></view>
+                <text v-if="creatorError" class="set-status set-danger">{{ creatorError }}</text>
+              </view>
+            </view>
+          </template>
           <view v-if="updates.status?.enabled" class="set-card set-card--gap">
             <view class="row set-row" @tap="updates.status?.available ? (updates.open = true) : checkUpdates()">
               <view class="fill">

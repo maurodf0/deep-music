@@ -1,0 +1,77 @@
+# Archivio delle statistiche d'uso e del sondaggio (bridge/src/telemetry.ts).
+# Il relay tiene i messaggi solo per poche ore: ogni 2 ore questa azione li
+# copia, così come sono (cifrati per la chiave del creatore), nel ramo
+# `telemetria`, un file .jsonl al mese. Nessuna chiave qui: l'azione non può
+# leggere niente, solo conservare.
+name: Usage archive
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: usage-archive
+
+env:
+  TOPIC: deep-usage-cb54139b9dc4206ab5128d32
+  RELAYS: https://ntfy.sh https://ntfy.envs.net
+  BRANCH: telemetria
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Ramo dell'archivio
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git fetch --depth 1 origin "$BRANCH"; then
+            git checkout -B "$BRANCH" FETCH_HEAD
+          else
+            git checkout --orphan "$BRANCH"
+            git rm -rfq .
+            mkdir -p telemetry
+            printf '# Statistiche d%suso di Deep (cifrate)\n\nMessaggi leggibili solo con la chiave del creatore.\n' "'" > README.md
+          fi
+      - name: Copia i messaggi nuovi
+        run: |
+          mkdir -p telemetry
+          for relay in $RELAYS; do
+            curl -sf --max-time 60 "$relay/$TOPIC/json?poll=1&since=all" >> /tmp/new.jsonl || echo "relay $relay non raggiungibile"
+          done
+          touch /tmp/new.jsonl
+          node - <<'EOF'
+          const fs = require('fs')
+          const seen = new Set()
+          for (const f of fs.readdirSync('telemetry')) {
+            if (!f.endsWith('.jsonl')) continue
+            for (const line of fs.readFileSync(`telemetry/${f}`, 'utf8').split('\n')) {
+              try { seen.add(JSON.parse(line).m) } catch {}
+            }
+          }
+          let added = 0
+          for (const line of fs.readFileSync('/tmp/new.jsonl', 'utf8').split('\n')) {
+            let ev
+            try { ev = JSON.parse(line) } catch { continue }
+            if (ev.event !== 'message' || !ev.message || seen.has(ev.message)) continue
+            seen.add(ev.message)
+            const d = new Date((ev.time || Date.now() / 1000) * 1000)
+            const file = `telemetry/${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}.jsonl`
+            fs.appendFileSync(file, JSON.stringify({ t: ev.time, m: ev.message }) + '\n')
+            added++
+          }
+          console.log(`messaggi nuovi: ${added}`)
+          EOF
+      - name: Salva
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo 'niente di nuovo'; exit 0; fi
+          git commit -qm "Archivio statistiche $(date -u +%Y-%m-%dT%H:%M)"
+          git push origin "HEAD:$BRANCH"

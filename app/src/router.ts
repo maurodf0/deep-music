@@ -13,6 +13,7 @@ import SearchPage from './pages/SearchPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import SettingsSectionPage from './pages/SettingsSectionPage.vue'
 import StatsPage from './pages/StatsPage.vue'
+import UsagePage from './pages/UsagePage.vue'
 import WrappedPage from './pages/WrappedPage.vue'
 
 // Lynx non ha window.location / History API: si usa la memory history.
@@ -28,6 +29,8 @@ const router = createRouter({
     { path: '/settings', component: SettingsPage },
     { path: '/settings/appearance', component: AppearancePage },
     { path: '/settings/devices', component: DevicesPage },
+    // statistiche dell'app: solo sul dispositivo del creatore (chiave in Aiuto e info)
+    { path: '/settings/usage', component: UsagePage },
     { path: '/settings/:section(account|listening|help)', component: SettingsSectionPage, props: true },
     // indirizzi delle vecchie 7 sottopagine
     { path: '/settings/:old(playback|offline)', redirect: '/settings/listening' },

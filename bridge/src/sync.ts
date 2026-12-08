@@ -605,7 +605,7 @@ export function syncStatus() {
 
 /* -------------------------------------------- attivazione e abbinamento */
 
-function platformName() {
+export function platformName() {
   const p = process.env.DEEP_PLATFORM
   if (p) return p
   const map: Record<string, string> = { win32: 'windows', darwin: 'mac', ios: 'iphone', android: 'android' }

@@ -43,6 +43,7 @@ import { enqueue, listOffline, offlineLoudness, removeOffline, serveOffline } fr
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
+import { addUsage, clearCreatorKey, sendSurvey, setCreatorKey, setUsageEnabled, usageDashboard, usageStatus } from './telemetry.js'
 
 type Node = any
 
@@ -1106,6 +1107,18 @@ app.post('/api/lastfm/scrobble', async (c) => {
 /* ------------------------------------------------------------ aggiornamenti */
 
 /** Nuova versione su GitHub? (Android: interfaccia e motore senza APK, vedi update.ts) */
+/* statistiche d'uso anonime e sondaggio (telemetry.ts): leggibili solo dal creatore */
+app.get('/api/usage', (c) => c.json(usageStatus()))
+app.post('/api/usage/hit', async (c) => c.json(addUsage(await c.req.json().catch(() => ({})))))
+app.post('/api/usage/enabled', async (c) => c.json(setUsageEnabled(!!(await c.req.json<{ on?: boolean }>().catch(() => ({}) as { on?: boolean })).on)))
+app.post('/api/usage/survey', async (c) => c.json(await sendSurvey(await c.req.json().catch(() => ({})))))
+app.post('/api/usage/creator', async (c) => c.json(setCreatorKey((await c.req.json<{ key?: string }>().catch(() => ({}) as { key?: string })).key ?? '')))
+app.post('/api/usage/creator/remove', (c) => c.json(clearCreatorKey()))
+app.get('/api/usage/dashboard', async (c) => {
+  const d = await usageDashboard(c.req.query('force') === '1')
+  return d ? c.json(d) : c.json({ error: 'Solo il creatore di Deep vede queste statistiche' }, 403)
+})
+
 app.get('/api/update', async (c) => c.json(await checkUpdate(c.req.query('force') === '1')))
 app.post('/api/update/apk', async (c) => {
   try {

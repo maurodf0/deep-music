@@ -11,6 +11,7 @@ import type {
   ShelfItem,
   Track,
 } from '../../../shared/music'
+import type { SurveyAnswers, UsageContext, UsageDashboard } from '../../../shared/usage'
 import { defaultBridgeUrl, engineKey } from '../config'
 
 let base = normalize(defaultBridgeUrl())
@@ -329,6 +330,16 @@ export const api = {
   genres: (entries: string[]) => get<Record<string, string | null>>(`/api/genres${qs({ artists: entries.join('|') })}`, 30000),
   palette: (src: string) => get<Palette>(`/api/palette${qs({ src })}`, 8000),
   /** accesso con il telefono: QR su questo dispositivo, consenso dall'altro */
+  /** statistiche d'uso anonime, sondaggio e cruscotto del creatore */
+  usage: {
+    status: () => get<{ creator: boolean; on: boolean; pending: number }>('/api/usage', 5000),
+    hit: (ev: Record<string, number>, ctx: UsageContext) => post<{ ok: boolean }>('/api/usage/hit', { ev, ctx }, 8000),
+    enabled: (on: boolean) => post<{ ok: boolean }>('/api/usage/enabled', { on }, 5000),
+    survey: (a: SurveyAnswers) => post<{ ok: boolean; error?: string }>('/api/usage/survey', a, 30000),
+    setCreator: (key: string) => post<{ ok: boolean; error?: string }>('/api/usage/creator', { key }, 8000),
+    removeCreator: () => post<{ ok: boolean }>('/api/usage/creator/remove', {}, 5000),
+    dashboard: (force = false) => get<UsageDashboard>(`/api/usage/dashboard${force ? '?force=1' : ''}`, 60000),
+  },
   login: {
     qr: () => post<LoginQr>('/api/login/qr', {}, 15000),
     status: () => get<LoginQr | { state: 'none' }>('/api/login/qr', 5000),

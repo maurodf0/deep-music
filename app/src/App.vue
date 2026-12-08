@@ -31,6 +31,8 @@ import Onboarding from './components/Onboarding.vue'
 import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
+import SurveySheet from './components/SurveySheet.vue'
+import { startUsage, surveyOpen } from './services/usage'
 import { api, bridgeUrl } from './api/client'
 import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
 import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, sideQueueFits, viewport } from './config'
@@ -269,6 +271,16 @@ function loadFonts() {
   }
 }
 
+/** il sondaggio si propone da solo una volta: dopo almeno 7 giorni e 20 ascolti */
+function maybeAskSurvey() {
+  if (!prefs.state.onboarded || prefs.state.tips.includes('survey') || surveyOpen.value) return
+  const first = stats.plays[0]?.at
+  if (!first || Date.now() - first < 7 * 86400_000 || stats.plays.length < 20) return
+  // non sopra il player o un altro foglio: si riprova più tardi
+  if (ui.nowPlayingOpen || ui.sheetTrack || ui.shareTarget || update.open) return void setTimeout(maybeAskSurvey, 5 * 60_000)
+  surveyOpen.value = true
+}
+
 const together = useTogetherStore()
 onMounted(async () => {
   // prima le preferenze (contengono l'URL del bridge), poi il resto in parallelo
@@ -277,6 +289,9 @@ onMounted(async () => {
   await Promise.all([library.load(), stats.load()])
   account.load()
   offline.load()
+  // statistiche d'uso anonime (spegnibili) e sondaggio proposto una volta, dopo una settimana d'uso
+  startUsage(router)
+  setTimeout(maybeAskSurvey, 90_000)
   const link = initialLink()
   if (link) openLink(link)
   // nuova versione pubblicata? (solo app Android: il motore risponde enabled=false altrove)
@@ -335,6 +350,7 @@ onMounted(async () => {
     <QrLoginSheet />
     <GiveLoginSheet />
     <UpdateSheet />
+    <SurveySheet />
     <Toast />
 
     <Transition name="fade">
