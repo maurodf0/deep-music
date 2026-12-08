@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import M3Switch from '../components/m3/M3Switch.vue'
 import { ink, status } from '../utils/tokens'
-import { computed, ref } from 'vue-lynx'
+import { computed, onMounted, ref } from 'vue-lynx'
 import { useRouter } from 'vue-router'
 
 import { api } from '../api/client'
@@ -170,6 +170,22 @@ async function clearOffline() {
   confirmOffline.value = false
   await offline.remove(offline.list.tracks.map((t) => t.id))
   ui.showToast('Download eliminati')
+}
+
+/* ---------------------------------------------------- che brano è? */
+const audd = ref<{ hasToken: boolean }>({ hasToken: false })
+const auddDraft = ref('')
+onMounted(() => {
+  if (has('lastfm')) api.recognize.status().then((r) => (audd.value = r)).catch(() => {})
+})
+async function saveAudd(token: string) {
+  try {
+    audd.value = await api.recognize.setToken(token)
+    auddDraft.value = ''
+    ui.showToast(token ? 'Chiave salvata' : 'Chiave tolta')
+  } catch {
+    ui.showToast('Non sono riuscito a salvarla')
+  }
 }
 
 /* ------------------------------------------------------------ lastfm */
@@ -660,6 +676,27 @@ const SERVICES = [
             <text class="set-bullet">• Statistiche a vita su tutte le app e i dispositivi, consigli e classifiche con gli amici</text>
             <text class="set-bullet">• Senza connessione gli scrobble restano in coda e partono appena torna la rete</text>
             <text class="set-bullet">• La chiave API si crea una volta sola, gratis; puoi condividerla con i tuoi amici</text>
+          </view>
+        </template>
+
+        <!-- «Che brano è?»: chiave facoltativa del servizio di riconoscimento -->
+        <template v-if="has('lastfm') && platform === 'Android'">
+          <text class="set-group">Che brano è?</text>
+          <view class="set-card set-card--first">
+            <view class="row set-row">
+              <view class="fill">
+                <text class="set-row-title">Riconoscimento dei brani</text>
+                <text class="set-row-sub">{{ audd.hasToken ? 'Chiave AudD salvata: niente limite giornaliero' : 'Senza chiave funziona per poche ricerche al giorno' }}</text>
+              </view>
+              <view v-if="audd.hasToken" class="pill set-btn" @tap="saveAudd('')"><text class="pill-text">Togli</text></view>
+            </view>
+            <template v-if="!audd.hasToken">
+              <text class="set-field-label">Chiave API AudD (da dashboard.audd.io)</text>
+              <input class="set-input" :value="auddDraft" placeholder="api_token" type="password" @input="(e: any) => (auddDraft = e.detail.value)" @confirm="saveAudd(auddDraft)" />
+              <view class="row set-bridge-row">
+                <view class="pill pill--accent" @tap="saveAudd(auddDraft)"><text class="pill-text">Salva la chiave</text></view>
+              </view>
+            </template>
           </view>
         </template>
 

@@ -11,6 +11,9 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import android.speech.RecognizerIntent
+import org.json.JSONObject
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -179,4 +182,36 @@ class MainActivity : ComponentActivity() {
     }
 
     fun moveToBack() = moveTaskToBack(true)
+
+    /* ------------------------------------------------ voce e microfono */
+    private val speech = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+        val out = JSONObject()
+        if (!text.isNullOrBlank()) out.put("text", text) else out.put("error", if (r.resultCode == RESULT_CANCELED) "cancel" else "none")
+        JsEvents.send("deepVoice", out.toString())
+    }
+
+    /** Ricerca a voce: il riconoscimento vocale di sistema (Google), in italiano. */
+    fun startVoice() {
+        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag())
+            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Cosa vuoi ascoltare?")
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        runCatching { speech.launch(i) }.onFailure { JsEvents.send("deepVoice", "{\"error\":\"unavailable\"}") }
+    }
+
+    private var hearSeconds = 8
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) SongEar.record(cacheDir, hearSeconds) else JsEvents.send("deepHeard", "{\"error\":\"permission\"}")
+    }
+
+    /** Riconosci il brano: qualche secondo dal microfono (chiede il permesso la prima volta). */
+    fun startHearing(seconds: Int) {
+        hearSeconds = seconds
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) SongEar.record(cacheDir, seconds)
+        else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    fun stopHearing() = SongEar.cancel()
 }

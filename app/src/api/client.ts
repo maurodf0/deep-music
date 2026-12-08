@@ -326,6 +326,12 @@ export const api = {
     settings: (s: { limitMb?: number; cleanDays?: number }) =>
       request<OfflineList>('/api/offline/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }, 8000),
   },
+  recognize: {
+    status: () => get<{ hasToken: boolean }>('/api/recognize', 8000),
+    file: (path: string) => post<{ result: { title: string; artist: string; album?: string; track?: Track } | null }>('/api/recognize', { path }, 30000),
+    setToken: (token: string) =>
+      request<{ hasToken: boolean }>('/api/recognize/token', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }, 8000),
+  },
   lastfm: {
     status: () => get<LastfmStatus>('/api/lastfm', 8000),
     login: (username: string, password: string, key?: string, secret?: string) =>

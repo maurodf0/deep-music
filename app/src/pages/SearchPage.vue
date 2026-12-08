@@ -23,6 +23,8 @@ import { usePrefsStore } from '../stores/prefs'
 import { mix, moodColor } from '../utils/color'
 import { artistNames } from '../utils/format'
 import { iconLabel } from '../utils/a11y'
+import { hasVoice, listenVoice } from '../services/voice'
+import { useUiStore } from '../stores/ui'
 
 defineOptions({ name: 'SearchPage' })
 
@@ -91,6 +93,18 @@ function submit(q = input.value) {
   prefs.addRecentSearch(v)
 }
 
+/* ricerca a voce (Android) e «Che brano è?» */
+const ui = useUiStore()
+const voiceOk = hasVoice()
+async function voice() {
+  try {
+    const text = await listenVoice()
+    if (text) submit(text)
+  } catch (e) {
+    ui.showToast((e as Error).message)
+  }
+}
+
 function onInput(e: { detail?: { value?: string } }) {
   input.value = e.detail?.value ?? ''
 }
@@ -132,6 +146,9 @@ const scheme = useScheme()
         />
         <view v-if="input" class="search-clear" @tap="clear" :accessibility-element="true" :accessibility-label="iconLabel('close')">
           <Icon name="close" :size="20" :color="ink.secondary" />
+        </view>
+        <view v-else-if="voiceOk" class="search-clear" @tap="voice" :accessibility-element="true" accessibility-label="Cerca a voce">
+          <Icon name="mic" :size="22" :color="ink.secondary" />
         </view>
       </view>
 
@@ -243,6 +260,16 @@ const scheme = useScheme()
 
       <!-- stato iniziale: recenti + sfoglia -->
       <view v-else>
+        <view v-if="voiceOk" class="row search-hear" :style="{ backgroundColor: scheme.primaryContainer }" @tap="ui.recognizeOpen = true">
+          <view class="search-hear-ic" :style="{ backgroundColor: scheme.primary }">
+            <Icon name="ear" :size="24" :color="scheme.onPrimary" />
+          </view>
+          <view class="fill">
+            <text class="search-hear-t" :style="{ color: scheme.onPrimaryContainer }">Che brano è?</text>
+            <text class="search-hear-s" :style="{ color: scheme.onPrimaryContainer }">Fai ascoltare a Deep la musica intorno a te</text>
+          </view>
+          <Icon name="chevronRight" :size="18" :color="scheme.onPrimaryContainer" />
+        </view>
         <view v-if="prefs.state.recentSearches.length" class="section">
           <SectionHeader title="Ricerche recenti" action="Cancella" @action="prefs.clearRecentSearches()" />
           <scroll-view class="h-scroll" scroll-orientation="horizontal">
@@ -298,6 +325,29 @@ const scheme = useScheme()
 }
 .search-input::placeholder {
   color: rgba(235, 235, 245, 0.5);
+}
+.search-hear {
+  align-items: center;
+  margin: 16px 16px 0 16px;
+  padding: 14px 16px;
+  border-radius: var(--shape-card);
+}
+.search-hear-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  align-items: center;
+  justify-content: center;
+  margin-right: 14px;
+}
+.search-hear-t {
+  font-size: var(--fs-title-m);
+  font-weight: 700;
+}
+.search-hear-s {
+  font-size: var(--fs-body-s);
+  margin-top: 2px;
+  opacity: 0.85;
 }
 .search-clear {
   width: 40px;

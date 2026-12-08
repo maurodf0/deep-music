@@ -79,6 +79,12 @@ declare global {
           keepAwake?(on: boolean): void
           dim?(level: number): void
         }
+        /** Ricerca a voce e microfono per «Che brano è?» (eventi deepVoice / deepHeard) */
+        DeepVoice?: {
+          listen(): void
+          hear(seconds: number): void
+          stopHearing(): void
+        }
         /** Sveglia con la musica (AlarmManager) */
         DeepAlarm?: {
           set(json: string): void

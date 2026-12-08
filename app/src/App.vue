@@ -35,6 +35,7 @@ import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
 import ChristmasSheet from './components/ChristmasSheet.vue'
 import EqSheet from './components/EqSheet.vue'
+import RecognizeSheet from './components/RecognizeSheet.vue'
 import SurveySheet from './components/SurveySheet.vue'
 import { christmasSheetOpen, inChristmasSeason } from './services/christmas'
 import { startUsage, surveyOpen } from './services/usage'
@@ -171,6 +172,7 @@ onNativeEvent('deepBack', () => {
   if (ui.togetherOpen) return (ui.togetherOpen = false)
   if (ui.dedica) return (ui.dedica = null)
   if (ui.friendsOpen) return (ui.friendsOpen = false)
+  if (ui.recognizeOpen) return (ui.recognizeOpen = false)
   if (ui.carOpen) return (ui.carOpen = false)
   if (bedside.open) return bedside.close()
   if (ui.giveLogin) return (ui.giveLogin = null)
@@ -435,6 +437,7 @@ onMounted(async () => {
     <SurveySheet />
     <ChristmasSheet />
     <EqSheet />
+    <RecognizeSheet />
     <Toast />
 
     <Transition name="fade" :duration="270">

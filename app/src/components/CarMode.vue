@@ -12,6 +12,8 @@ import { useUiStore } from '../stores/ui'
 import { rgba } from '../utils/color'
 import { artistNames, hiRes } from '../utils/format'
 import type { IconName } from './icons'
+import { api } from '../api/client'
+import { hasVoice, listenVoice } from '../services/voice'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 
@@ -51,6 +53,27 @@ const onAccent = computed(() => surface.value.primaryText)
 function press(fn: () => void) {
   haptic('tick')
   fn()
+}
+
+/* «Metti …»: detto a voce, parte il primo brano trovato e poi una radio */
+const voiceOk = hasVoice()
+const voiceMsg = ref('')
+async function voice() {
+  haptic('tick')
+  try {
+    const text = await listenVoice()
+    if (!text) return
+    voiceMsg.value = `Cerco «${text}»…`
+    const q = text.replace(/^(metti|riproduci|suona|fammi sentire|ascolta)\s+/i, '')
+    const r = await api.search(q)
+    const t = r.top?.type === 'track' ? r.top.track : r.songs[0]
+    if (t) {
+      player.startRadio(t)
+      voiceMsg.value = ''
+    } else voiceMsg.value = `Niente per «${q}»`
+  } catch (e) {
+    voiceMsg.value = (e as Error).message
+  }
 }
 
 /* scorciatoie: si avviano con un tocco, senza scegliere da un elenco */
@@ -138,6 +161,11 @@ const shortcuts = computed<Shortcut[]>(() => [
     </view>
 
     <view class="fill" />
+    <text v-if="voiceMsg" class="car-msg">{{ voiceMsg }}</text>
+    <view v-if="voiceOk" class="row car-voice" :style="{ backgroundColor: accent }" @tap="voice" :accessibility-element="true" accessibility-label="Cerca a voce">
+      <Icon name="mic" :size="32" :color="onAccent" />
+      <text class="car-voice-t" :style="{ color: onAccent }">Dimmi cosa vuoi ascoltare</text>
+    </view>
     <view class="car-grid">
       <view
         v-for="s in shortcuts"
@@ -255,6 +283,23 @@ const shortcuts = computed<Shortcut[]>(() => [
 }
 .car-empty {
   padding: 40px 20px;
+}
+.car-msg {
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.8);
+  margin: 0 20px 10px 20px;
+}
+.car-voice {
+  height: 76px;
+  margin: 0 20px 8px 20px;
+  border-radius: 38px;
+  align-items: center;
+  justify-content: center;
+}
+.car-voice-t {
+  font-size: 21px;
+  font-weight: 700;
+  margin-left: 12px;
 }
 .car-grid {
   display: flex;

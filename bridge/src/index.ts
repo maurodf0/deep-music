@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
 import { networkInterfaces } from 'node:os'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import type {
@@ -39,6 +39,7 @@ import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, 
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
+import { recognizeFile, recognizeStatus, setRecognizeToken } from './recognize.js'
 import { enforceLimits, enqueue, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
@@ -1223,6 +1224,30 @@ app.post('/api/account/like/:id', async (c) => {
   if (like) await yt.interact.like(c.req.param('id'))
   else await yt.interact.removeRating(c.req.param('id'))
   return c.json({ ok: true })
+})
+
+/* ---------------------------------------------------------- che brano è? */
+app.get('/api/recognize', (c) => c.json(recognizeStatus()))
+app.put('/api/recognize/token', async (c) => {
+  const { token } = await c.req.json<{ token: string }>()
+  return c.json(setRecognizeToken(token ?? ''))
+})
+/** Body: { path } — il WAV registrato dall'app (vedi android SongEar.kt). */
+app.post('/api/recognize', async (c) => {
+  const { path: file } = await c.req.json<{ path: string }>()
+  try {
+    const r = await recognizeFile(String(file ?? ''))
+    if (r?.track) await fixArtworks([r.track])
+    return c.json({ result: r })
+  } catch (err) {
+    return c.json({ error: String((err as Error)?.message ?? err) }, 502)
+  } finally {
+    try {
+      if (/\/heard\.wav$/.test(String(file))) rmSync(String(file), { force: true })
+    } catch {
+      /* già tolto */
+    }
+  }
 })
 
 /* ------------------------------------------------------------------- lastfm */
