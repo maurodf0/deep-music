@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, watch } from 'vue-lynx'
+import { computed, nextTick, onMounted, watch } from 'vue-lynx'
 import { animateById } from './utils/measure'
 import { RouterView, useRouter } from 'vue-router'
 
@@ -68,16 +68,13 @@ const router = useRouter()
 
 /**
  * Colori delle pagine tenute vive (KeepAlive). Su Lynx un cambio delle
- * variabili CSS del tema non sempre arriva agli elementi di una pagina già
- * disegnata: tornandoci si vedevano card ancora rosse di Natale o del brano
- * prima, finché non le si toccava. Ogni pagina ricorda con che colori è stata
- * aperta; se nel frattempo il tema è cambiato, si ridisegna da capo.
+ * variabili CSS del tema non sempre arriva agli elementi di una pagina staccata
+ * dallo schermo. Prima ogni pagina si ricostruiva da zero se il colore era
+ * cambiato, ma col colore dalla copertina succedeva a ogni brano: la pagina
+ * nuova impiegava fino a un secondo e mezzo per comparire, o restava vuota.
+ * Ora le variabili del tema stanno anche sulla radice di ogni pagina
+ * (vedi :style sul component): si aggiornano lì, anche mentre è in memoria.
  */
-const pageTheme = reactive<Record<string, string>>({})
-router.beforeEach((to) => {
-  pageTheme[to.fullPath] = prefs.scheme.primary
-})
-const pageKey = (fullPath: string) => `${fullPath}#${pageTheme[fullPath] ?? ''}`
 router.afterEach((to, from) => {
   if (ui.reduceMotion || !from.matched.length || to.path === from.path) return
   void nextTick(() =>
@@ -421,7 +418,7 @@ onMounted(async () => {
           <!-- la radice di ogni pagina che è una <view> ha :flatten="false": su
                Android una view «appiattita» appena creata restava senza contenuto -->
           <KeepAlive :max="10">
-            <component :is="Component" :key="pageKey(route.fullPath)" />
+            <component :is="Component" :key="route.fullPath" :style="prefs.themeVars" />
           </KeepAlive>
         </RouterView>
       </view>

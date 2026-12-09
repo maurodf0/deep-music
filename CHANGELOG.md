@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.6
+
+- Pagine vuote o lente a comparire: con il colore dalla copertina, a ogni brano nuovo tutte le pagine venivano buttate e ricostruite da zero, e sul telefono la ricostruzione a volte restava vuota o impiegava più di un secondo. Ora le pagine restano in memoria e prendono il colore nuovo da sole
+- In Impostazioni, «Aiuto e info» mostra la versione davvero in uso (prima quella dell'app installata, ferma all'ultimo APK)
+
 ## 0.24.5
 
 - Niente più schermo vuoto tra una tab e l'altra: la pagina nuova sostituisce subito la vecchia, con un'entrata leggera che parte già visibile. Prima la vecchia usciva del tutto e la nuova arrivava solo dopo, e nel mezzo si vedeva solo lo sfondo

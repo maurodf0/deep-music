@@ -15,6 +15,7 @@ import { useAccountStore } from '../stores/account'
 import { useSyncStore } from '../stores/sync'
 import { useOfflineStore } from '../stores/offline'
 import { usePrefsStore } from '../stores/prefs'
+import { useUpdateStore } from '../stores/update'
 
 defineOptions({ name: 'SettingsPage' })
 
@@ -23,6 +24,7 @@ const account = useAccountStore()
 const sync = useSyncStore()
 const offline = useOfflineStore()
 const router = useRouter()
+const updates = useUpdateStore()
 
 interface Row {
   path: string
@@ -87,7 +89,7 @@ const rows = computed<Row[]>(() => {
       shape: 'flower',
       tone: 'secondary',
     },
-    { path: '/settings/help', title: 'Aiuto e info', sub: `Guida, privacy · Deep Music ${appVersion()}`, icon: 'help', shape: 'gem', tone: 'neutral' },
+    { path: '/settings/help', title: 'Aiuto e info', sub: `Guida, privacy · Deep Music ${updates.status?.current ?? appVersion()}`, icon: 'help', shape: 'gem', tone: 'neutral' },
   ]
 })
 /** ogni sezione ha la sua forma M3 e il suo ruolo tonale, come le impostazioni di Android 16 */
