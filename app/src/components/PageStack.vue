@@ -24,7 +24,7 @@
  *
  * Tutti i passaggi finiscono nel registro di diagnostica (services/diag).
  */
-import { computed, nextTick, ref, shallowRef } from 'vue-lynx'
+import { computed, nextTick, nodeOps, ref, shallowRef } from 'vue-lynx'
 import { useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 
 import { diag, rectOf } from '../services/diag'
@@ -76,41 +76,96 @@ const MOTION: Record<Exclude<Motion, 'none'>, {
   inMs: number
   outMs: number
 }> = {
-  // cambio tab: dissolvenza incrociata, la nuova affiora appena da dietro
+  // cambio tab: la vecchia si allontana appena e sfuma, la nuova si accende;
+  // il movimento vero lo fanno i blocchi della pagina, uno dopo l'altro (stagger)
   tab: {
-    in: [{ opacity: 0, transform: 'scale(0.985)' }, { opacity: 1, transform: 'scale(1)' }],
-    out: [{ opacity: 1 }, { opacity: 0 }],
-    inMs: 360,
-    outMs: 160,
-  },
-  // dentro una pagina (album, artista, impostazioni): la nuova scivola da destra
-  forward: {
-    in: [{ opacity: 0, transform: 'translateX(32px)' }, { opacity: 1, transform: 'translateX(0px)' }],
-    out: [{ opacity: 1, transform: 'translateX(0px)' }, { opacity: 0, transform: 'translateX(-24px)' }],
-    inMs: 380,
-    outMs: 200,
-  },
-  // indietro: il percorso inverso
-  back: {
-    in: [{ opacity: 0, transform: 'translateX(-24px)' }, { opacity: 1, transform: 'translateX(0px)' }],
-    out: [{ opacity: 1, transform: 'translateX(0px)' }, { opacity: 0, transform: 'translateX(32px)' }],
-    inMs: 340,
+    in: [{ opacity: 0 }, { opacity: 1 }],
+    out: [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.97)' }],
+    inMs: 260,
     outMs: 180,
+  },
+  // dentro una pagina (album, artista, impostazioni): la nuova arriva da destra,
+  // quella sotto arretra un po' e si scurisce, come una carta posata sopra
+  forward: {
+    in: [{ opacity: 0, transform: 'translateX(56px)' }, { opacity: 1, transform: 'translateX(0px)' }],
+    out: [{ opacity: 1, transform: 'translateX(0px) scale(1)' }, { opacity: 0, transform: 'translateX(-28px) scale(0.96)' }],
+    inMs: 440,
+    outMs: 260,
+  },
+  // indietro: la carta se ne va a destra e quella sotto torna avanti
+  back: {
+    in: [{ opacity: 0, transform: 'translateX(-28px) scale(0.96)' }, { opacity: 1, transform: 'translateX(0px) scale(1)' }],
+    out: [{ opacity: 1, transform: 'translateX(0px)' }, { opacity: 0, transform: 'translateX(56px)' }],
+    inMs: 400,
+    outMs: 220,
   },
 }
 
-/** Anima il contenitore e annulla comunque l'animazione poco dopo la sua fine. */
-function animate(id: string, frames: Array<Record<string, string | number>>, ms: number, easing: string) {
+/* Stagger: i primi blocchi della pagina salgono e si accendono uno dopo l'altro. */
+const STAGGER_MAX = 8
+const STAGGER_STEP = 45
+const STAGGER_MS = 480
+let stgSeq = 0
+
+type Shadow = { type: string; id: number; _id?: string; firstChild: Shadow | null; next: Shadow | null }
+
+/** primi blocchi del contenuto scorrevole della pagina (o i figli della radice, se non scorre) */
+function staggerTargets(rootId: string): Shadow[] {
+  const root = nodeOps.querySelector?.(`#${rootId}`) as unknown as Shadow | null
+  if (!root) return []
+  const isEl = (n: Shadow) => n.type !== '#comment' && n.type !== '#text' && n.type !== '#tpl-hole'
+  const kids = (n: Shadow) => {
+    const out: Shadow[] = []
+    for (let c = n.firstChild; c; c = c.next) if (isEl(c)) out.push(c)
+    return out
+  }
+  // la prima scroll-view verticale entro pochi livelli: i suoi blocchi sono la pagina
+  const queue: Array<{ n: Shadow; d: number }> = [{ n: root, d: 0 }]
+  while (queue.length) {
+    const { n, d } = queue.shift()!
+    if (n.type === 'scroll-view') {
+      let content = kids(n)
+      // contenuto avvolto in un'unica view: si scende di un livello
+      if (content.length === 1) content = kids(content[0])
+      if (content.length >= 2) return content.slice(0, STAGGER_MAX)
+    }
+    if (d < 5) for (const c of kids(n)) queue.push({ n: c, d: d + 1 })
+  }
+  return []
+}
+
+function stagger(rootId: string, my: number) {
+  const targets = staggerTargets(rootId)
+  if (!targets.length) return
+  const ids = targets.map((t) => {
+    if (!t._id) nodeOps.patchProp(t as never, 'id', undefined, `stg-${++stgSeq}`)
+    return (t as { _id?: string })._id!
+  })
+  // gli id appena dati devono arrivare al thread principale prima di animare
+  void nextTick(() => {
+    if (my !== nav) return
+    ids.forEach((id, i) =>
+      animate(id, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'translateY(0px)' }], STAGGER_MS, EASE_IN, i * STAGGER_STEP),
+    )
+  })
+}
+
+/**
+ * Anima un elemento e annulla comunque l'animazione poco dopo la sua fine: se il
+ * motore ne lasciasse una ferma, l'elemento torna comunque al suo stile (visibile).
+ * fill «backwards»: durante il ritardo dello stagger il blocco resta già nascosto.
+ */
+function animate(id: string, frames: Array<Record<string, string | number>>, ms: number, easing: string, delay = 0) {
   try {
     const el = lynx.getElementById(id) as unknown as { animate?: (k: unknown, o: unknown) => { cancel?: () => void } | undefined } | null
-    const anim = el?.animate?.(frames, { duration: ms, easing })
+    const anim = el?.animate?.(frames, delay ? { duration: ms, easing, delay, fill: 'backwards' } : { duration: ms, easing })
     setTimeout(() => {
       try {
         anim?.cancel?.()
       } catch {
         /* già finita */
       }
-    }, ms + 120)
+    }, delay + ms + 150)
   } catch {
     /* runtime senza animate: si cambia pagina e basta */
   }
@@ -191,6 +246,7 @@ function show(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLo
       }
       // l'entrata parte quando la pagina è di nuovo visibile sullo schermo
       void nextTick(() => my === nav && animate(entry.el, m.in, m.inMs, EASE_IN))
+      stagger(`${entry.el}-in`, my)
     } else {
       leavingKey.value = ''
     }

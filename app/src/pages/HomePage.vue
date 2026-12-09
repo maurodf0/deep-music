@@ -670,6 +670,10 @@ function openMood(m: MoodChip) {
   font-weight: 700;
   line-height: 17px;
 }
+/* le playlist di Natale stanno sopra a suggerimenti e mood: serve aria sotto */
+.xm-shelf {
+  margin-bottom: 16px;
+}
 .resume {
   margin: 4px 16px 14px 16px;
   padding: 10px;
