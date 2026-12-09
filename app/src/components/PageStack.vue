@@ -220,8 +220,13 @@ if (router.currentRoute.value.matched.length) show(router.currentRoute.value, nu
 function slotStyle(e: Entry) {
   const front = e.key === activeKey.value && e.ready
   const leaving = e.key === leavingKey.value && e.key !== activeKey.value
+  const shown = front || leaving
   return {
-    visibility: (front || leaving ? 'visible' : 'hidden') as 'visible' | 'hidden',
+    visibility: (shown ? 'visible' : 'hidden') as 'visible' | 'hidden',
+    // su Android gli elementi con z-index (es. la freccia «indietro») vengono
+    // disegnati fuori dal loro contenitore e restano visibili anche se la pagina
+    // è nascosta: fuori dal disegno del tutto
+    ...(shown ? {} : { display: 'none' as const }),
     // la pagina che esce finisce trasparente: niente ritorno a piena opacità a fine animazione
     opacity: leaving && leavingFaded.value ? 0 : 1,
   }
