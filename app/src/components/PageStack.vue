@@ -61,6 +61,11 @@ const activeKey = ref('')
 const leavingKey = ref('')
 /** la pagina che esce ha iniziato a sparire (finisce trasparente) */
 const leavingFaded = ref(false)
+/**
+ * pagina che sta entrando: diventa visibile già trasparente (stesso aggiornamento),
+ * così non c'è mai il fotogramma «piena» prima che l'animazione parta
+ */
+const enteringKey = ref('')
 let leaveTimer: ReturnType<typeof setTimeout> | null = null
 /** percorso a ritroso: per capire se si torna indietro o si va avanti */
 const trail: string[] = []
@@ -136,6 +141,7 @@ function staggerTargets(rootId: string): Shadow[] {
 
 function stagger(rootId: string, my: number) {
   const targets = staggerTargets(rootId)
+  diag(`stagger ${rootId}: ${targets.length} blocchi (${targets.map((t) => t.type).join(',')})`)
   if (!targets.length) return
   const ids = targets.map((t) => {
     if (!t._id) nodeOps.patchProp(t as never, 'id', undefined, `stg-${++stgSeq}`)
@@ -244,10 +250,21 @@ function show(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLo
           if (my === nav) leavingKey.value = ''
         }, m.outMs)
       }
-      // l'entrata parte quando la pagina è di nuovo visibile sullo schermo
-      void nextTick(() => my === nav && animate(entry.el, m.in, m.inMs, EASE_IN))
+      // la pagina compare già trasparente; l'entrata parte quando è sullo schermo.
+      // Lo stile torna pieno a metà animazione (l'animazione ha la precedenza
+      // finché gira): alla fine non c'è nessun salto, e se l'animazione non
+      // partisse la pagina diventa comunque visibile.
+      enteringKey.value = key
+      void nextTick(() => {
+        if (my !== nav) return
+        animate(entry.el, m.in, m.inMs, EASE_IN)
+        setTimeout(() => {
+          if (enteringKey.value === key) enteringKey.value = ''
+        }, Math.round(m.inMs * 0.6))
+      })
       stagger(`${entry.el}-in`, my)
     } else {
+      enteringKey.value = ''
       leavingKey.value = ''
     }
     // registro: la pagina ha davvero delle misure?
@@ -284,7 +301,7 @@ function slotStyle(e: Entry) {
     // è nascosta: fuori dal disegno del tutto
     ...(shown ? {} : { display: 'none' as const }),
     // la pagina che esce finisce trasparente: niente ritorno a piena opacità a fine animazione
-    opacity: leaving && leavingFaded.value ? 0 : 1,
+    opacity: (leaving && leavingFaded.value) || (front && e.key === enteringKey.value) ? 0 : 1,
   }
 }
 const ordered = computed(() => entries.value)
