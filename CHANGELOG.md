@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.5
+
+- Niente più schermo vuoto tra una tab e l'altra: la pagina nuova sostituisce subito la vecchia, con un'entrata leggera che parte già visibile. Prima la vecchia usciva del tutto e la nuova arrivava solo dopo, e nel mezzo si vedeva solo lo sfondo
+
 ## 0.24.4
 
 - Pagine vuote cambiando tab (Home, Libreria e altre): su Android la pagina appena creata con l'animazione d'entrata a volte non veniva disegnata. Ora le pagine hanno sempre un contenitore vero e compaiono subito

@@ -78,6 +78,15 @@ router.beforeEach((to) => {
   pageTheme[to.fullPath] = prefs.scheme.primary
 })
 const pageKey = (fullPath: string) => `${fullPath}#${pageTheme[fullPath] ?? ''}`
+router.afterEach((to, from) => {
+  if (ui.reduceMotion || !from.matched.length || to.path === from.path) return
+  void nextTick(() =>
+    animateById('route-in', [
+      { opacity: 0.55, transform: 'translateX(14px)' },
+      { opacity: 1, transform: 'translateX(0px)' },
+    ], { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }),
+  )
+})
 const update = useUpdateStore()
 /** pagine a tutto schermo (riepilogo annuale): niente tab bar e mini player */
 const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
@@ -403,19 +412,19 @@ onMounted(async () => {
     <view :key="layoutKey" class="stage" :style="stageStyle">
     <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
     <view class="route-shell" :class="behindClass">
-      <RouterView v-slot="{ Component, route }">
-        <!-- durate fisse: vue-lynx aspetta l'evento di fine transizione, che su alcuni
-             telefoni (animazioni ridotte, app in background) non arriva mai e la
-             pagina nuova restava vuota -->
-        <Transition name="page" mode="out-in" :css="!ui.reduceMotion" :duration="{ enter: 520, leave: 170 }">
+      <!-- niente <Transition> «out-in» tra le pagine: prima faceva uscire la pagina
+           vecchia e solo dopo disegnava la nuova, e su telefono nel mezzo restava
+           lo schermo vuoto (fino a più di un secondo). Ora la nuova sostituisce la
+           vecchia nello stesso istante e fa un'entrata leggera che parte già visibile. -->
+      <view id="route-in" class="route-in" :flatten="false">
+        <RouterView v-slot="{ Component, route }">
           <!-- la radice di ogni pagina che è una <view> ha :flatten="false": su
-               Android una view «appiattita» appena creata con l'animazione
-               d'entrata addosso restava senza contenuto (pagina vuota) -->
+               Android una view «appiattita» appena creata restava senza contenuto -->
           <KeepAlive :max="10">
             <component :is="Component" :key="pageKey(route.fullPath)" />
           </KeepAlive>
-        </Transition>
-      </RouterView>
+        </RouterView>
+      </view>
     </view>
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
@@ -503,6 +512,13 @@ onMounted(async () => {
   bottom: 0;
 }
 .route-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.route-in {
   position: absolute;
   left: 0;
   top: 0;
