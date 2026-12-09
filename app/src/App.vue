@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, watch } from 'vue-lynx'
 import { animateById } from './utils/measure'
-import { RouterView, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 
 import ColorWave from './components/ColorWave.vue'
 import CoverFlight from './components/CoverFlight.vue'
@@ -11,6 +11,7 @@ import SideQueue from './components/SideQueue.vue'
 import Sidebar from './components/Sidebar.vue'
 import MiniPlayer from './components/MiniPlayer.vue'
 import NowPlaying from './components/NowPlaying.vue'
+import PageStack from './components/PageStack.vue'
 import TabBar from './components/TabBar.vue'
 import ShareSheet from './components/ShareSheet.vue'
 import ImportSheet from './components/ImportSheet.vue'
@@ -66,24 +67,6 @@ const account = useAccountStore()
 const offline = useOfflineStore()
 const router = useRouter()
 
-/**
- * Colori delle pagine tenute vive (KeepAlive). Su Lynx un cambio delle
- * variabili CSS del tema non sempre arriva agli elementi di una pagina staccata
- * dallo schermo. Prima ogni pagina si ricostruiva da zero se il colore era
- * cambiato, ma col colore dalla copertina succedeva a ogni brano: la pagina
- * nuova impiegava fino a un secondo e mezzo per comparire, o restava vuota.
- * Ora le variabili del tema stanno anche sulla radice di ogni pagina
- * (vedi :style sul component): si aggiornano lì, anche mentre è in memoria.
- */
-router.afterEach((to, from) => {
-  if (ui.reduceMotion || !from.matched.length || to.path === from.path) return
-  void nextTick(() =>
-    animateById('route-in', [
-      { opacity: 0.55, transform: 'translateX(14px)' },
-      { opacity: 1, transform: 'translateX(0px)' },
-    ], { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' }),
-  )
-})
 const update = useUpdateStore()
 /** pagine a tutto schermo (riepilogo annuale): niente tab bar e mini player */
 const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
@@ -408,20 +391,10 @@ onMounted(async () => {
     <Sidebar v-if="desktop && !fullscreen" />
     <view :key="layoutKey" class="stage" :style="stageStyle">
     <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
-    <view class="route-shell" :class="behindClass">
-      <!-- niente <Transition> «out-in» tra le pagine: prima faceva uscire la pagina
-           vecchia e solo dopo disegnava la nuova, e su telefono nel mezzo restava
-           lo schermo vuoto (fino a più di un secondo). Ora la nuova sostituisce la
-           vecchia nello stesso istante e fa un'entrata leggera che parte già visibile. -->
-      <view id="route-in" class="route-in" :flatten="false">
-        <RouterView v-slot="{ Component, route }">
-          <!-- la radice di ogni pagina che è una <view> ha :flatten="false": su
-               Android una view «appiattita» appena creata restava senza contenuto -->
-          <KeepAlive :max="10">
-            <component :is="Component" :key="route.fullPath" :style="prefs.themeVars" />
-          </KeepAlive>
-        </RouterView>
-      </view>
+    <view class="route-shell" :class="behindClass" :flatten="false">
+      <!-- pagine: ognuna creata una volta nel suo contenitore e mai spostata; cambiare
+           pagina vuol dire mostrarne una e nasconderne un'altra (vedi PageStack) -->
+      <PageStack />
     </view>
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
@@ -509,13 +482,6 @@ onMounted(async () => {
   bottom: 0;
 }
 .route-shell {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-}
-.route-in {
   position: absolute;
   left: 0;
   top: 0;

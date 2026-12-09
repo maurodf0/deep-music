@@ -1,8 +1,6 @@
 import {
   computed,
   inject,
-  onActivated,
-  onDeactivated,
   onMounted,
   onUnmounted,
   provide,
@@ -12,6 +10,7 @@ import {
 } from 'vue-lynx'
 
 import type { Palette } from '../../../shared/music'
+import { onPageHide, onPageShow } from './pageActive'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import type { M3Scheme } from '../utils/m3'
@@ -27,7 +26,7 @@ let owners = 0
 /**
  * Calcola la superficie di una pagina full-bleed dalla palette, la rende
  * disponibile ai figli (TrackRow, icone) e colora la tab bar finché la pagina
- * è visibile (compatibile con KeepAlive).
+ * è visibile (anche quando torna in primo piano dalla pila delle pagine).
  */
 export function useSurface(palette: () => Palette | undefined, opts: { tintTabBar?: boolean } = {}) {
   const prefs = usePrefsStore()
@@ -54,8 +53,8 @@ export function useSurface(palette: () => Palette | undefined, opts: { tintTabBa
       ui.clearTint(owner)
     }
     onMounted(show)
-    onActivated(show)
-    onDeactivated(hide)
+    onPageShow(show)
+    onPageHide(hide)
     onUnmounted(hide)
     watch(surface, apply)
   }

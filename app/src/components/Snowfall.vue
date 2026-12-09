@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue-lynx'
+import { computed, onMounted, onUnmounted, ref } from 'vue-lynx'
+import { onPageHide, onPageShow } from '../composables/pageActive'
 
 import { usePrefsStore } from '../stores/prefs'
 
@@ -76,8 +77,8 @@ function stop() {
   timer = null
 }
 onMounted(start)
-onActivated(start)
-onDeactivated(stop)
+onPageShow(start)
+onPageHide(stop)
 onUnmounted(stop)
 </script>
 

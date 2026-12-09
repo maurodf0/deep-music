@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onActivated, ref } from 'vue-lynx'
+import { computed, ref } from 'vue-lynx'
+import { onPageShow } from '../composables/pageActive'
 
 import { screenWidth } from '../config'
 import { LIGHTS } from '../services/christmas'
@@ -25,7 +26,7 @@ const bulbs = computed(() =>
 const still = computed(() => prefs.state.reduceMotion)
 /** di ritorno sulla pagina le lucine si ricreano: Lynx ferma le animazioni delle pagine nascoste */
 const gen = ref(0)
-onActivated(() => gen.value++)
+onPageShow(() => gen.value++)
 
 /** tratto di filo tra due lampadine (ruotato) */
 function wire(a: { x: number; y: number }, b: { x: number; y: number }) {

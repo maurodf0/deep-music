@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from 'vue-lynx'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue-lynx'
+import { onPageHide, onPageShow } from '../composables/pageActive'
 import { useRouter } from 'vue-router'
 
 import type { ArtistDetail, Palette, Track } from '../../../shared/music'
@@ -241,8 +242,8 @@ function leave() {
   player.stopSoundtrack()
 }
 onMounted(enter)
-onActivated(() => !active && enter())
-onDeactivated(leave)
+onPageShow(() => !active && enter())
+onPageHide(() => active && leave())
 onBeforeUnmount(() => active && leave())
 
 function toggleMute() {
