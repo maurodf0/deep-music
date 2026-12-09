@@ -4,6 +4,13 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.9
+
+- Pagine vuote risolte davvero: con l'emulatore abbiamo trovato la causa. Libreria e altre pagine usavano una funzione per ordinare i nomi con gli accenti che il motore JavaScript di Android non ha: la pagina andava in errore al primo disegno e restava solo lo sfondo. Ora l'ordinamento usa una versione nostra che funziona ovunque
+- Niente più frecce e pulsanti di altre pagine sopra quella aperta: su Android restavano disegnati anche quando la loro pagina era nascosta, e coprivano le informazioni senza funzionare
+- Nuove animazioni tra le pagine, più morbide: la pagina nuova non lampeggia più piena prima di entrare, e i suoi blocchi salgono e si accendono uno dopo l'altro
+- Più spazio tra le playlist di Natale e il riquadro «Usa Deep anche sul computer»
+
 ## 0.24.8
 
 - Pagine vuote (Libreria, «Personalizza Home» e altre): una pagina nuova ora nasce nascosta e compare solo quando è costruita del tutto; intanto resta a schermo quella di prima, così non si vede mai lo sfondo vuoto. È lo stesso percorso che già funzionava sempre: una pagina pronta che torna visibile

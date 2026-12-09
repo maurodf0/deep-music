@@ -141,7 +141,6 @@ function staggerTargets(rootId: string): Shadow[] {
 
 function stagger(rootId: string, my: number) {
   const targets = staggerTargets(rootId)
-  diag(`stagger ${rootId}: ${targets.length} blocchi (${targets.map((t) => t.type).join(',')})`)
   if (!targets.length) return
   const ids = targets.map((t) => {
     if (!t._id) nodeOps.patchProp(t as never, 'id', undefined, `stg-${++stgSeq}`)
