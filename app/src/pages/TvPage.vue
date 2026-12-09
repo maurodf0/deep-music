@@ -90,7 +90,7 @@ function seen(t: PairedTv): string {
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader title="TV" subtitle="Deep su Android TV e Google TV" />

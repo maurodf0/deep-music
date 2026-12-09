@@ -177,7 +177,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
   <scroll-view class="page-scroll" scroll-orientation="vertical">
     <view>
       <LargeHeader title="Libreria" :actions="2">

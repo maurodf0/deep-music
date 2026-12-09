@@ -367,7 +367,7 @@ const SERVICES = [
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader :title="head.title" :subtitle="head.subtitle" />

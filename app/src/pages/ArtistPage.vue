@@ -73,7 +73,7 @@ function mix() {
 </script>
 
 <template>
-  <view class="fill" :style="surface.pageStyle">
+  <view :flatten="false" class="fill" :style="surface.pageStyle">
     <FloatingBar :title="a?.name ?? ''" :progress="barK">
       <IconButton v-if="a" icon="share" variant="tonal" @tap="ui.openShare({ kind: 'artist', id, title: a.name, artwork: a.artwork })" />
     </FloatingBar>

@@ -408,10 +408,10 @@ onMounted(async () => {
              telefoni (animazioni ridotte, app in background) non arriva mai e la
              pagina nuova restava vuota -->
         <Transition name="page" mode="out-in" :css="!ui.reduceMotion" :duration="{ enter: 520, leave: 170 }">
-          <!-- la Home non si tiene in memoria: rimessa al suo posto dopo un cambio
-               di colore, su alcuni telefoni non veniva ridisegnata e restava vuota.
-               Si ricrea ogni volta (i dati sono già in memoria, è istantanea). -->
-          <KeepAlive :max="10" exclude="HomePage">
+          <!-- la radice di ogni pagina che è una <view> ha :flatten="false": su
+               Android una view «appiattita» appena creata con l'animazione
+               d'entrata addosso restava senza contenuto (pagina vuota) -->
+          <KeepAlive :max="10">
             <component :is="Component" :key="pageKey(route.fullPath)" />
           </KeepAlive>
         </Transition>

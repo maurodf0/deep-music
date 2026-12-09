@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.4
+
+- Pagine vuote cambiando tab (Home, Libreria e altre): su Android la pagina appena creata con l'animazione d'entrata a volte non veniva disegnata. Ora le pagine hanno sempre un contenitore vero e compaiono subito
+- La Home torna a restare in memoria: tornandoci è di nuovo istantanea e mantiene la posizione
+
 ## 0.24.3
 
 - Home vuota tornando indietro: la Home non si tiene più in memoria e si ricrea ogni volta che ci torni, come all'avvio. Il problema nasceva quando la Home veniva rimessa al suo posto dopo un cambio di colore

@@ -33,7 +33,7 @@ const pinned = computed(() => prefs.state.pinnedMoods.includes(title.value))
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <BackButton />
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view class="mood-page">

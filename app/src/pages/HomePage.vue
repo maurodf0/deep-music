@@ -330,7 +330,7 @@ function openMood(m: MoodChip) {
 </script>
 
 <template>
-  <view class="home-root">
+  <view :flatten="false" class="home-root">
   <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
     <view class="home">
       <view class="home-glow" :style="topGlow" />
