@@ -1,3 +1,8 @@
+<script lang="ts">
+/** la cascata d'entrata della Home è già stata mostrata in questa sessione */
+let homeEntered = false
+</script>
+
 <script setup lang="ts">
 import { ink, surface } from '../utils/tokens'
 import { platform, safeAreaTop, screenWidth } from '../config'
@@ -114,6 +119,8 @@ function openTip() {
 }
 
 /* ------------------------------------------- movimento */
+/* la cascata solo alla prima apertura dell'app: quando la Home si ridisegna
+   (tema cambiato) i blocchi compaiono subito, senza ripartire da invisibili */
 const homeUi = useUiStore()
 const calm = computed(() => homeUi.reduceMotion)
 /**
@@ -121,7 +128,8 @@ const calm = computed(() => homeUi.reduceMotion)
  * viva). Finita l'entrata la classe si toglie: un'animazione interrotta (app in
  * background, cambio pagina) su alcuni telefoni lasciava i blocchi invisibili.
  */
-const entered = ref(false)
+const entered = ref(homeEntered)
+homeEntered = true
 const enterTimer = setTimeout(() => (entered.value = true), 1400)
 onUnmounted(() => clearTimeout(enterTimer))
 const cascading = computed(() => !calm.value && !entered.value)

@@ -381,17 +381,31 @@ watch(
       shownPalette.value = p
       return
     }
-    // «Profondità» e «Carta»: i colori vecchi restano sopra lo sfondo e sfumano via
-    if (prefs.state.trackChange !== 'wave') {
+    const mode = prefs.state.trackChange
+    // «Profondità» e «Carta»: lo schermo vecchio (i suoi colori) resta sopra la
+    // copertina nuova e se ne va: arretra e sfuma, oppure scorre via di lato
+    if (mode !== 'wave') {
       const old = shownPalette.value
       const key = Date.now()
       shownPalette.value = p
-      pour.value = { key, style: { ...rootStyleFor(old), left: '0px', top: '0px', right: '0px', bottom: '0px', opacity: '1' } }
+      pour.value = { key, style: { ...rootStyleFor(old), left: '0px', top: '0px', width: `${W}px`, height: `${SH}px`, borderRadius: '0px' } }
       await nextTick()
-      const ok = animateById('np-pour', [{ opacity: 1 }, { opacity: 0 }], { duration: 620, easing: EASE_GLIDE_OUT, fill: 'forwards' })
+      const dir = player.index >= lastIndex ? -1 : 1
+      const frames =
+        mode === 'depth'
+          ? [
+              { transform: 'scale(1)', opacity: 1, borderRadius: '0px' },
+              { transform: 'scale(0.82)', opacity: 0, borderRadius: '48px' },
+            ]
+          : [
+              { transform: 'translateX(0px) rotate(0deg)', opacity: 1 },
+              { transform: `translateX(${dir * Math.round(W * 1.15)}px) rotate(${dir * 6}deg)`, opacity: 1 },
+            ]
+      const d = mode === 'depth' ? 640 : 560
+      const ok = animateById('np-pour', frames, { duration: d, easing: mode === 'depth' ? EASE_GLIDE_OUT : 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' })
       setTimeout(() => {
         if (pour.value?.key === key) pour.value = null
-      }, ok ? 620 : 0)
+      }, ok ? d : 0)
       return
     }
     const [a, root] = await Promise.all([artId.value ? measure(artId.value) : Promise.resolve(null), measure('np-root')])
@@ -411,16 +425,27 @@ watch(
       },
     }
     await nextTick()
-    const ok = animateById('np-pour', [{ transform: 'scale(0.02)' }, { transform: 'scale(1)' }], {
-      duration: 900,
+    // il cerchio ora è sopra la copertina: si allarga e poi sfuma, lasciandola vedere
+    const ok = animateById('np-pour', [
+      { transform: 'scale(0.02)', opacity: 0.95 },
+      { transform: 'scale(0.7)', opacity: 0.85 },
+      { transform: 'scale(1)', opacity: 0 },
+    ], {
+      duration: 1000,
       easing: 'cubic-bezier(0.32, 0, 0.15, 1)',
       fill: 'forwards',
     })
     setTimeout(() => {
       shownPalette.value = p
       if (pour.value?.key === key) pour.value = null
-    }, ok ? 900 : 0)
+    }, ok ? 1000 : 0)
   },
+)
+/* indice del brano visto l'ultima volta: dice da che parte scorre la «Carta» */
+let lastIndex = player.index
+watch(
+  () => player.index,
+  (n) => setTimeout(() => (lastIndex = n), 1200),
 )
 
 /* voti della radio */
@@ -662,8 +687,6 @@ const blobs = computed(() => {
 
 <template>
   <view id="np-root" class="np" :style="rootStyle">
-    <!-- colore del brano nuovo che si versa dal centro della copertina -->
-    <view v-if="pour" id="np-pour" :key="pour.key" class="np-pour" :style="pour.style" />
     <view v-if="!fullbleed" class="np-halo" :style="halo" />
 
 
@@ -678,8 +701,9 @@ const blobs = computed(() => {
       />
     </view>
 
-    <!-- cambio brano: il nuovo colore entra dal centro -->
-    <ColorWave v-if="prefs.state.animatedPlayer && !ui.reduceMotion" :color="surface.accent" :strength="0.26" />
+    <!-- cambio brano: sopra la copertina, sotto testi e comandi -->
+    <view v-if="pour" id="np-pour" :key="pour.key" class="np-pour" :style="pour.style" :user-interaction-enabled="false" />
+    <ColorWave v-if="prefs.state.animatedPlayer && !ui.reduceMotion && prefs.state.trackChange === 'wave'" :color="surface.accent" :strength="0.26" />
 
     <!-- colori animati: macchie di colore della copertina che si muovono piano -->
     <view v-if="prefs.state.animatedPlayer" class="np-blobs" :style="blobArea">

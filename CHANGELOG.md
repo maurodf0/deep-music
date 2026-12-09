@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.1
+
+- Corretta la Home che a volte restava vuota tornando indietro da un'altra pagina
+- «Che brano è?»: Deep si mette in pausa anche se il brano sta ancora caricando, e resta in pausa per tutto l'ascolto
+- Cambio brano: le tre animazioni ora si vedono anche con la copertina a tutto schermo e sono diverse tra loro
+  - Onda: un cerchio del colore nuovo si allarga dalla copertina e sfuma
+  - Profondità: lo schermo del brano prima arretra e svanisce
+  - Carta: lo schermo del brano prima scivola via di lato, nella direzione in cui vai
+
 ## 0.24.0 — 2026-12-08
 
 - Playlist con gli amici: in una tua playlist tocca «Invita» e manda il link. Chi lo apre entra nella playlist e tutti possono aggiungere e togliere brani; le modifiche arrivano agli altri da sole

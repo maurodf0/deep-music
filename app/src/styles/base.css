@@ -337,19 +337,35 @@ text {
   opacity: 0;
 }
 
-/* cambio pagina (Transition name="page") */
+/* cambio pagina (Transition name="page").
+ * Animazioni senza fill, non classi con opacity 0: se Lynx lascia una classe di
+ * transizione attaccata a una pagina tenuta viva (cambio pagina interrotto,
+ * indietro rapido), finita l'animazione la pagina torna comunque visibile.
+ * Prima restava a opacity 0 e la Home tornando indietro appariva vuota. */
+@keyframes a-page-in {
+  0% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0px) scale(1);
+  }
+}
+@keyframes a-page-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .page-enter-active {
-  transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1), transform 0.5s cubic-bezier(0.32, 0.72, 0, 1);
+  animation: a-page-in 0.5s cubic-bezier(0.32, 0.72, 0, 1);
 }
+/* più lunga della durata fissa (170ms): la pagina sparisce prima che l'animazione torni a 1 */
 .page-leave-active {
-  transition: opacity 0.15s cubic-bezier(0.3, 0, 0.8, 0.15);
-}
-.page-enter-from {
-  opacity: 0;
-  transform: translateX(24px) scale(0.985);
-}
-.page-leave-to {
-  opacity: 0;
+  animation: a-page-out 0.22s cubic-bezier(0.3, 0, 0.8, 0.15);
 }
 /* --------------------------------------------- forme M3 Expressive (pulsanti) */
 /*

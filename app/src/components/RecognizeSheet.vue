@@ -48,10 +48,16 @@ async function start() {
   error.value = ''
   found.value = null
   // il microfono sentirebbe Deep stesso: si mette in pausa (e poi riparte)
-  resumeAfter = player.isPlaying
+  // anche mentre carica: prima si fermava solo se lo stato era già «in riproduzione»
+  resumeAfter = player.isPlaying || player.isLoading
   if (resumeAfter) player.pause()
   try {
     const path = await hearSong(SECONDS, (l, p) => {
+      // se nel frattempo è ripartita (brano finito di caricare, ripresa automatica), la si ferma di nuovo
+      if (player.isPlaying || player.isLoading) {
+        resumeAfter = true
+        player.pause()
+      }
       level.value = l
       progress.value = p
     })
