@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.3
+
+- Home vuota tornando indietro: la Home non si tiene più in memoria e si ricrea ogni volta che ci torni, come all'avvio. Il problema nasceva quando la Home veniva rimessa al suo posto dopo un cambio di colore
+- Tornata l'animazione di cambio pagina della 0.24.1
+
 ## 0.24.2
 
 - Home vuota tornando indietro: tolta la transizione tra le pagine che su alcuni telefoni non finiva e lasciava la pagina nuova fuori dallo schermo. Ora la pagina nuova entra con un'animazione semplice che finisce sempre con la pagina visibile
