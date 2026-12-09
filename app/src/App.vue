@@ -78,6 +78,15 @@ router.beforeEach((to) => {
   pageTheme[to.fullPath] = prefs.scheme.primary
 })
 const pageKey = (fullPath: string) => `${fullPath}#${pageTheme[fullPath] ?? ''}`
+router.afterEach((to, from) => {
+  if (ui.reduceMotion || !from.matched.length || to.fullPath === from.fullPath) return
+  void nextTick(() =>
+    animateById('route-in', [
+      { opacity: 0, transform: 'translateX(24px) scale(0.985)' },
+      { opacity: 1, transform: 'translateX(0px) scale(1)' },
+    ], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }),
+  )
+})
 const update = useUpdateStore()
 /** pagine a tutto schermo (riepilogo annuale): niente tab bar e mini player */
 const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
@@ -403,16 +412,17 @@ onMounted(async () => {
     <view :key="layoutKey" class="stage" :style="stageStyle">
     <ColorWave v-if="!ui.reduceMotion" :color="prefs.accent.colors[0]" :strength="0.22" />
     <view class="route-shell" :class="behindClass">
-      <RouterView v-slot="{ Component, route }">
-        <!-- durate fisse: vue-lynx aspetta l'evento di fine transizione, che su alcuni
-             telefoni (animazioni ridotte, app in background) non arriva mai e la
-             pagina nuova restava vuota -->
-        <Transition name="page" mode="out-in" :css="!ui.reduceMotion" :duration="{ enter: 520, leave: 170 }">
+      <!-- niente <Transition> sulle pagine: su Lynx, con KeepAlive, il passaggio
+           «out-in» a volte non finiva e la pagina nuova non veniva mai inserita
+           (Home vuota tornando indietro). L'entrata ora è un'animazione del
+           contenitore, senza fill: comunque vada, finisce con la pagina visibile. -->
+      <view id="route-in" class="route-in">
+        <RouterView v-slot="{ Component, route }">
           <KeepAlive :max="10">
             <component :is="Component" :key="pageKey(route.fullPath)" />
           </KeepAlive>
-        </Transition>
-      </RouterView>
+        </RouterView>
+      </view>
     </view>
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
@@ -453,7 +463,7 @@ onMounted(async () => {
 
     <Transition name="fade" :duration="270">
       <BedsideMode v-if="bedside.open && player.current" />
-      <CarMode v-if="ui.carOpen" />
+      <CarMode v-else-if="ui.carOpen" />
     </Transition>
 
     <Transition name="fade" :duration="270">
@@ -500,6 +510,13 @@ onMounted(async () => {
   bottom: 0;
 }
 .route-shell {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+.route-in {
   position: absolute;
   left: 0;
   top: 0;

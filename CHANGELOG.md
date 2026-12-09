@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.2
+
+- Home vuota tornando indietro: tolta la transizione tra le pagine che su alcuni telefoni non finiva e lasciava la pagina nuova fuori dallo schermo. Ora la pagina nuova entra con un'animazione semplice che finisce sempre con la pagina visibile
+
 ## 0.24.1
 
 - Corretta la Home che a volte restava vuota tornando indietro da un'altra pagina
