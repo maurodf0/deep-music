@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.4
+
+- Niente più schermo vuoto tra una pagina e l'altra: la pagina nuova sostituisce subito la vecchia, con un'entrata leggera che parte già visibile. Prima la vecchia usciva del tutto e la nuova arrivava solo dopo, e nel mezzo si vedeva solo lo sfondo
+
 ## 0.24.3
 
 - Home vuota tornando indietro: la Home non si tiene più in memoria e si ricrea ogni volta che ci torni, come all'avvio. Il problema nasceva quando la Home veniva rimessa al suo posto dopo un cambio di colore
