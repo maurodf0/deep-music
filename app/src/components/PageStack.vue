@@ -2,37 +2,49 @@
 /**
  * Pila delle pagine.
  *
- * Perché non KeepAlive: KeepAlive, lasciando una pagina, ne stacca l'albero
- * dallo schermo e lo sposta in un contenitore fuori dalla pagina; tornandoci lo
- * riattacca. Sul motore Android di Lynx questi spostamenti di interi alberi
- * nativi (con dentro scroll-view, campi di testo, viste «appiattite») non sono
- * affidabili: la pagina nuova a volte non veniva più disegnata e restava lo
- * sfondo (Cerca → Libreria, Home al ritorno, «Personalizza Home"…). Le correzioni
- * precedenti (flatten, niente Transition, tema sulla radice) toccavano i sintomi.
+ * Il problema: su Android una pagina appena creata a volte non viene disegnata
+ * (resta lo sfondo, con tab bar e mini player al loro posto). Dai video:
+ *  - Libreria creata la prima volta venendo da Cerca → vuota; la STESSA pagina,
+ *    nascosta e poi mostrata di nuovo, compare perfetta;
+ *  - «Personalizza Home» creata la prima volta → vuota;
+ *  - prima (0.24.6, con KeepAlive) anche le pagine riattaccate dopo essere state
+ *    staccate dallo schermo.
+ * Il percorso che funziona sempre è: pagina già costruita, nascosta → visibile.
  *
- * Qui ogni pagina visitata viene creata una volta dentro un suo contenitore e da
- * lì non si sposta più: cambiare pagina vuol dire solo mostrarne una e nascondere
- * l'altra (visibility). Nessun nodo cambia mai genitore, nessuna pagina viene
- * rimontata, e lo stato visibile finale non dipende mai da un'animazione: le
- * animazioni partono e finiscono sullo stile già impostato.
+ * Quindi qui:
+ *  1. ogni pagina visitata viene creata una volta nel suo contenitore e da lì non
+ *     si sposta più (niente KeepAlive che stacca e riattacca interi alberi);
+ *  2. una pagina NUOVA nasce nascosta; solo quando il motore ha applicato tutta
+ *     la sua costruzione (nextTick = conferma dal thread principale) e sono
+ *     passati un paio di frame, viene mostrata. Nel frattempo resta a schermo la
+ *     pagina di prima: non si vede mai il vuoto;
+ *  3. lo stato visibile finale non dipende mai da un'animazione: le animazioni
+ *     partono e finiscono sullo stile già impostato, e vengono comunque annullate
+ *     poco dopo la loro fine (se il motore ne lasciasse una ferma a metà).
+ *
+ * Tutti i passaggi finiscono nel registro di diagnostica (services/diag).
  */
 import { computed, nextTick, ref, shallowRef } from 'vue-lynx'
 import { useRouter, type RouteLocationNormalizedLoaded } from 'vue-router'
 
+import { diag, rectOf } from '../services/diag'
 import { useUiStore } from '../stores/ui'
-import { animateById } from '../utils/measure'
 import PageSlot from './PageSlot.vue'
 
 /** pagine tenute in memoria (come il vecchio KeepAlive :max="10") */
 const MAX = 10
+/** frame di margine tra «costruita» e «mostrata» */
+const SETTLE_MS = 34
 
 interface Entry {
   key: string
-  /** id dell'elemento contenitore (unico, per le animazioni) */
+  /** id dell'elemento contenitore (unico, per le animazioni e le misure) */
   el: string
   route: RouteLocationNormalizedLoaded
   /** ultima volta in primo piano: per scartare la meno recente */
   used: number
+  /** costruita dal motore e già mostrata almeno una volta */
+  ready: boolean
 }
 
 const router = useRouter()
@@ -40,10 +52,15 @@ const ui = useUiStore()
 
 let seq = 0
 let clock = 0
+/** cambia a ogni navigazione: le attese di una navigazione superata si fermano */
+let nav = 0
 const entries = shallowRef<Entry[]>([])
+/** pagina di destinazione (riceve i tocchi subito) */
 const activeKey = ref('')
-/** pagina che sta uscendo: resta visibile (sotto le dita no) finché finisce l'animazione */
+/** pagina che lascia il posto: resta visibile finché la nuova non è pronta e ha finito di entrare */
 const leavingKey = ref('')
+/** la pagina che esce ha iniziato a sparire (finisce trasparente) */
+const leavingFaded = ref(false)
 let leaveTimer: ReturnType<typeof setTimeout> | null = null
 /** percorso a ritroso: per capire se si torna indietro o si va avanti */
 const trail: string[] = []
@@ -82,16 +99,31 @@ const MOTION: Record<Exclude<Motion, 'none'>, {
   },
 }
 
+/** Anima il contenitore e annulla comunque l'animazione poco dopo la sua fine. */
+function animate(id: string, frames: Array<Record<string, string | number>>, ms: number, easing: string) {
+  try {
+    const el = lynx.getElementById(id) as unknown as { animate?: (k: unknown, o: unknown) => { cancel?: () => void } | undefined } | null
+    const anim = el?.animate?.(frames, { duration: ms, easing })
+    setTimeout(() => {
+      try {
+        anim?.cancel?.()
+      } catch {
+        /* già finita */
+      }
+    }, ms + 120)
+  } catch {
+    /* runtime senza animate: si cambia pagina e basta */
+  }
+}
+
 function motionFor(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded): Motion {
   if (ui.reduceMotion || !from.matched.length) return 'none'
   const toTab = typeof to.meta.tab === 'string'
   const fromTab = typeof from.meta.tab === 'string'
   if (toTab && fromTab) return 'tab'
-  if (toTab) {
-    // dal dettaglio alla tab da cui eri partito: è un ritorno
-    return trail.length >= 2 && trail[trail.length - 2] === to.fullPath ? 'back' : 'tab'
-  }
-  return trail.length >= 2 && trail[trail.length - 2] === to.fullPath ? 'back' : 'forward'
+  const isBack = trail.length >= 2 && trail[trail.length - 2] === to.fullPath
+  if (toTab) return isBack ? 'back' : 'tab'
+  return isBack ? 'back' : 'forward'
 }
 
 function remember(to: RouteLocationNormalizedLoaded, motion: Motion) {
@@ -101,49 +133,79 @@ function remember(to: RouteLocationNormalizedLoaded, motion: Motion) {
   if (trail.length > 30) trail.splice(0, trail.length - 30)
 }
 
+function setEntry(key: string, patch: Partial<Entry>) {
+  entries.value = entries.value.map((e) => (e.key === key ? { ...e, ...patch } : e))
+}
+
 function show(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded | null) {
   const key = to.fullPath
   const motion = from ? motionFor(to, from) : 'none'
   if (from) remember(to, motion)
   const prevKey = activeKey.value
   if (prevKey === key) return
+  const my = ++nav
+  const t0 = Date.now()
 
   let list = entries.value
   const found = list.find((e) => e.key === key)
   // già in pila: stesso contenitore (stesso el), mai ricreato né spostato
   if (found) list = list.map((e) => (e === found ? { ...e, route: to, used: ++clock } : e))
-  else list = [...list, { key, el: `pg-${++seq}`, route: to, used: ++clock }]
-  // troppe pagine: via la meno recente (mai quella che entra o che esce)
+  else list = [...list, { key, el: `pg-${++seq}`, route: to, used: ++clock, ready: false }]
+  // troppe pagine: via la meno recente (mai quella che entra o quella a schermo)
+  const onScreen = leavingKey.value
   while (list.length > MAX) {
     const victim = list
-      .filter((e) => e.key !== key && e.key !== prevKey)
+      .filter((e) => e.key !== key && e.key !== prevKey && e.key !== onScreen)
       .sort((a, b) => a.used - b.used)[0]
     if (!victim) break
     list = list.filter((e) => e !== victim)
   }
   entries.value = list
+  const entry = list.find((e) => e.key === key)!
+  diag(`nav ${from?.fullPath ?? '∅'} → ${key} (${found ? 'in pila' : 'nuova'} ${entry.el}, ${motion})`)
 
-  // la pagina che esce: parte subito, poi sparisce dietro
+  // la pagina a schermo resta lì (senza tocchi) finché la nuova non è pronta
   if (leaveTimer) clearTimeout(leaveTimer)
-  const out = prevKey ? list.find((e) => e.key === prevKey) : undefined
-  if (out && motion !== 'none') {
-    const m = MOTION[motion]
-    leavingKey.value = prevKey
-    animateById(out.el, m.out, { duration: m.outMs, easing: EASE_OUT })
-    leaveTimer = setTimeout(() => {
-      leaveTimer = null
-      leavingKey.value = ''
-    }, m.outMs)
-  } else {
-    leavingKey.value = ''
-  }
+  leaveTimer = null
+  // (se quella di prima non era ancora comparsa, a schermo c'è ancora la precedente: resta lei)
+  if (list.find((e) => e.key === prevKey)?.ready) leavingKey.value = prevKey
+  if (leavingKey.value === key) leavingKey.value = ''
+  leavingFaded.value = false
   activeKey.value = key
 
-  // la pagina che entra: appena esiste sullo schermo (nuova o già in pila)
-  if (motion !== 'none') {
-    const m = MOTION[motion]
-    const id = list.find((e) => e.key === key)!.el
-    void nextTick(() => animateById(id, m.in, { duration: m.inMs, easing: EASE_IN }))
+  const reveal = () => {
+    if (my !== nav) return
+    if (!entry.ready) setEntry(key, { ready: true })
+    diag(`mostro ${key} dopo ${Date.now() - t0}ms`)
+    const outKey = leavingKey.value
+    const out = outKey ? entries.value.find((e) => e.key === outKey) : undefined
+    if (motion !== 'none') {
+      const m = MOTION[motion]
+      if (out) {
+        animate(out.el, m.out, m.outMs, EASE_OUT)
+        leavingFaded.value = true
+        leaveTimer = setTimeout(() => {
+          leaveTimer = null
+          if (my === nav) leavingKey.value = ''
+        }, m.outMs)
+      }
+      // l'entrata parte quando la pagina è di nuovo visibile sullo schermo
+      void nextTick(() => my === nav && animate(entry.el, m.in, m.inMs, EASE_IN))
+    } else {
+      leavingKey.value = ''
+    }
+    // registro: la pagina ha davvero delle misure?
+    setTimeout(() => void rectOf(`${entry.el}-in`).then((r) => diag(`${key} misure ${r}`)), 500)
+  }
+
+  if (found?.ready) {
+    reveal()
+  } else {
+    // nuova: si mostra quando il thread principale ha applicato la costruzione
+    void nextTick(() => {
+      diag(`${key} costruita in ${Date.now() - t0}ms`)
+      setTimeout(reveal, SETTLE_MS)
+    })
   }
 }
 
@@ -154,16 +216,14 @@ router.afterEach((to, from, failure) => {
 // prima pagina (la navigazione iniziale può essere già finita)
 if (router.currentRoute.value.matched.length) show(router.currentRoute.value, null)
 
-/** stile del contenitore: visibile solo la pagina in primo piano (e quella che esce, mentre esce) */
+/** stile del contenitore: visibile la pagina pronta in primo piano, e quella che lascia il posto */
 function slotStyle(e: Entry) {
-  const visible = e.key === activeKey.value || e.key === leavingKey.value
-  // la pagina che esce finisce trasparente: niente ritorno a piena opacità a fine animazione
+  const front = e.key === activeKey.value && e.ready
   const leaving = e.key === leavingKey.value && e.key !== activeKey.value
-  // niente variabili del tema qui: le pagine restano attaccate allo schermo ed
-  // ereditano quelle della radice dell'app come tutto il resto
   return {
-    visibility: (visible ? 'visible' : 'hidden') as 'visible' | 'hidden',
-    opacity: leaving ? 0 : 1,
+    visibility: (front || leaving ? 'visible' : 'hidden') as 'visible' | 'hidden',
+    // la pagina che esce finisce trasparente: niente ritorno a piena opacità a fine animazione
+    opacity: leaving && leavingFaded.value ? 0 : 1,
   }
 }
 const ordered = computed(() => entries.value)
@@ -180,7 +240,9 @@ const ordered = computed(() => entries.value)
     :style="slotStyle(e)"
     :user-interaction-enabled="e.key === activeKey"
   >
-    <PageSlot :route="e.route" :active="e.key === activeKey" />
+    <view :id="`${e.el}-in`" class="page-slot" :flatten="false">
+      <PageSlot :route="e.route" :active="e.key === activeKey" />
+    </view>
   </view>
 </template>
 

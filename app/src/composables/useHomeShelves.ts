@@ -32,7 +32,7 @@ export function useHomeShelves() {
   const stats = useStatsStore()
   const library = useLibraryStore()
 
-  const home = useResource<HomeFeed>(() => 'home', () => api.home(), { staleMs: 10 * 60_000 })
+  const home = useResource<HomeFeed>(() => 'home', () => api.home(), { staleMs: 10 * 60_000, persist: true })
 
   /** Brano "seme" per i consigli: il più ascoltato del mese, o l'ultimo ascoltato. */
   const seed = computed<Track | undefined>(() => stats.topTracks('30d', 1)[0]?.track ?? stats.recentTracks(1)[0])

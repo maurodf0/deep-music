@@ -26,6 +26,8 @@ import { nPlays } from '../utils/format'
 import { isCreator, refreshCreator, surveyOpen } from '../services/usage'
 import { errorText } from '../utils/errors'
 import { iconLabel } from '../utils/a11y'
+import { diagLines, diagText } from '../services/diag'
+import { copyText, shareRawText } from '../services/share'
 
 export type SettingsSection = 'account' | 'playback' | 'offline' | 'lastfm' | 'data' | 'help' | 'about'
 /** Le 4 pagine delle Impostazioni: ognuna raccoglie più sezioni. */
@@ -294,6 +296,14 @@ function openSurvey() {
 /** 7 tocchi sulla versione: compare il campo per la chiave del creatore */
 const versionTaps = ref(0)
 const creatorForm = ref(false)
+/** registro delle pagine e degli errori: da mandare quando una pagina resta vuota */
+const diagErrors = computed(() => diagLines.value.filter((l) => l.text.startsWith('ERRORE')).length)
+function shareDiag() {
+  const text = `Deep ${version.value} · ${platform}\n${diagText()}`
+  if (shareRawText('Diagnostica di Deep', text)) return
+  ui.showToast(copyText(text) ? 'Diagnostica copiata' : 'Non riesco a condividere la diagnostica')
+}
+
 function tapVersion() {
   if (isCreator.value) return
   versionTaps.value++
@@ -820,6 +830,15 @@ const SERVICES = [
               </view>
             </view>
           </template>
+          <view class="set-card set-card--gap">
+            <view class="row set-row" @tap="shareDiag">
+              <view class="fill">
+                <text class="set-row-title">Diagnostica pagine</text>
+                <text class="set-row-sub">{{ diagLines.length }} righe{{ diagErrors ? ` · ${diagErrors} errori` : '' }} · se una pagina resta vuota, condividi il registro</text>
+              </view>
+              <Icon name="share" :size="18" :color="ink.tertiary" />
+            </view>
+          </view>
           <view v-if="updates.status?.enabled" class="set-card set-card--gap">
             <view class="row set-row" @tap="updates.status?.available ? (updates.open = true) : checkUpdates()">
               <view class="fill">

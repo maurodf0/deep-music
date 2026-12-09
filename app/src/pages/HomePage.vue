@@ -23,6 +23,7 @@ import ShelfSection from '../components/ShelfSection.vue'
 import Skeleton from '../components/Skeleton.vue'
 import StateView from '../components/StateView.vue'
 import { useHomeShelves } from '../composables/useHomeShelves'
+import { useResource } from '../composables/useResource'
 import { prefetchPalette } from '../services/palettes'
 import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
@@ -56,17 +57,10 @@ const friends = useFriendsStore()
 const friendArt = (f: FriendStatus) => f.track?.artwork ?? (f.track ? `https://i.ytimg.com/vi/${f.track.id}/hqdefault.jpg` : undefined)
 /* modalità Natale (8 dicembre – 6 gennaio): saluti, neve, luci e playlist delle feste */
 const christmas = useChristmas()
-const xmasPlaylists = ref<CollectionCard[]>([])
-watch(
-  christmas,
-  (on) => {
-    if (on && !xmasPlaylists.value.length) void api.christmas().then((r) => {
-        xmasPlaylists.value = r.playlists
-        christmasPlaylistIds.value = new Set(r.playlists.map((p) => p.id))
-      }).catch(() => {})
-  },
-  { immediate: true },
-)
+// salvate sul telefono: alla riapertura lo scaffale di Natale c'è già, non spunta dopo spingendo giù la Home
+const xmas = useResource(() => (christmas.value ? 'christmas' : null), () => api.christmas(), { staleMs: 6 * 3600_000, persist: true })
+const xmasPlaylists = computed<CollectionCard[]>(() => xmas.data.value?.playlists ?? [])
+watch(xmasPlaylists, (list) => (christmasPlaylistIds.value = new Set(list.map((p) => p.id))), { immediate: true })
 const xmasShelf = computed<Shelf | null>(() =>
   christmas.value && xmasPlaylists.value.length
     ? {

@@ -4,6 +4,12 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.8
+
+- Pagine vuote (Libreria, «Personalizza Home» e altre): una pagina nuova ora nasce nascosta e compare solo quando è costruita del tutto; intanto resta a schermo quella di prima, così non si vede mai lo sfondo vuoto. È lo stesso percorso che già funzionava sempre: una pagina pronta che torna visibile
+- Apertura più tranquilla: la Home e le playlist di Natale restano salvate sul telefono e compaiono subito, invece di arrivare dopo qualche secondo spingendo giù tutta la pagina
+- Nuova voce in Impostazioni → Aiuto e info → «Diagnostica pagine»: se una pagina resta vuota, condividi il registro e capiamo esattamente cosa è successo
+
 ## 0.24.7
 
 - Basta pagine vuote cambiando pagina (per esempio da Cerca a Libreria, o tornando alla Home): trovata la causa vera. Lasciando una pagina, Deep la staccava dallo schermo per tenerla in memoria e poi la riattaccava; su Android questo spostamento a volte faceva sparire tutto il disegno della pagina. Ora ogni pagina viene creata una volta e resta al suo posto: cambiare pagina vuol dire solo mostrarla o nasconderla, quindi non può più restare vuota
