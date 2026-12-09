@@ -84,7 +84,7 @@ function when(at: number) {
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader title="Uso dell'app" :subtitle="subtitle">

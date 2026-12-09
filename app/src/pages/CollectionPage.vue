@@ -316,7 +316,7 @@ function openShare() {
 </script>
 
 <template>
-  <view class="fill" :style="surface.pageStyle">
+  <view :flatten="false" class="fill" :style="surface.pageStyle">
     <FloatingBar :title="view?.title ?? ''" :progress="barK">
       <IconButton v-if="kind !== 'liked' && kind !== 'smart' && kind !== 'offline' && view" icon="share" variant="tonal" @tap="openShare" />
       <IconButton v-if="kind === 'local'" icon="trash" variant="tonal" @tap="remove" />

@@ -39,7 +39,7 @@ function reset() {
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader title="Personalizza Home" subtitle="Riordina, nascondi le sezioni e fissa i tuoi mood preferiti in cima alla Home." />

@@ -379,7 +379,7 @@ function playTop() {
 </script>
 
 <template>
-  <view class="wr" :style="bgStyle">
+  <view :flatten="false" class="wr" :style="bgStyle">
     <!-- fondo: la copertina in sottofondo, sfocata e in movimento, sotto un velo nella sua tinta -->
     <view class="wr-ambient">
       <image v-if="nowTrack?.artwork" :key="nowTrack.artwork" :src="hiRes(nowTrack.artwork, 540)" mode="aspectFill" class="wr-ambient-img anim-fade" />

@@ -93,7 +93,7 @@ const xmasSeason = inChristmasSeason()
 </script>
 
 <template>
-  <view class="fill">
+  <view :flatten="false" class="fill">
     <scroll-view class="page-scroll" scroll-orientation="vertical">
       <view>
         <PageHeader title="Aspetto" subtitle="Colori, superfici e stile del player" />
