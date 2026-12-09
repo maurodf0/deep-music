@@ -27,6 +27,7 @@ import { playContext, usePlayerStore } from '../stores/player'
 import { artistNames, formatTime } from '../utils/format'
 import { tileGradient } from '../utils/color'
 import { iconLabel } from '../utils/a11y'
+import { compareFolded, fold } from '../utils/fold'
 
 defineOptions({ name: 'LibraryPage' })
 
@@ -73,7 +74,6 @@ const saved = computed(() => {
 /* ------------------------------------------- cerca e ordina nella Libreria */
 const searchOpen = ref(false)
 const query = ref('')
-const fold = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const q = computed(() => fold(query.value.trim()))
 function onQuery(e: { detail?: { value?: string } }) {
   query.value = e.detail?.value ?? ''
@@ -89,7 +89,7 @@ const SORTS: Array<{ key: Sort; label: string }> = [
   { key: 'az', label: 'A–Z' },
   { key: 'artist', label: 'Autore' },
 ]
-const byName = (a: string, b: string) => a.localeCompare(b, 'it', { sensitivity: 'base' })
+const byName = compareFolded
 /** playlist locali (fuori dalle cartelle) nell'ordine scelto */
 const localSorted = computed(() => {
   const list = [...library.inFolder(undefined)]

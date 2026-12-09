@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue-lynx'
 
 import type { ExploreFeed, HomeFeed, MoodChip, Shelf, ShelfItem, Track } from '../../../shared/music'
 import { saveState } from '../services/storage'
+import { fold } from '../utils/fold'
 import { api } from '../api/client'
 import { useLibraryStore } from '../stores/library'
 import { LOCAL_SHELVES, usePrefsStore, type LocalShelfId } from '../stores/prefs'
@@ -130,7 +131,7 @@ export function useHomeShelves() {
    */
   const explore = useResource<ExploreFeed>(() => 'explore', () => api.explore(), { staleMs: 30 * 60_000 })
   const moods = computed<MoodChip[]>(() => {
-    const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '')
+    const norm = (t: string) => fold(t).replace(/[^a-z0-9]/g, '')
     const pool: MoodChip[] = []
     for (const m of [...(explore.data.value?.moods ?? []), ...(home.data.value?.moods ?? [])]) {
       if (m.title.trim() && !/podcast/i.test(m.title) && !pool.some((x) => norm(x.title) === norm(m.title))) pool.push(m)
