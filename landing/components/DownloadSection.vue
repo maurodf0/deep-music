@@ -17,6 +17,10 @@ const targets = computed<{ id: Platform; icon: IconName; name: string; file: str
     steps: ['Scarica il file sul televisore o su una chiavetta USB (per esempio con l’app Downloader).', 'Aprilo e, se la TV lo chiede, consenti l’installazione da questa fonte.', 'Gli aggiornamenti arrivano da soli nell’app.'],
   },
   {
+    id: 'wear', icon: 'clock', name: 'Wear OS', file: 'APK (orologio)', href: rel.value.wear, size: rel.value.size.wear,
+    steps: ['Serve prima l’app Deep sul telefono: l’orologio parla con quella.', 'Installa il file sull’orologio (per esempio via ADB o con un’app di installazione per Wear OS).', 'Gli aggiornamenti arrivano da soli.'],
+  },
+  {
     id: 'ios', icon: 'phone', name: 'iPhone', file: 'IPA (non firmato)', href: rel.value.ios, size: rel.value.size.ios,
     steps: ['Scarica il file .ipa (meglio dal computer).', 'Installalo con AltStore o Sideloadly: usano il tuo Apple ID gratuito per firmare l’app.', 'Con l’Apple ID gratuito la firma dura 7 giorni: poi va rinnovata dallo stesso programma.', 'Gli aggiornamenti non arrivano da soli: scarica il nuovo file e reinstallalo.'],
   },
@@ -37,7 +41,7 @@ const open = ref<Platform | null>(null)
     <template v-if="heading">
       <h2 class="display dl-h" data-reveal>Scaricala. È gratis.</h2>
       <p class="lead" data-reveal style="--d: 80ms">
-        Cinque versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
+        Sei versioni, la stessa app.<template v-if="rel.version"> Ultima versione: {{ rel.version }}.</template>
       </p>
     </template>
 

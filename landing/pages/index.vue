@@ -9,7 +9,7 @@ const here = ref<Platform>('other')
 useReveal()
 onMounted(() => (here.value = detectPlatform()))
 
-const NAMES: Record<Platform, string> = { android: 'Android', tv: 'Android TV', ios: 'iPhone', windows: 'Windows', mac: 'Mac', other: '' }
+const NAMES: Record<Platform, string> = { android: 'Android', tv: 'Android TV', wear: 'Wear OS', ios: 'iPhone', windows: 'Windows', mac: 'Mac', other: '' }
 const heroHref = computed(() => (here.value === 'other' ? undefined : rel.value[here.value]))
 const heroLabel = computed(() => (here.value === 'other' ? 'Scarica Deep' : `Scarica per ${NAMES[here.value]}`))
 

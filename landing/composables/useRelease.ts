@@ -10,16 +10,17 @@ export interface Downloads {
   version: string
   android: string
   tv: string
+  wear: string
   windows: string
   mac: string
   ios: string
-  size: { android?: string; tv?: string; windows?: string; mac?: string; ios?: string }
+  size: { android?: string; tv?: string; wear?: string; windows?: string; mac?: string; ios?: string }
 }
 
 const mb = (n?: number) => (n ? `${Math.round(n / 1048576)} MB` : undefined)
 
 export function useRelease() {
-  const rel = useState<Downloads>('release', () => ({ version: '', android: PAGE, tv: PAGE, windows: PAGE, mac: PAGE, ios: PAGE, size: {} }))
+  const rel = useState<Downloads>('release', () => ({ version: '', android: PAGE, tv: PAGE, wear: PAGE, windows: PAGE, mac: PAGE, ios: PAGE, size: {} }))
   const loaded = useState('release-loaded', () => false)
 
   async function load() {
@@ -35,6 +36,7 @@ export function useRelease() {
       // nomi esatti: telefono = Deep-Music-<v>.apk, senza -tv né -wear
       const apk = a.find((x) => /^Deep-Music-[\d.]+\.apk$/i.test(x.name))
       const tv = a.find((x) => /-tv\.apk$/i.test(x.name))
+      const wear = a.find((x) => /-wear\.apk$/i.test(x.name))
       const exe = a.find((x) => /setup.*\.exe$/i.test(x.name))
       const dmg = a.find((x) => /arm64\.dmg$/i.test(x.name))
       // l'.ipa è allegato dopo la release dal workflow iOS: se manca, vale l'ultimo disponibile
@@ -43,10 +45,11 @@ export function useRelease() {
         version: (j.tag_name ?? '').replace(/^v/, ''),
         android: apk?.browser_download_url ?? PAGE,
         tv: tv?.browser_download_url ?? PAGE,
+        wear: wear?.browser_download_url ?? PAGE,
         windows: exe?.browser_download_url ?? PAGE,
         mac: dmg?.browser_download_url ?? PAGE,
         ios: ipa?.browser_download_url ?? PAGE,
-        size: { android: mb(apk?.size), tv: mb(tv?.size), windows: mb(exe?.size), mac: mb(dmg?.size), ios: mb(ipa?.size) },
+        size: { android: mb(apk?.size), tv: mb(tv?.size), wear: mb(wear?.size), windows: mb(exe?.size), mac: mb(dmg?.size), ios: mb(ipa?.size) },
       }
       loaded.value = true
     } catch {
@@ -56,7 +59,7 @@ export function useRelease() {
   return { rel, load, page: PAGE }
 }
 
-export type Platform = 'android' | 'tv' | 'ios' | 'windows' | 'mac' | 'other'
+export type Platform = 'android' | 'tv' | 'wear' | 'ios' | 'windows' | 'mac' | 'other'
 export function detectPlatform(): Platform {
   const ua = navigator.userAgent
   if (/Android/i.test(ua)) return 'android'
