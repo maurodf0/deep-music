@@ -74,13 +74,20 @@ function surfaceOf(p: Palette) {
   const override = prefs.state.accentMode === 'artwork' ? undefined : prefs.scheme
   return surfaceFrom(p, prefs.state.surfaceStyle, prefs.state.gradientIntensity, override, prefs.state.colorStyle)
 }
+/** Gradiente a più stop: tinta piena sotto la copertina, poi un'ombra di colore secondario e il tono scuro. */
+function bodyGradient(s: { bg: string; deep: string }, p: Palette): string {
+  const h = Math.round((heroH / SH) * 100)
+  const mid = h + Math.round((100 - h) * 0.4)
+  const late = h + Math.round((100 - h) * 0.75)
+  return `linear-gradient(180deg, ${s.bg} 0%, ${s.bg} ${h}%, ${mix(mix(s.bg, s.deep, 0.3), p.secondary, 0.12)} ${mid}%, ${mix(s.bg, s.deep, 0.5)} ${late}%, ${mix(s.bg, s.deep, 0.7)} 100%)`
+}
 /** Fondo: tinta sotto la copertina che scende verso un tono più scuro (mai pieno). */
 function rootStyleFor(p: Palette): Record<string, string> {
   if (!fullbleed.value) return { ...playerBackground(p), '--label': ink.primary, '--label-2': ink.secondary }
   const s = surfaceOf(p)
   return {
     ...s.pageStyle,
-    backgroundImage: `linear-gradient(180deg, ${s.bg} 0%, ${s.bg} ${Math.round((heroH / SH) * 100)}%, ${mix(s.bg, s.deep, 0.6)} 100%)`,
+    backgroundImage: bodyGradient(s, p),
   }
 }
 const rootStyle = computed(() => rootStyleFor(shownPalette.value))

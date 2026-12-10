@@ -250,6 +250,19 @@ const xmasSeason = inChristmasSeason()
         <!-- player -->
         <text class="ap2-label">Player</text>
         <view class="ap2-item ap2-item--first">
+          <text class="ap2-row-title">Mini player</text>
+          <text class="ap2-row-sub">Pieno oppure semitrasparente con la tinta della copertina</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup
+              v-model="prefs.state.miniStyle"
+              :options="[
+                { key: 'solid', label: 'Pieno' },
+                { key: 'glass', label: 'Semitrasparente' },
+              ]"
+            />
+          </view>
+        </view>
+        <view class="ap2-item">
           <text class="ap2-row-title">Copertina</text>
           <text class="ap2-row-sub">A tutto schermo oppure centrata</text>
           <view class="ap2-ctrl">
