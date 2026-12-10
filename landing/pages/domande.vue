@@ -26,7 +26,7 @@ const GROUPS: { t: string; qs: { q: string; a: string }[] }[] = [
     qs: [
       { q: 'Che qualità ha l’audio?', a: 'La più alta che YouTube Music offre per ogni brano. Il lossless (qualità CD o superiore) non c’è perché YouTube non lo fornisce.' },
       { q: 'Funziona senza internet?', a: 'Sì, per i brani che scarichi: album e playlist restano sul dispositivo e si ascoltano anche in aereo.' },
-      { q: 'Posso usarla in auto o con la TV?', a: 'Sì: su Android funziona con Android Auto e su tutti i sistemi puoi trasmettere su Chromecast.' },
+      { q: 'Posso usarla in auto o con la TV?', a: 'Sì: su Android funziona con Android Auto, c’è una versione per Android TV e Google TV e su tutti i sistemi puoi trasmettere su Chromecast.' },
       { q: 'Posso ascoltare con gli amici a distanza?', a: 'Sì, con Ascolta insieme: crei una sessione, mandi il link e ascoltate lo stesso brano nello stesso istante.' },
     ],
   },

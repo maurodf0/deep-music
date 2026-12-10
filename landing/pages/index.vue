@@ -9,7 +9,7 @@ const here = ref<Platform>('other')
 useReveal()
 onMounted(() => (here.value = detectPlatform()))
 
-const NAMES: Record<Platform, string> = { android: 'Android', ios: 'iPhone', windows: 'Windows', mac: 'Mac', other: '' }
+const NAMES: Record<Platform, string> = { android: 'Android', tv: 'Android TV', ios: 'iPhone', windows: 'Windows', mac: 'Mac', other: '' }
 const heroHref = computed(() => (here.value === 'other' ? undefined : rel.value[here.value]))
 const heroLabel = computed(() => (here.value === 'other' ? 'Scarica Deep' : `Scarica per ${NAMES[here.value]}`))
 
@@ -33,7 +33,7 @@ useHead({ title: 'Deep Music · il lettore che si colora con la musica' })
           <NuxtLink v-else class="btn btn--fill" to="/scarica"><AppIcon name="download" :size="22" />{{ heroLabel }}</NuxtLink>
           <NuxtLink class="btn btn--ghost" to="/funzioni">Cosa fa</NuxtLink>
         </div>
-        <p class="sub hero-note">Gratis · Android, iPhone, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
+        <p class="sub hero-note">Gratis · Android, Android TV, iPhone, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
       </div>
       <div class="hero-demo">
         <PhonePlayer :cover="cover" :index="index" />

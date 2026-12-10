@@ -8,7 +8,7 @@ defineProps<{ title?: string }>()
     <div class="band-in">
       <Shape name="cookie12" size="clamp(220px, 32vw, 420px)" color="var(--md-primary)" :spin="70" class="band-s" />
       <h2 class="display band-h">{{ title ?? 'Provala oggi. È gratis.' }}</h2>
-      <p class="band-p">Android, iPhone, Windows e Mac. Su Android, Windows e Mac si aggiorna da sola.</p>
+      <p class="band-p">Android, Android TV, iPhone, Windows e Mac. Su Android, Android TV, Windows e Mac si aggiorna da sola.</p>
       <NuxtLink to="/scarica" class="btn band-b"><AppIcon name="download" :size="22" />Vai ai download</NuxtLink>
     </div>
   </section>
