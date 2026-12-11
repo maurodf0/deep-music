@@ -60,6 +60,28 @@ const previewBand = computed(() => ({
 
 /** interruttori del player (la barra ondulata solo con i colori Material 3) */
 const desktop = isDesktop()
+/** barra di avanzamento: una sola scelta fra linea, linea ondulata (solo Material 3) e profilo del brano */
+type ProgressStyle = 'line' | 'wavy' | 'waveform'
+const PROGRESS_SUB: Record<ProgressStyle, string> = {
+  line: 'Una linea dritta e sottile',
+  wavy: 'La linea si muove a onda mentre suona',
+  waveform: 'Barrette alte e basse come il volume del brano',
+}
+const progressOptions = computed(() =>
+  [
+    { key: 'line' as const, label: 'Linea' },
+    prefs.state.colorStyle === 'material' && { key: 'wavy' as const, label: 'Ondulata' },
+    { key: 'waveform' as const, label: 'Profilo' },
+  ].filter((o): o is { key: ProgressStyle; label: string } => Boolean(o)),
+)
+const progressStyle = computed<ProgressStyle>({
+  get: () =>
+    prefs.state.waveformBar ? 'waveform' : prefs.state.wavyProgress && prefs.state.colorStyle === 'material' ? 'wavy' : 'line',
+  set: (v) => {
+    prefs.state.waveformBar = v === 'waveform'
+    prefs.state.wavyProgress = v === 'wavy'
+  },
+})
 const TRACK_SUB: Record<string, string> = {
   wave: 'Il colore nuovo si allarga dalla copertina',
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
@@ -77,9 +99,6 @@ const toggles = computed(() =>
       { key: 'meshBg', title: 'Sfondo a macchie', sub: 'Più colori della copertina, pieni, che si mescolano dietro il player' },
       { key: 'animatedPlayer', title: 'Luci in movimento', sub: 'Aloni tenui del colore principale che fluttuano piano' },
       { key: 'reactivePlayer', title: 'Player a tempo', sub: 'Alone e luci pulsano con i bassi del brano' },
-      // avanzamento
-      prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Linea che ondeggia', sub: 'La linea di avanzamento si muove a onda mentre suona' },
-      { key: 'waveformBar', title: 'Profilo del brano', sub: 'Al posto della linea, barrette alte e basse come il volume del brano' },
       // comandi
       { key: 'playerMinimal', title: 'Comandi essenziali', sub: 'Solo icone, senza capsule né cerchi dietro i pulsanti' },
       { key: 'controlsDrawer', title: 'Comandi raccolti', sub: 'Mentre suona, una capsula unisce i comandi' },
@@ -289,6 +308,13 @@ const xmasSeason = inChristmasSeason()
                 { key: 'slide', label: 'Carta' },
               ]"
             />
+          </view>
+        </view>
+        <view class="ap2-item">
+          <text class="ap2-row-title">Barra di avanzamento</text>
+          <text class="ap2-row-sub">{{ PROGRESS_SUB[progressStyle] }}</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup v-model="progressStyle" :options="progressOptions" />
           </view>
         </view>
         <view
