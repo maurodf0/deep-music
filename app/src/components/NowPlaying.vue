@@ -52,8 +52,8 @@ const top = safeAreaTop()
 const bottom = safeAreaBottom()
 const W = screenWidth()
 const SH = screenHeight()
-/** la copertina è larga quanto il testo sotto (margine 24px), come in Apple Music */
-const artSize = Math.min(W - 48, 420)
+/** con «Copertina stile Apple Music» è larga quanto il testo sotto (margine 24px) */
+const artSize = computed(() => Math.min(W - (prefs.state.coverApple ? 48 : 56), 420))
 
 /**
  * Proporzioni del player a tutto schermo: la copertina occupa ~64% dello
@@ -326,7 +326,7 @@ function artEnd() {
   }
 }
 function cardStyle(slot: number): Record<string, string | number> {
-  const base: Record<string, string | number> = { width: `${artSize}px`, height: `${artSize}px` }
+  const base: Record<string, string | number> = { width: `${artSize.value}px`, height: `${artSize.value}px` }
   if (slot === 0 && dragging.value && dragX.value) base.transform = `translateX(${dragX.value}px) rotate(${(dragX.value / 16).toFixed(2)}deg)`
   if (slot === 0 && flying.value) base.visibility = 'hidden'
   return base
@@ -760,7 +760,7 @@ const blobs = computed(() => {
 
         <view v-else-if="ui.playerTab === 'artwork'" class="np-art-wrap">
           <!-- pila: la copertina in corso davanti, le prossime due dietro; scorri per cambiare brano -->
-          <view class="np-stack" :class="{ 'np-stack--paused': !player.isPlaying && !player.isLoading }" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
+          <view class="np-stack" :class="{ 'np-stack--paused': prefs.state.coverApple && !player.isPlaying && !player.isLoading }" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
             <view
               v-for="c in stackCards"
               :id="c.slot === 0 ? 'np-art' : undefined"
@@ -771,6 +771,7 @@ const blobs = computed(() => {
                 {
                   'np-sc--wait': c.slot > 0 && flying,
                   'np-sc--drag': c.slot === 0 && dragging,
+                  'np-sc--paused': c.slot === 0 && !prefs.state.coverApple && !player.isPlaying && !player.isLoading,
                 },
               ]"
               :style="cardStyle(c.slot)"
@@ -1421,6 +1422,9 @@ const blobs = computed(() => {
   opacity: 0;
 }
 
+.np-sc--paused {
+  transform: scale(0.88);
+}
 .np-sc--drag {
   transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
