@@ -1095,9 +1095,9 @@ app.post('/api/sync/update', async (c) => c.json(updateSync(await c.req.json().c
 app.post('/api/sync/leave', (c) => c.json(leaveSync()))
 app.post('/api/sync/np', async (c) => c.json(setNowPlaying(await c.req.json().catch(() => null))))
 app.post('/api/sync/command', async (c) => {
-  const b = await c.req.json<{ to?: string; action?: 'play' | 'pause' | 'resume'; np?: any }>().catch(() => ({}) as { to?: string; action?: 'play' | 'pause' | 'resume'; np?: any })
+  const b = await c.req.json<{ to?: string; action?: string; np?: any; value?: number }>().catch(() => ({}) as { to?: string; action?: string; np?: any; value?: number })
   if (!b.to || !b.action) return c.json({ ok: false, error: 'comando non valido' }, 400)
-  return c.json(await sendCommand(b.to, b.action, b.np))
+  return c.json(await sendCommand(b.to, b.action as Parameters<typeof sendCommand>[1], b.np, b.value))
 })
 app.post('/api/sync/account', async (c) => {
   const b = await c.req.json<{ name?: string }>().catch(() => ({}) as { name?: string })

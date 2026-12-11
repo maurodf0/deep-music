@@ -66,6 +66,8 @@ export interface NowPlaying {
   queue?: Track[]
   /** ora (ms) a cui vale `pos` */
   at: number
+  /** volume del dispositivo (0–1), se lo sa regolare */
+  vol?: number
 }
 
 interface Device {
@@ -85,9 +87,18 @@ export interface Command {
   id: string
   from: string
   fromName: string
-  action: 'play' | 'pause' | 'resume'
+  action: CommandAction
   np?: NowPlaying
+  /** posizione (seek) o volume (0–1) */
+  value?: number
 }
+
+/**
+ * play = passa qui la musica (chi manda smette); load = riproduci questo
+ * elenco restando il dispositivo attivo (telecomando); enqueue = aggiungi
+ * in coda; gli altri sono i tasti del telecomando.
+ */
+export type CommandAction = 'play' | 'pause' | 'resume' | 'next' | 'prev' | 'seek' | 'volume' | 'load' | 'enqueue' | 'enqueueNext'
 
 /** file di un dispositivo nel Gist «in tempo reale» (d-<id>.deep, cifrato) */
 interface LiveFile {
@@ -99,7 +110,7 @@ interface LiveFile {
   /** ultima modifica dei dati: gli altri sincronizzano subito */
   drev: number
   /** comandi per gli altri dispositivi (restano un paio di minuti) */
-  cmds: { id: string; to: string; action: Command['action']; np?: NowPlaying; at: number }[]
+  cmds: { id: string; to: string; action: Command['action']; np?: NowPlaying; value?: number; at: number }[]
 }
 
 /* ------------------------------------------------------------ stato */
@@ -128,7 +139,7 @@ let myCmds: LiveFile['cmds'] = []
 /** l'app è aperta (chiede lo stato): si legge più spesso */
 let appSeen = 0
 /** dispositivi visti in tempo reale (id → ultimo messaggio) */
-const presence = new Map<string, { name: string; platform: string; seen: number; np?: NowPlaying | null }>()
+const presence = new Map<string, { name: string; platform: string; seen: number; rx: number; np?: NowPlaying | null }>()
 const commands: Command[] = []
 let myNp: NowPlaying | null = null
 let lastPublished: { id?: string; playing?: boolean; pos?: number; at: number } = { at: 0 }
@@ -376,6 +387,8 @@ const LIVE_FAST_MS = 4000
 const LIVE_SLOW_MS = 45_000
 const PUSH_MIN_MS = 4000
 const HEARTBEAT_MS = 2 * 60_000
+const PLAYING_BEAT_MS = 20_000
+const IDLE_ACTIVE_BEAT_MS = 60_000
 const CMD_TTL_MS = 2 * 60_000
 
 const liveFileName = (id: string) => `d-${id}.deep`
@@ -383,6 +396,7 @@ const appActive = () => Date.now() - appSeen < 25_000
 
 /** l'app ha chiesto lo stato: è aperta */
 export function touchApp() {
+  ensureCtl()
   const wasIdle = !appActive()
   appSeen = Date.now()
   // appena riaperta: si legge subito e si dice «ci sono»
@@ -406,6 +420,7 @@ function stopLive() {
   liveOk = false
   liveEtag = ''
   presence.clear()
+  closeCtl()
 }
 
 function scheduleLive(ms: number) {
@@ -417,6 +432,61 @@ function scheduleLive(ms: number) {
     })
   }, ms)
   liveTimer.unref?.()
+}
+
+/** Mette in coda un comando per l'app (una volta sola: arriva da due strade). */
+function pushCommand(cmd: Command) {
+  if (handledCmds.has(cmd.id)) return
+  handledCmds.add(cmd.id)
+  if (handledCmds.size > 200) handledCmds.delete(handledCmds.values().next().value as string)
+  commands.push(cmd)
+  if (commands.length > 20) commands.shift()
+}
+
+/* Canale veloce: ntfy cifrato, per comandi e cambi di stato in circa un secondo
+ * (il Gist resta per presenza, battito e come riserva se ntfy non risponde). */
+type CtlMsg =
+  | { k: 'cmd'; id: string; to: string; from: string; fromName: string; action: Command['action']; np?: NowPlaying; value?: number; at: number }
+  | { k: 'np'; from: string; name: string; platform: string; np: NowPlaying | null; at: number }
+
+let ctl: { sub: Subscription; topic: string; key: Buffer; deviceId: string } | null = null
+
+function ctlParams(c: Config) {
+  return { topic: `deep-ctl-${derive('ctl-topic', c.key).toString('hex').slice(0, 32)}`, key: derive('ctl-key', c.key) }
+}
+
+function ensureCtl() {
+  const c = config
+  if (!c) return
+  if (ctl && ctl.deviceId === c.deviceId) return
+  ctl?.sub.close()
+  const { topic, key } = ctlParams(c)
+  const sub = subscribe<CtlMsg>(topic, key, String(Math.floor(Date.now() / 1000) - 5), (m) => {
+    const me = config
+    if (!me || m.from === me.deviceId) return
+    if (m.k === 'cmd') {
+      if (m.to !== me.deviceId || Date.now() - m.at > 60_000) return
+      pushCommand({ id: m.id, from: m.from, fromName: m.fromName, action: m.action, np: m.np, value: m.value })
+    } else if (m.k === 'np') {
+      const old = presence.get(m.from)
+      // più vecchio di quello che già sappiamo: si ignora
+      if (old && (old.np?.at ?? 0) > (m.np?.at ?? m.at) && Date.now() - old.seen < 5000) return
+      presence.set(m.from, { name: m.name, platform: m.platform, seen: Math.max(old?.seen ?? 0, m.at), rx: Date.now(), np: m.np })
+    }
+  })
+  ctl = { sub, topic, key, deviceId: c.deviceId }
+}
+
+function closeCtl() {
+  ctl?.sub.close()
+  ctl = null
+}
+
+function ctlPublish(m: CtlMsg) {
+  const c = config
+  if (!c) return Promise.resolve(false)
+  ensureCtl()
+  return publish(ctl!.topic, ctl!.key, m)
 }
 
 /** Legge lo stato degli altri dispositivi. */
@@ -460,16 +530,15 @@ async function pollLive() {
       }
       if (!d) continue
       const dev = m[1]
-      presence.set(dev, { name: d.name, platform: d.platform, seen: d.seen, np: d.np })
+      const was = presence.get(dev)
+      presence.set(dev, { name: d.name, platform: d.platform, seen: d.seen, rx: was && was.seen === d.seen ? was.rx : Date.now(), np: was && (was.np?.at ?? 0) > (d.np?.at ?? 0) && Date.now() - was.rx < 5000 ? was.np : d.np })
       // dati cambiati su quel dispositivo: si sincronizza subito
       const before = seenDrev.get(dev)
       seenDrev.set(dev, d.drev)
       if (before !== undefined && d.drev > before) schedule(1000)
       for (const cmd of d.cmds ?? []) {
-        if (cmd.to !== c.deviceId || handledCmds.has(cmd.id) || Date.now() - cmd.at > 90_000) continue
-        handledCmds.add(cmd.id)
-        commands.push({ id: cmd.id, from: dev, fromName: d.name, action: cmd.action, np: cmd.np })
-        if (commands.length > 10) commands.shift()
+        if (cmd.to !== c.deviceId || Date.now() - cmd.at > 90_000) continue
+        pushCommand({ id: cmd.id, from: dev, fromName: d.name, action: cmd.action, np: cmd.np, value: cmd.value })
       }
     }
     liveOk = true
@@ -509,11 +578,12 @@ async function writeLive(): Promise<boolean> {
 }
 
 setInterval(() => {
-  // battito: si resta «online» per gli altri (più di rado se l'app è chiusa)
+  // battito: si resta «online» per gli altri (più di rado se l'app è chiusa).
+  // Chi sta suonando batte spesso: gli altri se ne accorgono se si spegne.
   if (!config?.liveId) return
-  const every = appActive() ? HEARTBEAT_MS : 10 * 60_000
+  const every = myNp?.playing ? PLAYING_BEAT_MS : myNp ? IDLE_ACTIVE_BEAT_MS : appActive() ? HEARTBEAT_MS : 10 * 60_000
   if (Date.now() - lastPublished.at > every) void pushLive()
-}, 30_000).unref?.()
+}, 10_000).unref?.()
 
 const slimTrack = (t: Track): Track =>
   ({
@@ -530,36 +600,62 @@ function slimNp(np: { track: Track; pos: number; playing: boolean; queue?: Track
     track: slimTrack(np.track),
     pos: Math.max(0, Number(np.pos) || 0),
     playing: !!np.playing,
+    vol: typeof (np as { vol?: number }).vol === 'number' ? Math.max(0, Math.min(1, (np as { vol?: number }).vol!)) : undefined,
     queue: (np.queue ?? []).slice(0, maxQueue).map(slimTrack),
     at: Date.now(),
   }
 }
 
 /** Il player di questo dispositivo è cambiato (l'app lo manda ogni pochi secondi). */
-export function setNowPlaying(np: { track?: Track; pos?: number; playing?: boolean; queue?: Track[] } | null) {
+export function setNowPlaying(np: { track?: Track; pos?: number; playing?: boolean; queue?: Track[]; vol?: number } | null) {
   if (!np?.track?.id) {
+    const had = !!myNp
     myNp = null
+    // non suona più niente qui (es. è diventato telecomando): gli altri lo sanno subito
+    if (had && config) {
+      void ctlPublish({ k: 'np', from: config.deviceId, name: config.deviceName, platform: config.platform, np: null, at: Date.now() })
+      void pushLive()
+    }
     return { ok: true }
   }
+  const prev = myNp
   myNp = slimNp(np as { track: Track; pos: number; playing: boolean; queue?: Track[] }, 6)
   if (!config) return { ok: true }
   const p = lastPublished
   const expected = (p.pos ?? 0) + (p.playing ? (Date.now() - p.at) / 1000 : 0)
-  // si pubblica solo quando cambia qualcosa: brano, play/pausa o un salto
-  if (p.id !== myNp.track.id || p.playing !== myNp.playing || Math.abs(expected - myNp.pos) > 8) void pushLive()
+  // si pubblica solo quando cambia qualcosa: brano, play/pausa, volume o un salto
+  const changed = p.id !== myNp.track.id || p.playing !== myNp.playing || Math.abs(expected - myNp.pos) > 8 || (prev?.vol ?? -1) !== (myNp.vol ?? -1)
+  if (changed) {
+    void pushLive()
+    // canale veloce: i telecomandi vedono il cambio in circa un secondo
+    void ctlPublish({ k: 'np', from: config.deviceId, name: config.deviceName, platform: config.platform, np: { ...myNp, queue: myNp.queue?.slice(0, 3) }, at: Date.now() })
+  }
   return { ok: true }
 }
 
-/** Manda un comando a un altro dispositivo: riproduci (con brano e coda), pausa, riprendi. */
-export async function sendCommand(to: string, action: Command['action'], np?: { track: Track; pos: number; playing: boolean; queue?: Track[] }) {
+/**
+ * Manda un comando a un altro dispositivo: riproduci qui (con brano e coda),
+ * telecomando (pausa, avanti, posizione, volume, elenco da riprodurre…).
+ * Parte subito dal canale veloce e, come riserva, dal Gist.
+ */
+export async function sendCommand(to: string, action: Command['action'], np?: { track: Track; pos: number; playing: boolean; queue?: Track[] }, value?: number) {
   const c = config
   if (!c) return { ok: false, error: 'sincronizzazione non attiva' }
   if (!c.liveId) await syncNow()
-  myCmds.push({ id: randomBytes(6).toString('hex'), to, action, np: np ? slimNp(np, 20) : undefined, at: Date.now() })
+  const cmd = { id: randomBytes(6).toString('hex'), to, action, np: np ? slimNp(np, 20) : undefined, value: typeof value === 'number' ? value : undefined, at: Date.now() }
+  myCmds.push(cmd)
   if (action === 'play') myNp = null // la musica passa all'altro dispositivo
+  // il Gist è la riserva: parte comunque, ma senza aspettarlo se il canale veloce ha funzionato
   lastPush = 0
-  const ok = await pushLive()
-  return ok ? { ok: true } : { ok: false, error: 'Il comando non è partito: sei online?' }
+  const gist = pushLive()
+  let fast = await ctlPublish({ k: 'cmd', id: cmd.id, to, from: c.deviceId, fromName: c.deviceName, action, np: cmd.np, value: cmd.value, at: cmd.at })
+  if (!fast && cmd.np) {
+    // messaggio troppo grande per ntfy: si riprova con un elenco più corto
+    const slim = { ...cmd.np, queue: (cmd.np.queue ?? []).slice(0, 4) }
+    fast = await ctlPublish({ k: 'cmd', id: cmd.id, to, from: c.deviceId, fromName: c.deviceName, action, np: slim, value: cmd.value, at: cmd.at })
+  }
+  if (fast) return { ok: true }
+  return (await gist) ? { ok: true } : { ok: false, error: 'Il comando non è partito: sei online?' }
 }
 
 export function takeCommands(ids: string[]) {
@@ -577,7 +673,7 @@ export function syncStatus() {
   const c = config
   if (!c) return { configured: false, suggestedName: defaultDeviceName(), join: joinState() }
   const now = Date.now()
-  const devices = new Map<string, { id: string; name: string; platform: string; seen: number; online: boolean; np?: NowPlaying | null }>()
+  const devices = new Map<string, { id: string; name: string; platform: string; seen: number; online: boolean; age?: number; np?: NowPlaying | null }>()
   for (const [id, d] of Object.entries(meta.devices)) {
     if (id === c.deviceId) continue
     devices.set(id, { id, name: d.name, platform: d.platform, seen: d.seen, online: false, np: d.np })
@@ -585,7 +681,7 @@ export function syncStatus() {
   for (const [id, p] of presence) {
     const old = devices.get(id)
     const online = now - p.seen < ONLINE_MS
-    devices.set(id, { id, name: p.name, platform: p.platform, seen: Math.max(p.seen, old?.seen ?? 0), online, np: p.np ?? old?.np })
+    devices.set(id, { id, name: p.name, platform: p.platform, seen: Math.max(p.seen, old?.seen ?? 0), online, age: now - p.rx, np: p.np === undefined ? old?.np : p.np })
   }
   return {
     configured: true,
