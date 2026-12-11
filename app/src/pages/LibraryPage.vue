@@ -17,7 +17,7 @@ import { useLibraryStore, type PlaylistFolder } from '../stores/library'
 import BottomSheet from '../components/BottomSheet.vue'
 import FolderSheet from '../components/FolderSheet.vue'
 import DescribeSheet from '../components/DescribeSheet.vue'
-import { safeAreaBottom } from '../config'
+import { safeAreaBottom, screenWidth } from '../config'
 import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
 import { usePrefsStore } from '../stores/prefs'
@@ -173,6 +173,9 @@ function removeBookmark(id: string) {
   ui.showToast('Segnalibro tolto', { icon: 'trash', action: { label: 'Annulla', run: undo } })
 }
 
+/** lato della copertina in griglia: due colonne con margini da 20px e 12px di stacco */
+const GRID_ART = Math.min(200, Math.floor((screenWidth() - 40 - 12) / 2))
+const grid = computed(() => prefs.state.libraryView === 'grid')
 const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as const
 </script>
 
@@ -239,6 +242,10 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
             @tap="filter = f.key"
           >
             <text class="filter-text" :style="filter === f.key ? { color: prefs.onAccent, fontWeight: '700' } : undefined">{{ f.label }}</text>
+          </view>
+          <view class="lib-sort-sep" />
+          <view class="filter-chip lib-sort-chip" @tap="prefs.state.libraryView = grid ? 'list' : 'grid'" :accessibility-element="true" :accessibility-label="grid ? 'Vista a elenco' : 'Vista a griglia'">
+            <Icon :name="grid ? 'listView' : 'gridView'" :size="18" :color="ink.primary" />
           </view>
           <view class="lib-sort-sep" />
           <view
@@ -383,7 +390,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
               <text v-if="!library.inFolder(f.id).length" class="lib-folder-empty">Vuota: apri una playlist, tocca «Modifica» e scegli questa cartella</text>
             </template>
           </template>
-          <view v-for="pl in localSorted" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
+          <view v-for="pl in grid ? [] : localSorted" :key="pl.id" class="lib-row" @tap="router.push(`/local/${pl.id}`)">
             <PlaylistCover :pl="pl" :size="64" :radius="10" />
             <view class="lib-text">
               <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
@@ -394,13 +401,27 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         </template>
 
         <!-- raccolte salvate -->
-        <view v-for="c in savedSorted" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
+        <view v-for="c in grid ? [] : savedSorted" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
           <Artwork :src="c.artwork" :size="64" :seed="c.id" :radius="10" :round="c.kind === 'artist'" />
           <view class="lib-text">
             <text class="lib-title" text-maxline="1">{{ c.title }}</text>
             <text class="t-sub" text-maxline="1">{{ kindLabel[c.kind] }}{{ c.subtitle && c.kind !== 'artist' ? ' · ' + c.subtitle.split(' • ').slice(-1)[0] : '' }}</text>
           </view>
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
+        <!-- vista a griglia: playlist tue e raccolte salvate, due per riga -->
+        <view v-if="grid" class="lib-grid">
+          <view v-for="pl in showLocal ? localSorted : []" :key="pl.id" class="lib-gcard" @tap="router.push(`/local/${pl.id}`)">
+            <PlaylistCover :pl="pl" :size="GRID_ART" :radius="14" />
+            <text class="lib-gtitle" text-maxline="1">{{ pl.name }}</text>
+            <text class="t-sub" text-maxline="1">Playlist · {{ pl.tracks.length }} brani</text>
+          </view>
+          <view v-for="c in savedSorted" :key="c.id" class="lib-gcard" @tap="nav.openCollection(c)">
+            <Artwork :src="c.artwork" :size="GRID_ART" :seed="c.id" :radius="c.kind === 'artist' ? GRID_ART / 2 : 14" :round="c.kind === 'artist'" />
+            <text class="lib-gtitle" text-maxline="1">{{ c.title }}</text>
+            <text class="t-sub" text-maxline="1">{{ kindLabel[c.kind] }}</text>
+          </view>
         </view>
       </view>
 
@@ -490,6 +511,21 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 }
 .lib-sort-chip .filter-text {
   margin-left: 4px;
+}
+.lib-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: 8px 20px 0 20px;
+}
+.lib-gcard {
+  margin-right: 12px;
+  margin-bottom: 16px;
+}
+.lib-gtitle {
+  margin-top: 8px;
+  font-size: var(--fs-body-l);
+  font-weight: 500;
 }
 .lib-sort-sep {
   width: 1px;

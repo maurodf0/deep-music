@@ -20,6 +20,7 @@ import { useSurface } from '../composables/useSurface'
 import { safeAreaTop } from '../config'
 import { useLibraryStore } from '../stores/library'
 import { usePlayerStore, playContext } from '../stores/player'
+import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { neutralPalette } from '../utils/color'
 import { prefetchPalette, rememberPalette } from '../services/palettes'
@@ -31,6 +32,7 @@ const props = defineProps<{ id: string }>()
 const player = usePlayerStore()
 const library = useLibraryStore()
 const ui = useUiStore()
+const prefs = usePrefsStore()
 const top = safeAreaTop()
 
 const artist = useResource<ArtistDetail>(() => `artist:${props.id}`, () => api.artist(props.id), { staleMs: 60 * 60_000 })
@@ -83,7 +85,7 @@ function mix() {
         <StateView v-else-if="artist.error.value && !a" kind="error" :message="artist.error.value" :style="{ paddingTop: `${top + 80}px` }" @retry="artist.reload()" />
 
         <template v-else-if="a">
-          <HeroArtwork :images="a.artwork ? [a.artwork] : []" :surface="surface" :ratio="1.08" :fallback-color="palette.primary" fallback-icon="user">
+          <HeroArtwork :images="a.artwork ? [a.artwork] : []" :surface="surface" :ratio="prefs.state.artistParallax ? 1.3 : 1.08" :parallax="prefs.state.artistParallax ? scrollY : undefined" :fallback-color="palette.primary" fallback-icon="user">
             <view class="ap-hero-row">
               <view class="fill">
                 <text class="ap-name" text-maxline="1" :style="{ color: surface.text1, fontSize: fitFont(a.name, 40, 22, 12) }">{{ a.name }}</text>

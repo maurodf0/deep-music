@@ -32,6 +32,8 @@ const props = withDefaults(
     shape?: ShapeName
     /** % dell'altezza da cui parte la sfumatura (default: secondo l'intensità scelta) */
     fadeStart?: number
+    /** scorrimento della pagina (px): se dato, la foto scorre più piano del resto (parallasse) */
+    parallax?: number
   }>(),
   { images: () => [], ratio: 1, fallbackColor: '#5b2a86', fallbackIcon: 'note' },
 )
@@ -60,6 +62,14 @@ function onError(i: number) {
   srcs.value = next
 }
 
+/** extra di foto sopra il bordo: la foto scende fino a coprirlo, senza mai lasciare un vuoto */
+const EXTRA = computed(() => (props.parallax == null ? 0 : Math.round(H.value * 0.22)))
+const imgStyle = computed(() => {
+  const ex = EXTRA.value
+  if (!ex) return { width: `${W}px`, height: `${H.value}px` }
+  const t = Math.min(ex, Math.max(0, (props.parallax ?? 0) * 0.4))
+  return { width: `${W}px`, height: `${H.value + ex}px`, top: `${-ex}px`, transform: `translateY(${Math.round(t)}px)` }
+})
 const mosaic = computed(() => srcs.value.length >= 4)
 const fade = computed(() => imageFade(props.surface.bg, prefs.state.gradientIntensity, props.fadeStart))
 const tile = computed(() => Math.round(W / 2))
@@ -83,7 +93,7 @@ const tile = computed(() => Math.round(W / 2))
       class="hart-img"
       :src="srcs[0]"
       mode="aspectFill"
-      :style="{ width: `${W}px`, height: `${H}px` }"
+      :style="imgStyle"
       @error="onError(0)"
     />
     <view v-else class="hart-img hart-empty" :style="{ width: `${W}px`, height: `${H}px`, ...tileGradient(fallbackColor, 155) }">
