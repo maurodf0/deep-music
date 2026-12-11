@@ -4,6 +4,12 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.14
+
+- Mac e Windows: i clic non vanno più persi se il mouse si muove un poco mentre premi, i pulsanti si illuminano al passaggio del mouse, la barra spaziatrice mette in pausa e riprende, Ctrl/Cmd + frecce cambiano brano
+- Libreria e pagina artista: i pulsanti tondi affiancati non sono più attaccati
+- Cerca: la griglia di mood e generi è allineata ai bordi della pagina
+
 ## 0.24.13
 
 - I fogli che si aprono dal basso (come «Crea» in Libreria) non finiscono più sotto il mini player e la barra di navigazione: mentre sono aperti, mini player e barra si fanno da parte
