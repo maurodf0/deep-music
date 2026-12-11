@@ -5,7 +5,6 @@ import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
 import { usePrefsStore } from '../stores/prefs'
-import { mix, rgba } from '../utils/color'
 import { useSyncStore } from '../stores/sync'
 import { artistNames, hiRes } from '../utils/format'
 import { measure, nextFrame } from '../utils/measure'
@@ -25,17 +24,7 @@ const sync = useSyncStore()
  * Capsula opaca in stile Apple Music, senza vetro né gradienti: un colore
  * pieno, scuro, nella tinta della copertina in riproduzione.
  */
-const bg = computed(() => {
-  const base = prefs.scheme.surfaceContainerHigh
-  if (prefs.state.miniStyle !== 'glass') return { backgroundColor: base }
-  // opzione "Semitrasparente": tinta della copertina sul fondo, 86% di opacità e filo chiaro in alto
-  return {
-    backgroundColor: rgba(mix(base, prefs.accent.colors[0], 0.22), 0.86),
-    borderTopWidth: '1px',
-    borderTopStyle: 'solid',
-    borderTopColor: 'rgba(255,255,255,0.08)',
-  }
-})
+const bg = computed(() => ({ backgroundColor: prefs.scheme.surfaceContainerHigh }))
 /**
  * Bordo che respira (opzione): segue il livello reale del brano quando il
  * motore audio lo misura, altrimenti pulsa piano da solo.

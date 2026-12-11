@@ -65,8 +65,6 @@ interface PrefsState {
   colorStyle: ColorStyle
   playerStyle: PlayerStyle
   gradientIntensity: Intensity
-  /** mini player: capsula piena oppure semitrasparente con la tinta della copertina */
-  miniStyle: 'solid' | 'glass'
   /** Now Playing: ombra colorata sotto la copertina (il colore della copertina, non nero) */
   coverGlow: boolean
   /** Now Playing: copertina in stile Apple Music (larga quanto il testo, la pila si ritira in pausa) */
@@ -183,7 +181,6 @@ const DEFAULTS: PrefsState = {
   colorStyle: 'material',
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
-  miniStyle: 'solid',
   coverGlow: false,
   coverApple: false,
   meshBg: false,

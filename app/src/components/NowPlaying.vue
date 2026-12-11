@@ -773,11 +773,11 @@ const blobs = computed(() => {
     <template v-if="player.current">
       <!-- corpo -->
       <view class="np-body">
-        <view v-if="upNextHint && ui.playerTab === 'artwork'" class="np-next anim-rise" :style="{ backgroundColor: rgba(surface.deep, 0.62) }">
-          <Artwork :src="upNextHint.artwork" :size="30" :seed="upNextHint.id" :radius="6" />
+        <view v-if="upNextHint && ui.playerTab === 'artwork'" class="np-next anim-rise" :style="{ backgroundColor: surface.scheme.surfaceContainerHigh }">
+          <Artwork :src="upNextHint.artwork" :size="36" :seed="upNextHint.id" :radius="10" />
           <view class="np-next-text">
             <text class="np-next-label" :style="{ color: tone.text2 }">Dopo</text>
-            <text class="np-next-title" text-maxline="1">{{ upNextHint.title }}<text v-if="upNextHint.artists.length" :style="{ color: tone.text2 }"> · {{ artistNames(upNextHint.artists, '') }}</text></text>
+            <text class="np-next-title" text-maxline="1" :style="{ color: tone.text1 }">{{ upNextHint.title }}</text>
           </view>
         </view>
         <view v-if="showHero" class="fill" />
@@ -1405,26 +1405,27 @@ const blobs = computed(() => {
   position: absolute;
   left: 24px;
   right: 24px;
-  bottom: -2px;
+  bottom: 20px;
   z-index: 6;
   flex-direction: row;
   align-items: center;
-  padding: 4px 14px 4px 4px;
-  border-radius: 19px;
+  padding: 10px 20px 10px 10px;
+  border-radius: 28px;
 }
 .np-next-text {
   flex: 1;
   min-width: 0;
-  margin-left: 10px;
+  margin-left: 14px;
 }
 .np-next-label {
-  font-size: var(--fs-body-s);
-  font-weight: 700;
+  font-size: var(--fs-label-m);
+  font-weight: 500;
+  letter-spacing: 0.2px;
 }
 .np-next-title {
-  font-size: var(--fs-body-l);
+  margin-top: 1px;
+  font-size: var(--fs-body-m);
   font-weight: 600;
-  color: var(--label);
 }
 .np-art-wrap {
   flex: 1;

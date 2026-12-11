@@ -65,25 +65,30 @@ const TRACK_SUB: Record<string, string> = {
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'wavyProgress' | 'coverFlight' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
+type ToggleKey = 'wavyProgress' | 'coverFlight' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer' | 'coverApple' | 'coverGlow' | 'meshBg' | 'lyricsBig'
 const toggles = computed(() =>
   (
     [
-      prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Barra ondulata', sub: 'L\'avanzamento ondeggia mentre suona' },
-      { key: 'waveformBar', title: 'Barra a forma d\'onda', sub: 'L\'avanzamento mostra il profilo del brano' },
-      { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Il bordo respira a tempo con la musica' },
-      { key: 'coverFlight', title: 'Copertina che si allarga', sub: 'Aprendo un album, la copertina diventa quella della pagina' },
-      { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
-      { key: 'artistParallax', title: 'Artista a tutta immagine', sub: 'Foto grande che scorre piano dietro la pagina' },
+      // copertina
+      { key: 'coverApple', title: 'Copertina grande', sub: 'Larga quanto il testo; in pausa si rimpicciolisce' },
+      { key: 'coverGlow', title: 'Alone colorato', sub: 'Sotto la copertina, un alone del suo colore al posto dell\'ombra nera' },
+      { key: 'coverFlight', title: 'Copertina in volo', sub: 'Aprendo un album, la copertina vola dalla lista alla pagina' },
+      // sfondo
+      { key: 'meshBg', title: 'Sfondo a macchie', sub: 'Più colori della copertina, pieni, che si mescolano dietro il player' },
+      { key: 'animatedPlayer', title: 'Luci in movimento', sub: 'Aloni tenui del colore principale che fluttuano piano' },
+      { key: 'reactivePlayer', title: 'Player a tempo', sub: 'Alone e luci pulsano con i bassi del brano' },
+      // avanzamento
+      prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Linea che ondeggia', sub: 'La linea di avanzamento si muove a onda mentre suona' },
+      { key: 'waveformBar', title: 'Profilo del brano', sub: 'Al posto della linea, barrette alte e basse come il volume del brano' },
+      // comandi
+      { key: 'playerMinimal', title: 'Comandi essenziali', sub: 'Solo icone, senza capsule né cerchi dietro i pulsanti' },
+      { key: 'controlsDrawer', title: 'Comandi raccolti', sub: 'Mentre suona, una capsula unisce i comandi' },
+      { key: 'lyricsBig', title: 'Testi grandi', sub: 'La riga cantata si ingrandisce, le altre restano indietro' },
+      // resto dell'app
+      { key: 'miniBreathe', title: 'Bordo del mini player a tempo', sub: 'Il contorno del mini player respira con la musica' },
+      { key: 'artistParallax', title: 'Artista a tutta immagine', sub: 'Nella pagina artista, la foto grande scorre piano dietro' },
       { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },
-      { key: 'playerMinimal', title: 'Player essenziale', sub: 'Solo copertina, testo e icone' },
-      { key: 'controlsDrawer', title: 'Comandi in capsula', sub: 'Mentre suona i comandi si raccolgono' },
-      { key: 'coverApple', title: 'Copertina stile Apple Music', sub: 'Larga come il testo; in pausa si ritira' },
-      { key: 'meshBg', title: 'Sfondo a macchie', sub: 'Colori della copertina che si mescolano piano' },
-      { key: 'lyricsBig', title: 'Testi a tutto schermo', sub: 'Righe grandi, la riga attiva in primo piano' },
-      { key: 'coverGlow', title: 'Ombra colorata', sub: 'Sotto la copertina un alone del suo colore' },
-      { key: 'animatedPlayer', title: 'Colori animati', sub: 'Macchie di colore che si muovono piano' },
-      { key: 'reactivePlayer', title: 'Segue la musica', sub: 'Luce e colori del player pulsano con il brano' },
+      { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },
     ] as Array<false | { key: ToggleKey; title: string; sub: string }>
   ).filter((t): t is { key: ToggleKey; title: string; sub: string } => !!t),
@@ -231,7 +236,7 @@ const xmasSeason = inChristmasSeason()
         <text class="ap2-label">Album, artisti e player</text>
         <view class="ap2-item ap2-item--first">
           <text class="ap2-row-title">Fondo delle pagine</text>
-          <text class="ap2-row-sub">Sotto la copertina, la sua tinta o quasi nero</text>
+          <text class="ap2-row-sub">Il colore della copertina oppure un fondo quasi nero</text>
           <view class="ap2-ctrl">
             <ButtonGroup
               v-model="prefs.state.surfaceStyle"
@@ -243,8 +248,8 @@ const xmasSeason = inChristmasSeason()
           </view>
         </view>
         <view class="ap2-item ap2-item--last">
-          <text class="ap2-row-title">Intensità</text>
-          <text class="ap2-row-sub">Quanto è accesa la tinta sotto la copertina</text>
+          <text class="ap2-row-title">Intensità della tinta</text>
+          <text class="ap2-row-sub">Quanto è acceso il colore sotto la copertina</text>
           <view class="ap2-ctrl">
             <ButtonGroup
               v-model="prefs.state.gradientIntensity"
@@ -260,21 +265,8 @@ const xmasSeason = inChristmasSeason()
         <!-- player -->
         <text class="ap2-label">Player</text>
         <view class="ap2-item ap2-item--first">
-          <text class="ap2-row-title">Mini player</text>
-          <text class="ap2-row-sub">Pieno oppure semitrasparente con la tinta della copertina</text>
-          <view class="ap2-ctrl">
-            <ButtonGroup
-              v-model="prefs.state.miniStyle"
-              :options="[
-                { key: 'solid', label: 'Pieno' },
-                { key: 'glass', label: 'Semitrasparente' },
-              ]"
-            />
-          </view>
-        </view>
-        <view class="ap2-item">
-          <text class="ap2-row-title">Copertina</text>
-          <text class="ap2-row-sub">A tutto schermo oppure centrata</text>
+          <text class="ap2-row-title">Posizione della copertina</text>
+          <text class="ap2-row-sub">Dietro a tutto il player oppure in un riquadro al centro</text>
           <view class="ap2-ctrl">
             <ButtonGroup
               v-model="prefs.state.playerStyle"
