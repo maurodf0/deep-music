@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.12
+
+- Riproduzione tra dispositivi come Spotify Connect: dal telefono comandi la musica che suona su un altro dispositivo, con «Ascolta qui» la sposti su quello che hai in mano, e se il dispositivo sparisce la riproduzione riprende dove era rimasta
+- Impostazioni → Aspetto più semplice: meno opzioni doppie e scelte chiare al posto degli interruttori. «Barra di avanzamento» (Linea, Ondulata, Profilo), «Colori animati» (Accesi, Spenti) e «Comandi» (Normali, Essenziali, In capsula)
+- Sempre attive, senza opzione: la copertina che si allarga aprendo un album e la foto grande dell'artista con parallasse
+- Tolte le opzioni che facevano poco o niente: mini player semitrasparente, mini player che pulsa, copertina stile Apple Music, testi a tutto schermo e «Segue la musica». L'ombra colorata ora fa parte dei colori animati
+- In riproduzione: la striscia «Dopo» è opaca, più ariosa e non tocca più il titolo; i pulsanti tondi accanto al titolo non hanno più il bordo nero; i titoli lunghi restano più grandi e vanno a capo
+- Rifiniture: in Home meno vuoto sotto «Ascolta subito», in Impostazioni riepiloghi più leggibili, nelle Statistiche le tessere hanno tutte la stessa misura e dicono «giorni» per intero
+
 ## 0.24.11
 
 - Nelle liste scorri un brano verso destra per metterlo in riproduzione dopo quello attuale
