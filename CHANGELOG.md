@@ -4,6 +4,11 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.10
+
+- Nuova opzione in Impostazioni → Aspetto: «Mini player semitrasparente», che lascia intravedere la pagina sotto il mini player
+- Schermata «In riproduzione» con uno sfondo sfumato a più colori, preso dalla copertina
+
 ## 0.24.9
 
 - Pagine vuote risolte davvero: con l'emulatore abbiamo trovato la causa. Libreria e altre pagine usavano una funzione per ordinare i nomi con gli accenti che il motore JavaScript di Android non ha: la pagina andava in errore al primo disegno e restava solo lo sfondo. Ora l'ordinamento usa una versione nostra che funziona ovunque
