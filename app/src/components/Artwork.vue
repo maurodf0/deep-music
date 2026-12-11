@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue-lynx'
 import { usePrefsStore } from '../stores/prefs'
 import { artFailed } from '../services/artRepair'
 import { cachedPalette } from '../services/palettes'
-import { hashString, mix, neutralPalette, tileGradient } from '../utils/color'
+import { hashString, mix, neutralPalette, rgba, tileGradient } from '../utils/color'
 import type { ShapeName } from '../utils/shapes'
 import Icon from './Icon.vue'
 import M3Shape from './M3Shape.vue'
@@ -24,8 +24,11 @@ const props = withDefaults(
     radius?: number
     round?: boolean
     shadow?: boolean
+    /** ombra nel colore della copertina (al posto di quella nera); `glowScale` la rimpicciolisce (copertina in pausa) */
+    glow?: string
+    glowScale?: number
   }>(),
-  { radius: 8, round: false, shadow: false },
+  { radius: 8, round: false, shadow: false, glow: undefined, glowScale: 1 },
 )
 
 /** URL effettivo: se hq720 (miniature video) non esiste si ripiega su mqdefault. */
@@ -42,13 +45,23 @@ function onError() {
 
 const prefs = usePrefsStore()
 const r = computed(() => (props.round ? props.size / 2 : prefs.artRadius(props.radius)))
+const shadow = computed(() => {
+  const s = props.size
+  if (!props.glow) return `0px ${Math.round(s / 14)}px ${Math.round(s / 6)}px rgba(0, 0, 0, 0.45)`
+  // alone largo nel colore della copertina + un'ombra scura corta che dà peso al bordo
+  const k = props.glowScale
+  return [
+    `0px ${Math.round((s / 8) * k)}px ${Math.round((s / 2.6) * k)}px ${rgba(props.glow, 0.6)}`,
+    `0px ${Math.round(s / 40)}px ${Math.round(s / 16)}px rgba(0, 0, 0, 0.28)`,
+  ].join(', ')
+})
 const box = computed(() => ({
   width: `${props.size}px`,
   height: `${props.size}px`,
   borderRadius: `${r.value}px`,
   // mentre carica: il colore vero della copertina se è già noto, altrimenti neutro (mai una tinta inventata)
   ...tileGradient((cachedPalette(props.src) ?? neutralPalette).primary),
-  ...(props.shadow ? { boxShadow: `0px ${Math.round(props.size / 14)}px ${Math.round(props.size / 6)}px rgba(0, 0, 0, 0.45)` } : {}),
+  ...(props.shadow ? { boxShadow: shadow.value } : {}),
 }))
 /* ------------------------------------------- segnaposto senza immagine */
 const PH_SHAPES: ShapeName[] = ['cookie9', 'clover', 'flower', 'cookie6', 'sun', 'gem', 'cookie12', 'cookie4']

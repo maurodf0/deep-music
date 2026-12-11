@@ -50,7 +50,8 @@ const top = safeAreaTop()
 const bottom = safeAreaBottom()
 const W = screenWidth()
 const SH = screenHeight()
-const artSize = Math.min(W - 56, 420)
+/** la copertina è larga quanto il testo sotto (margine 24px), come in Apple Music */
+const artSize = Math.min(W - 48, 420)
 
 /**
  * Proporzioni del player a tutto schermo: la copertina occupa ~64% dello
@@ -67,6 +68,8 @@ const fullbleed = computed(() => prefs.state.playerStyle === 'fullbleed')
  * nuovo non ha finito di "versarsi" sullo schermo (vedi pour più sotto).
  */
 const shownPalette = shallowRef<Palette>(player.palette)
+/** colore dell'ombra sotto la copertina (opzione «Ombra colorata»): il più vivace della copertina */
+const coverGlow = computed(() => (prefs.state.coverGlow ? (shownPalette.value.accent ?? shownPalette.value.secondary) : undefined))
 const surface = useSurface(() => shownPalette.value, { tintTabBar: false })
 const tone = surface
 
@@ -754,7 +757,7 @@ const blobs = computed(() => {
 
         <view v-else-if="ui.playerTab === 'artwork'" class="np-art-wrap">
           <!-- pila: la copertina in corso davanti, le prossime due dietro; scorri per cambiare brano -->
-          <view class="np-stack" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
+          <view class="np-stack" :class="{ 'np-stack--paused': !player.isPlaying && !player.isLoading }" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
             <view
               v-for="c in stackCards"
               :id="c.slot === 0 ? 'np-art' : undefined"
@@ -765,7 +768,6 @@ const blobs = computed(() => {
                 {
                   'np-sc--wait': c.slot > 0 && flying,
                   'np-sc--drag': c.slot === 0 && dragging,
-                  'np-sc--paused': c.slot === 0 && !player.isPlaying && !player.isLoading,
                 },
               ]"
               :style="cardStyle(c.slot)"
@@ -775,7 +777,7 @@ const blobs = computed(() => {
               @touchend="artEnd"
               @touchcancel="artEnd"
             >
-              <Artwork :src="hiRes(c.t.artwork)" :size="artSize" :seed="c.t.id" :radius="14" :shadow="c.slot <= 0" />
+              <Artwork :src="hiRes(c.t.artwork)" :size="artSize" :seed="c.t.id" :radius="14" :shadow="c.slot <= 0" :glow="c.slot === 0 ? coverGlow : undefined" :glow-scale="c.slot === 0 && !player.isPlaying && !player.isLoading ? 0.5 : 1" />
             </view>
           </view>
         </view>
@@ -1373,6 +1375,11 @@ const blobs = computed(() => {
 /* pila di copertine: curve morbide, senza rimbalzo */
 .np-stack {
   position: relative;
+  transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* in pausa tutta la pila si ritira, come in Apple Music */
+.np-stack--paused {
+  transform: scale(0.84);
 }
 .np-sc {
   position: absolute;
@@ -1400,9 +1407,7 @@ const blobs = computed(() => {
   transform: translateY(0px) scale(1);
   opacity: 0;
 }
-.np-sc--paused {
-  transform: scale(0.88);
-}
+
 .np-sc--drag {
   transition: opacity 0.4s cubic-bezier(0.2, 0, 0, 1);
 }
