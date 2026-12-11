@@ -342,9 +342,44 @@ view.browserConfig = {
 view.setAttribute('url', new URL('main.web.bundle', location.href).href)
 
 /* ---------------------------------------------------- eventi dal sistema */
+// Mouse e trackpad: le icone sono <img> e il browser le trascina se il puntatore si sposta di
+// qualche pixel durante il clic (pointercancel, nessun click: play/pausa e gli altri pulsanti
+// sembravano morti). Il trascinamento nativo non serve mai, quindi lo si spegne ovunque.
+window.addEventListener('dragstart', (e) => e.preventDefault(), true)
+
+
+/*
+ * Hover (Mac e Windows): i pulsanti Lynx non hanno uno stato «sopra», quindi il velo si
+ * aggiunge qui, nello stile della pagina. Vale per le icone con etichetta (accessibility-element)
+ * e per le classi dei controlli che si toccano; il più interno vince (niente doppio velo).
+ * Sparisce su touch (la regola è solo per mouse e trackpad).
+ */
+{
+  const TAP = '[accessibility-element="true"],.back-btn,.browse-tile,.bs-btn,.bs-play,.cp-artist,.cp-bm-row,.cp-bm-x,.cp-desc,.cp-edit-ok,.cp-follow-chip,.cp-shared,.cr-row,.db-icon,.db-left,.db-play,.dnp-artist,.dnp-btn,.dnp-info-v,.dnp-line,.dnp-link,.dnp-tab,.ds-chip,.ds-go,.dv-code-card,.dv-link,.dvs-dev,.dvs-tap,.edit-arrow,.edit-eye,.edit-mood,.edit-reset,.eqs-chip,.fh-card,.fh-head,.filter-chip,.fr-join-btn,.fr-row,.fr-x,.hero2,.hero2-play,.home-avatar,.home-edit-hint,.home-more,.imp-go,.imp-round,.imp-tab,.lib-bm-x,.lib-gcard,.lib-import,.lib-more,.lib-new,.lib-row,.lib-search-x,.lib-smart-card,.lib-sort-chip,.lyr-hit,.m3-button,.m3-chip,.m3-group-item,.m3-icon-button,.media-card,.mood-chip,.mood-pin,.pe-chip,.pe-color,.pe-pick,.ph-back,.pressable,.q-btn,.qa-head,.qa-tile,.rec-btn,.recent-chip,.resume,.resume-x,.sb-item,.search-clear,.search-hear,.set-about-ver,.set-acc,.set-btn,.set-chip,.set-google,.set-guide,.set-hid-x,.set-more,.set-nav,.set-row,.share-action,.share-seg-b,.sheet-item,.sp-del,.sq-x,.st-album,.st-badges-link,.st-rank,.st-song,.st-spot,.st-wrapped,.state-btn,.state-settings,.suggest-row,.sv-star,.tg-act,.tg-cast,.tg-code-card,.tg-cta,.tg-leave,.tg-react,.tg-say-btn,.toast-act,.top-result,.track-more,.track-row,.upd-cta,.upd-later,.us-refresh,.ap2-item--tap,.ap2-swatch-cell,.bl-join-btn,.np-pick-x,.pe-art'
+  const css = document.createElement('style')
+  css.textContent = `@media (hover: hover) and (pointer: fine) {
+    :is(${TAP}):hover:not(:has(:is(${TAP}):hover))::after {
+      content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+      border-radius: inherit; background: rgba(140, 140, 150, 0.22); pointer-events: none;
+    }
+  }`
+  const attach = () => {
+    const r = view.shadowRoot
+    if (r) r.appendChild(css)
+    else requestAnimationFrame(attach)
+  }
+  attach()
+}
+
 // Escape / Alt+← = tasto indietro
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft')) emit('deepBack', {})
+  if (e.key === 'Escape' || (e.altKey && e.key === 'ArrowLeft')) return emit('deepBack', {})
+  // scorciatoie del player (Mac e Windows): Spazio play/pausa, Ctrl/Cmd + ←/→ indietro/avanti
+  const typing = e.composedPath().some((n) => n.nodeType === 1 && /^(input|textarea|x-input|x-textarea)$/i.test(n.localName || '') || n.isContentEditable)
+  if (typing || e.repeat) return
+  if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); emit('deepAudio', { type: 'remote', command: 'toggle' }) }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowRight') { e.preventDefault(); emit('deepAudio', { type: 'remote', command: 'next' }) }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'ArrowLeft') { e.preventDefault(); emit('deepAudio', { type: 'remote', command: 'previous' }) }
 })
 // link aperti mentre l'app è già in esecuzione: window.deepOpenLink(url)
 window.deepOpenLink = (url) => view.sendGlobalEvent?.('deepLink', [url])
