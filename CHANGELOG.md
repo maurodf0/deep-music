@@ -4,6 +4,15 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.11
+
+- Nelle liste scorri un brano verso destra per metterlo in riproduzione dopo quello attuale
+- Menu del brano: nuova voce «Crediti e info» con autori, etichetta e data di uscita, quando YouTube Music li pubblica
+- Nuove opzioni in Impostazioni → Aspetto: «Barra a forma d'onda» (l'avanzamento mostra il profilo del brano), «Mini player che pulsa» (il bordo respira a tempo con la musica), «Artista a tutta immagine» (foto grande con parallasse), «Playlist per anno» (in Libreria «Il tuo 2026» per ogni anno) e «Copertina che si allarga» (aprendo un album la copertina diventa quella della pagina)
+- Libreria: pulsante per passare da elenco a griglia
+- Vibrazione leggera su Mi piace, play/pausa e sul tocco di un brano, con interruttore in Aspetto
+- Schermata «In riproduzione»: copertina in stile Apple Music, ombra colorata sotto la copertina (opzione), sfondo a macchie di colore (opzione), testi a tutto schermo (opzione) e una striscia «Dopo» con il brano successivo negli ultimi secondi
+
 ## 0.24.10
 
 - Nuova opzione in Impostazioni → Aspetto: «Mini player semitrasparente», che lascia intravedere la pagina sotto il mini player
