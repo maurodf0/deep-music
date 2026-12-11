@@ -178,6 +178,8 @@ function animate(id: string, frames: Array<Record<string, string | number>>, ms:
 
 function motionFor(to: RouteLocationNormalizedLoaded, from: RouteLocationNormalizedLoaded): Motion {
   if (ui.reduceMotion || !from.matched.length) return 'none'
+  // la copertina che si allarga fa già da transizione: la pagina compare ferma sotto
+  if (ui.flight?.plain && !ui.flight.to) return 'none'
   const toTab = typeof to.meta.tab === 'string'
   const fromTab = typeof from.meta.tab === 'string'
   if (toTab && fromTab) return 'tab'

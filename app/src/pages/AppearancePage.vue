@@ -65,13 +65,14 @@ const TRACK_SUB: Record<string, string> = {
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'wavyProgress' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
+type ToggleKey = 'wavyProgress' | 'coverFlight' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
 const toggles = computed(() =>
   (
     [
       prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Barra ondulata', sub: 'L\'avanzamento ondeggia mentre suona' },
       { key: 'waveformBar', title: 'Barra a forma d\'onda', sub: 'L\'avanzamento mostra il profilo del brano' },
       { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Il bordo respira a tempo con la musica' },
+      { key: 'coverFlight', title: 'Copertina che si allarga', sub: 'Aprendo un album, la copertina diventa quella della pagina' },
       { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
       { key: 'artistParallax', title: 'Artista a tutta immagine', sub: 'Foto grande che scorre piano dietro la pagina' },
       { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },

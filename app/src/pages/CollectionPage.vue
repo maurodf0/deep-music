@@ -18,7 +18,7 @@ import PlaylistEditSheet from '../components/PlaylistEditSheet.vue'
 import { useNav } from '../composables/useNav'
 import { useResource } from '../composables/useResource'
 import { useSurface } from '../composables/useSurface'
-import { safeAreaTop } from '../config'
+import { safeAreaTop, screenHeight, screenWidth } from '../config'
 import { useLibraryStore } from '../stores/library'
 import { useOfflineStore } from '../stores/offline'
 import { useStatsStore } from '../stores/stats'
@@ -283,6 +283,18 @@ async function inviteFriends() {
     sharing.value = false
   }
 }
+/* transizione condivisa: la copertina della scheda atterra sulla foto grande in cima */
+watch(
+  () => [!!view.value, ui.flight?.id] as const,
+  ([ready]) => {
+    const f = ui.flight
+    if (!ready || !f || !f.plain || f.dir !== 'open' || f.to) return
+    const W = screenWidth()
+    const H = Math.round(Math.min(W * 1, Math.max(360, screenHeight() * 0.62)))
+    ui.landFlight('open', { x: 0, y: 0, w: W, h: H }, 0)
+  },
+  { immediate: true },
+)
 onMounted(() => {
   if (localPlaylist.value?.shared) void syncShared(localPlaylist.value.id)
 })

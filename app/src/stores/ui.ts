@@ -38,6 +38,8 @@ export interface Flight {
    * compaiono morbidi invece che di colpo.
    */
   landed?: boolean
+  /** volo semplice (da una scheda a una pagina album/playlist): senza velo del player */
+  plain?: boolean
 }
 
 export const useUiStore = defineStore('ui', () => {
@@ -115,21 +117,21 @@ export const useUiStore = defineStore('ui', () => {
   let flightSeq = 0
   let flightTimer: ReturnType<typeof setTimeout> | null = null
 
-  function startFlight(dir: Flight['dir'], from: Rect, r: number, art?: string) {
+  function startFlight(dir: Flight['dir'], from: Rect, r: number, art?: string, plain = false) {
     const id = ++flightSeq
     // in chiusura si parte dalla copertina del player, già velata
-    flight.value = { id, dir, art, from: { ...from, r }, to: null, veil: dir === 'close' ? playerArtVeil.value : null }
+    flight.value = { id, dir, art, plain, from: { ...from, r }, to: null, veil: dir === 'close' && !plain ? playerArtVeil.value : null }
     // se la destinazione non arriva (schermata senza copertina) si annulla
     if (flightTimer) clearTimeout(flightTimer)
     flightTimer = setTimeout(() => {
       if (flight.value?.id === id && !flight.value.to) flight.value = null
-    }, 600)
+    }, plain ? 1800 : 600)
   }
   /** La schermata di arrivo comunica dove atterrare. */
   function landFlight(dir: Flight['dir'], to: Rect, r: number) {
     const f = flight.value
     // in apertura il velo è quello della copertina su cui si atterra
-    if (f && f.dir === dir && !f.to) flight.value = { ...f, to: { ...to, r }, veil: dir === 'open' ? playerArtVeil.value : f.veil }
+    if (f && f.dir === dir && !f.to) flight.value = { ...f, to: { ...to, r }, veil: dir === 'open' && !f.plain ? playerArtVeil.value : f.veil }
   }
   function landedFlight(id: number) {
     const f = flight.value
@@ -137,6 +139,19 @@ export const useUiStore = defineStore('ui', () => {
   }
   function endFlight(id: number) {
     if (flight.value?.id === id) flight.value = null
+  }
+
+  /**
+   * Transizione condivisa: la copertina di una scheda (album, playlist) si
+   * allarga fino a diventare quella in cima alla pagina che si apre.
+   * Ritorna true se il volo è partito.
+   */
+  async function flyCover(srcId: string, radius: number, art?: string): Promise<boolean> {
+    if (reduceMotion.value || isDesktop() || !art) return false
+    const from = await measure(srcId)
+    if (!from) return false
+    startFlight('open', from, radius, art, true)
+    return true
   }
 
   function openNowPlaying(tab: PlayerTab = 'artwork') {
@@ -264,6 +279,7 @@ export const useUiStore = defineStore('ui', () => {
     playerArtVeil,
     reduceMotion,
     landFlight,
+    flyCover,
     endFlight,
     landedFlight,
     openTrackSheet,

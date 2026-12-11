@@ -127,6 +127,8 @@ interface PrefsState {
   playerMinimal: boolean
   /** barra di avanzamento ondulata (Material 3 Expressive), solo con lo stile colori Material 3 */
   wavyProgress: boolean
+  /** la copertina di un album si allarga fino alla sua pagina */
+  coverFlight: boolean
   /** playlist intelligenti per anno d'ascolto («Il tuo 2026») */
   smartByYear: boolean
   /** vibrazione leggera su play/pausa, Mi piace e cambio brano */
@@ -214,6 +216,7 @@ const DEFAULTS: PrefsState = {
   controlsDrawer: false,
   playerMinimal: false,
   wavyProgress: true,
+  coverFlight: true,
   smartByYear: false,
   haptics: true,
   libraryView: 'list',

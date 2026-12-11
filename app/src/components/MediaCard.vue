@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue-lynx'
+import { useUiStore } from '../stores/ui'
 
 import type { CollectionCard, Track } from '../../../shared/music'
 import { prefetchPalette } from '../services/palettes'
@@ -34,6 +35,15 @@ const subtitle = computed(() => {
 const src = computed(() => props.collection?.artwork ?? props.track?.artwork)
 const seed = computed(() => props.collection?.id ?? props.track?.id)
 const prefs = usePrefsStore()
+const ui = useUiStore()
+/** id per la transizione condivisa: ripulito, e legato alla scheda */
+const artId = computed(() => `mc-${(props.collection?.id ?? '').replace(/[^A-Za-z0-9_-]/g, '_')}`)
+async function tap() {
+  const c = props.collection
+  // album e playlist: la copertina si allarga fino alla pagina (se l'opzione è accesa)
+  if (c && c.kind !== 'artist' && !props.wide && prefs.state.coverFlight) await ui.flyCover(artId.value, 10, c.artwork)
+  emit('open')
+}
 /** schede 16:9 per i video musicali */
 const wideStyle = computed(() => ({
   width: `${props.size}px`,
@@ -47,12 +57,12 @@ const wideStyle = computed(() => ({
     class="media-card pressable"
     :style="{ width: `${size}px` }"
     @touchstart="track && prefetchPalette(track.artwork, true)"
-    @tap="emit('open')"
+    @tap="tap"
   >
     <view v-if="wide" class="media-wide" :style="wideStyle">
       <image v-if="src" :src="src" mode="aspectFill" :style="wideStyle" />
     </view>
-    <Artwork v-else :src="src" :size="size" :seed="seed" :radius="10" :round="isArtist" />
+    <Artwork v-else :id="collection ? artId : undefined" :src="src" :size="size" :seed="seed" :radius="10" :round="isArtist" />
     <text class="media-title" :class="{ 'media-title--center': isArtist }" text-maxline="1">{{ title }}</text>
     <text v-if="subtitle" class="media-sub" :class="{ 'media-title--center': isArtist }" text-maxline="1">{{ subtitle }}</text>
   </view>
