@@ -458,11 +458,12 @@ const scheme = useScheme()
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  padding: 0 16px;
+  /* bordi a 20px come titolo e campo di ricerca, 12px tra le tessere */
+  padding: 0 14px;
 }
 .browse-cell {
   width: 50%;
-  padding: 0 8px 12px 8px;
+  padding: 0 6px 12px 6px;
 }
 .browse-tile {
   position: relative;

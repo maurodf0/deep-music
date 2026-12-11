@@ -185,7 +185,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
     <view>
       <LargeHeader title="Libreria" :actions="2">
         <IconButton :icon="searchOpen ? 'close' : 'search'" :label="searchOpen ? 'Chiudi la ricerca' : 'Cerca nella Libreria'" variant="tonal" @tap="toggleSearch" />
-        <IconButton icon="plus" label="Nuova playlist o cartella" variant="tonal" @tap="newOpen = true" />
+        <IconButton class="lib-head-gap" icon="plus" label="Nuova playlist o cartella" variant="tonal" @tap="newOpen = true" />
       </LargeHeader>
 
       <view v-if="searchOpen" class="lib-search">
@@ -470,6 +470,10 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 </template>
 
 <style>
+/* tra i due pulsanti dell'intestazione lo stesso spazio della Home (12px) */
+.lib-head-gap {
+  margin-left: 12px;
+}
 .lib-search {
   display: flex;
   flex-direction: row;

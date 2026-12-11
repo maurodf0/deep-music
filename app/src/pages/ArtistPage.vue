@@ -108,7 +108,7 @@ function mix() {
             <view class="fill" />
             <view class="ap-group">
               <IconButton icon="radio" variant="tonal" label="Radio dell'artista" @tap="mix" />
-              <IconButton icon="shuffle" variant="tonal" label="Casuale" @tap="playTop(true)" />
+              <IconButton class="ap-group-gap" icon="shuffle" variant="tonal" label="Casuale" @tap="playTop(true)" />
             </view>
           </view>
 
@@ -167,13 +167,13 @@ function mix() {
   align-items: center;
   padding: 12px 20px 0 20px;
 }
-/* gruppo di pulsanti tonali uniti (M3 Expressive connected button group) */
+/* due pulsanti tondi affiancati: 8px tra l'uno e l'altro (il selettore figlio non vale in Lynx) */
 .ap-group {
   display: flex;
   flex-direction: row;
 }
-.ap-group > view:first-child {
-  margin-right: 2px;
+.ap-group-gap {
+  margin-left: 8px;
 }
 .ap-about {
   margin: 0 20px;
