@@ -86,7 +86,13 @@ let lastHaptic = 0
  * Vibrazione di sistema (Android; rispetta «Vibrazione al tocco» del telefono).
  * Altrove non fa nulla. Al massimo una ogni 40 ms, per non ronzare.
  */
+let hapticsOn = true
+/** interruttore in Aspetto: spento, niente vibrazioni dell'app */
+export function setHapticsEnabled(on: boolean) {
+  hapticsOn = on
+}
 export function haptic(kind: HapticKind = 'tap') {
+  if (!hapticsOn) return
   const now = Date.now()
   if (now - lastHaptic < 40) return
   lastHaptic = now

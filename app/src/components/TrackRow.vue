@@ -86,7 +86,7 @@ const hintOn = computed(() => (swipe.value?.dx ?? 0) >= SWIPE_AT)
     class="track-row"
     :class="{ 'track-row--on': isCurrent }"
     :style="{ ...(isCurrent ? { backgroundColor: tone.scheme.secondaryContainer } : {}), ...rowShift }"
-    @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd" @tap="emit('play')">
+    @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd" @tap="haptic('tap'); emit('play')">
     <view v-if="number != null && !showArtwork" class="track-num">
       <EqBars v-if="isCurrent" :color="tone.accent" :playing="player.isPlaying" />
       <text v-else class="track-num-text" :style="{ color: tone.text3 }">{{ number }}</text>

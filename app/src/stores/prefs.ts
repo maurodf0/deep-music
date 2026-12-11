@@ -12,7 +12,7 @@ import { setInk } from '../utils/tokens'
 import { type Intensity, type SurfaceStyle } from '../utils/surface'
 import type { PlayerTransition } from './ui'
 import type { EqPreset } from '../services/audio'
-import type { AlarmConfig } from '../services/native'
+import { setHapticsEnabled, type AlarmConfig } from '../services/native'
 
 export const ACCENTS = {
   deep: { name: 'Deep', colors: ['#00d8ff', '#7eeaff'] },
@@ -123,6 +123,14 @@ interface PrefsState {
   playerMinimal: boolean
   /** barra di avanzamento ondulata (Material 3 Expressive), solo con lo stile colori Material 3 */
   wavyProgress: boolean
+  /** playlist intelligenti per anno d'ascolto («Il tuo 2026») */
+  smartByYear: boolean
+  /** vibrazione leggera su play/pausa, Mi piace e cambio brano */
+  haptics: boolean
+  /** griglia o elenco nella Libreria */
+  libraryView: 'list' | 'grid'
+  /** pagina artista con immagine grande e parallasse */
+  artistParallax: boolean
   /** barra di avanzamento a forma d'onda del brano (al posto della barra ondulata) */
   waveformBar: boolean
   /** bordo del mini player che pulsa con la musica */
@@ -200,6 +208,10 @@ const DEFAULTS: PrefsState = {
   controlsDrawer: false,
   playerMinimal: false,
   wavyProgress: true,
+  smartByYear: false,
+  haptics: true,
+  libraryView: 'list',
+  artistParallax: false,
   waveformBar: false,
   miniBreathe: false,
   onboarded: false,
@@ -304,6 +316,7 @@ export const usePrefsStore = defineStore('prefs', () => {
 
   /** Schema Material 3 (scuro) di tutta l'app. */
   const scheme = computed(() => m3Scheme(seed.value.color, state.colorStyle))
+  watch(() => state.haptics !== false, setHapticsEnabled, { immediate: true })
   watch(scheme, setInk, { immediate: true })
 
   /**

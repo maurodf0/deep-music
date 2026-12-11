@@ -65,13 +65,16 @@ const TRACK_SUB: Record<string, string> = {
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'wavyProgress' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
+type ToggleKey = 'wavyProgress' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer'
 const toggles = computed(() =>
   (
     [
       prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Barra ondulata', sub: 'L\'avanzamento ondeggia mentre suona' },
       { key: 'waveformBar', title: 'Barra a forma d\'onda', sub: 'L\'avanzamento mostra il profilo del brano' },
       { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Il bordo respira a tempo con la musica' },
+      { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
+      { key: 'artistParallax', title: 'Artista a tutta immagine', sub: 'Foto grande che scorre piano dietro la pagina' },
+      { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },
       { key: 'playerMinimal', title: 'Player essenziale', sub: 'Solo copertina, testo e icone' },
       { key: 'controlsDrawer', title: 'Comandi in capsula', sub: 'Mentre suona i comandi si raccolgono' },
       { key: 'coverApple', title: 'Copertina stile Apple Music', sub: 'Larga come il testo; in pausa si ritira' },

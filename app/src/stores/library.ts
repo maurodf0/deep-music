@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { reactive, ref, watch } from 'vue-lynx'
 
 import type { CollectionCard, Track } from '../../../shared/music'
+import { haptic } from '../services/native'
 import { loadState, saveState } from '../services/storage'
 
 export interface LocalPlaylist {
@@ -136,10 +137,12 @@ export const useLibraryStore = defineStore('library', () => {
     if (isLiked(track.id)) {
       state.liked = state.liked.filter((t) => t.id !== track.id)
       onLike?.(track.id, false)
+      haptic('off')
       return false
     }
     state.liked = [track, ...state.liked]
     onLike?.(track.id, true)
+    haptic('like')
     return true
   }
 

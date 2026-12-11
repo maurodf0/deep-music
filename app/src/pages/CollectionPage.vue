@@ -70,7 +70,7 @@ const localPalette = useResource<Palette>(
   { staleMs: 24 * 3600_000 },
 )
 
-const smart = computed(() => (props.kind === 'smart' ? stats.smartPlaylists().find((p) => p.id === props.id) : undefined))
+const smart = computed(() => (props.kind === 'smart' ? stats.smartPlaylists(prefs.state.smartByYear).find((p) => p.id === props.id) : undefined))
 const smartArtworks = computed(() => {
   const seen = new Set<string>()
   for (const t of (props.kind === 'offline' ? offline.list.tracks : smart.value?.tracks) ?? []) if (t.artwork) seen.add(t.artwork)

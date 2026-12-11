@@ -10,6 +10,7 @@ import { fetchPalette, cachedPalette, prefetchPalette, restorePalettes } from '.
 import { neutralPalette } from '../utils/color'
 import { artistNames, hiRes } from '../utils/format'
 import { onArtFailed } from '../services/artRepair'
+import { haptic } from '../services/native'
 import { loadState, saveState } from '../services/storage'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
@@ -655,6 +656,7 @@ export const usePlayerStore = defineStore('player', () => {
     engine.pause()
   }
   function toggle() {
+    haptic('tap')
     if (isPlaying.value || isLoading.value) pause()
     else play()
   }

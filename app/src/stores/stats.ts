@@ -481,7 +481,7 @@ export const useStatsStore = defineStore('stats', () => {
    * Playlist create dai tuoi ascolti (si aggiornano da sole). Restano solo
    * quelle con abbastanza brani da avere senso.
    */
-  function smartPlaylists(): SmartPlaylist[] {
+  function smartPlaylists(byYear = false): SmartPlaylist[] {
     const DAY = 86400000
     const now = Date.now()
     const out: SmartPlaylist[] = []
@@ -528,6 +528,15 @@ export const useStatsStore = defineStore('stats', () => {
       })),
     )
     push('forever', 'Le tue di sempre', 'I brani più ascoltati da quando usi Deep', '#e8a400', rank(plays.value, 2), 8)
+    if (byYear) {
+      // una playlist per anno d'ascolto (opzione): i brani che hanno fatto il tuo anno
+      const YEAR_COLORS = ['#e11d74', '#06b6d4', '#e8a400', '#5b5bf0', '#10b981']
+      const years = [...new Set(plays.value.map((p) => new Date(p.at).getFullYear()))].sort((a, b) => b - a)
+      years.forEach((y, i) => {
+        const list = plays.value.filter((p) => new Date(p.at).getFullYear() === y)
+        push(`year-${y}`, `Il tuo ${y}`, `I brani che hai ascoltato di più nel ${y}`, YEAR_COLORS[i % YEAR_COLORS.length], rank(list), 8)
+      })
+    }
     return out
   }
 

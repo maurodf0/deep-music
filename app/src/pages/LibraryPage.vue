@@ -59,7 +59,7 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
 const account = useAccountStore()
 const offline = useOfflineStore()
 const stats = useStatsStore()
-const smart = computed(() => stats.smartPlaylists())
+const smart = computed(() => stats.smartPlaylists(prefs.state.smartByYear))
 /** salvati qui + quelli dell'account YouTube Music (senza doppioni) */
 const saved = computed(() => {
   const r = account.remote
