@@ -108,11 +108,10 @@ const TRACK_SUB: Record<string, string> = {
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'haptics' | 'smartByYear' | 'miniBreathe' | 'reduceMotion'
+type ToggleKey = 'haptics' | 'smartByYear' | 'reduceMotion'
 const toggles = computed(() =>
   (
     [
-      { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Un bordo colorato attorno al mini player si illumina a tempo di musica' },
       { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },
       { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },

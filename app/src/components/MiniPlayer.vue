@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue-lynx'
-import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
+import { computed, onMounted } from 'vue-lynx'
 
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
@@ -25,18 +24,6 @@ const sync = useSyncStore()
  * pieno, scuro, nella tinta della copertina in riproduzione.
  */
 const bg = computed(() => ({ backgroundColor: prefs.scheme.surfaceContainerHigh }))
-/**
- * Bordo che respira (opzione): segue il livello reale del brano quando il
- * motore audio lo misura, altrimenti pulsa piano da solo.
- */
-const breathing = computed(() => prefs.state.miniBreathe && !ui.reduceMotion && player.isPlaying && !props.docked)
-onBeforeUnmount(useAudioLevel(() => breathing.value))
-const edge = computed(() => {
-  const c = prefs.accent.colors[0]
-  if (!breathing.value) return { borderColor: c, opacity: '0' }
-  if (!audioLevel.supported) return { borderColor: c }
-  return { borderColor: c, opacity: (0.2 + audioLevel.level * 0.8).toFixed(3), transition: 'opacity 0.12s linear' }
-})
 /** play/pausa pieno nel colore di accento della copertina in riproduzione */
 const accent = computed(() => prefs.accent.colors[0])
 const playBtn = computed(() => ({ backgroundColor: accent.value }))
@@ -95,7 +82,6 @@ onMounted(async () => {
 
   <!-- mobile: foglio attaccato alla barra di navigazione (M3), avanzamento sul bordo alto -->
   <view v-else-if="player.current" class="mini" :style="bg" @tap="open">
-    <view v-if="prefs.state.miniBreathe" class="mini-edge" :class="{ 'mini-edge--idle': breathing && !audioLevel.supported }" :style="edge" :user-interaction-enabled="false" />
     <view class="mini-progress">
       <view class="mini-progress-fill" :style="fill" />
     </view>
@@ -129,24 +115,6 @@ onMounted(async () => {
   border-top-left-radius: 20px;
   border-top-right-radius: 20px;
   overflow: hidden;
-}
-.mini-edge {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  bottom: 0;
-  border-width: 2px;
-  border-style: solid;
-  border-top-left-radius: 20px;
-  border-top-right-radius: 20px;
-}
-.mini-edge--idle {
-  animation: mini-breathe 2.4s ease-in-out infinite alternate;
-}
-@keyframes mini-breathe {
-  from { opacity: 0.15; }
-  to { opacity: 0.8; }
 }
 .mini-row {
   flex: 1;
