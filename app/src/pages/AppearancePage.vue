@@ -82,23 +82,37 @@ const progressStyle = computed<ProgressStyle>({
     prefs.state.wavyProgress = v === 'wavy'
   },
 })
+/** colori animati: macchie della copertina dietro il player e alone sotto la copertina */
+const animatedColors = computed<'on' | 'off'>({
+  get: () => (prefs.state.meshBg ? 'on' : 'off'),
+  set: (v) => {
+    prefs.state.meshBg = v === 'on'
+  },
+})
+/** comandi del player: una sola scelta fra normali, essenziali (solo icone) e raccolti in capsula */
+type ControlsStyle = 'normal' | 'minimal' | 'drawer'
+const CONTROLS_SUB: Record<ControlsStyle, string> = {
+  normal: 'Pulsanti con le loro capsule e i loro cerchi',
+  minimal: 'Solo icone, senza capsule né cerchi',
+  drawer: 'Mentre suona, una capsula unisce i comandi',
+}
+const controlsStyle = computed<ControlsStyle>({
+  get: () => (prefs.state.playerMinimal ? 'minimal' : prefs.state.controlsDrawer ? 'drawer' : 'normal'),
+  set: (v) => {
+    prefs.state.playerMinimal = v === 'minimal'
+    prefs.state.controlsDrawer = v === 'drawer'
+  },
+})
 const TRACK_SUB: Record<string, string> = {
   wave: 'Il colore nuovo si allarga dalla copertina',
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'haptics' | 'smartByYear' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'coverGlow' | 'meshBg' | 'lyricsBig'
+type ToggleKey = 'haptics' | 'smartByYear' | 'miniBreathe' | 'reduceMotion'
 const toggles = computed(() =>
   (
     [
-      { key: 'coverGlow', title: 'Alone colorato', sub: 'Sotto la copertina, un alone del suo colore al posto dell\'ombra nera' },
-      { key: 'meshBg', title: 'Sfondo a macchie', sub: 'I colori della copertina si mescolano dietro il player e pulsano con la musica' },
-      // comandi
-      { key: 'playerMinimal', title: 'Comandi essenziali', sub: 'Solo icone, senza capsule né cerchi dietro i pulsanti' },
-      { key: 'controlsDrawer', title: 'Comandi raccolti', sub: 'Mentre suona, una capsula unisce i comandi' },
-      { key: 'lyricsBig', title: 'Testi grandi', sub: 'La riga cantata si ingrandisce, le altre restano indietro' },
-      // resto dell'app
-      { key: 'miniBreathe', title: 'Bordo del mini player a tempo', sub: 'Il contorno del mini player respira con la musica' },
+      { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Un bordo colorato attorno al mini player si illumina a tempo di musica' },
       { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },
       { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },
@@ -308,6 +322,33 @@ const xmasSeason = inChristmasSeason()
           <text class="ap2-row-sub">{{ PROGRESS_SUB[progressStyle] }}</text>
           <view class="ap2-ctrl">
             <ButtonGroup v-model="progressStyle" :options="progressOptions" />
+          </view>
+        </view>
+        <view class="ap2-item">
+          <text class="ap2-row-title">Colori animati</text>
+          <text class="ap2-row-sub">{{ animatedColors === 'on' ? 'I colori della copertina si muovono dietro il player e pulsano con la musica' : 'Sfondo fermo, solo la tinta della copertina' }}</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup
+              v-model="animatedColors"
+              :options="[
+                { key: 'on', label: 'Accesi' },
+                { key: 'off', label: 'Spenti' },
+              ]"
+            />
+          </view>
+        </view>
+        <view class="ap2-item">
+          <text class="ap2-row-title">Comandi</text>
+          <text class="ap2-row-sub">{{ CONTROLS_SUB[controlsStyle] }}</text>
+          <view class="ap2-ctrl">
+            <ButtonGroup
+              v-model="controlsStyle"
+              :options="[
+                { key: 'normal', label: 'Normali' },
+                { key: 'minimal', label: 'Essenziali' },
+                { key: 'drawer', label: 'In capsula' },
+              ]"
+            />
           </view>
         </view>
         <view

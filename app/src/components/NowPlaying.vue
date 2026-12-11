@@ -71,7 +71,7 @@ const fullbleed = computed(() => prefs.state.playerStyle === 'fullbleed')
  */
 const shownPalette = shallowRef<Palette>(player.palette)
 /** colore dell'ombra sotto la copertina (opzione «Ombra colorata»): il più vivace della copertina */
-const coverGlow = computed(() => (prefs.state.coverGlow ? (shownPalette.value.accent ?? shownPalette.value.secondary) : undefined))
+const coverGlow = computed(() => (prefs.state.meshBg ? (shownPalette.value.accent ?? shownPalette.value.secondary) : undefined))
 const surface = useSurface(() => shownPalette.value, { tintTabBar: false })
 const tone = surface
 
@@ -601,7 +601,7 @@ function lineStyle(i: number) {
   if (!isSynced.value) return undefined
   const a = activeLine.value
   // niente ombre sul contenitore: in Lynx diventano un rettangolo colorato. Si colorano solo le parole.
-  if (i === a) return { opacity: 1, transform: prefs.state.lyricsBig ? 'scale(1.12)' : 'scale(1.04)', transformOrigin: 'left center' }
+  if (i === a) return { opacity: 1, transform: 'scale(1.04)', transformOrigin: 'left center' }
   const d = Math.abs(i - a)
   const style: Record<string, string | number> = { opacity: Math.max(0.18, (i < a ? 0.5 : 0.42) - d * 0.06) }
   if (!ui.reduceMotion) style.filter = `blur(${Math.min(3, d * 0.8).toFixed(1)}px)`
@@ -811,7 +811,7 @@ const blobs = computed(() => {
         </view>
 
         <template v-else>
-          <view v-if="!(prefs.state.lyricsBig && ui.playerTab === 'lyrics')" class="np-compact">
+          <view class="np-compact">
             <Artwork :src="hiRes(player.current.artwork)" :size="54" :seed="player.current.id" :radius="8" shadow />
             <view class="np-compact-text">
               <text class="np-compact-title" text-maxline="1">{{ player.current.title }}</text>
@@ -848,7 +848,7 @@ const blobs = computed(() => {
               <text v-else-if="prefs.state.lyricsTranslate && translation.error.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduzione non disponibile</text>
 
               <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" />
-              <view v-else-if="lines.length" class="np-lyrics" :class="{ 'np-lyrics--big': prefs.state.lyricsBig }">
+              <view v-else-if="lines.length" class="np-lyrics">
                 <view
                   v-for="(l, i) in lines"
                   :id="`lyr-${i}`"
@@ -1562,20 +1562,6 @@ const blobs = computed(() => {
   margin-bottom: 12px;
 }
 /* testi a tutto schermo: righe più grandi, la riga attiva domina */
-.np-lyrics--big {
-  padding: 24px 28px 120px;
-}
-.np-lyrics--big .np-line {
-  margin-bottom: 22px;
-}
-.np-lyrics--big .np-line-text {
-  font-size: 30px;
-  line-height: 36px;
-}
-.np-lyrics--big .np-line-text--sync {
-  font-size: 30px;
-  line-height: 36px;
-}
 .np-line-text {
   font-size: var(--fs-title-l);
   font-weight: 700;

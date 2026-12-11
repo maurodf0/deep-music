@@ -65,12 +65,8 @@ interface PrefsState {
   colorStyle: ColorStyle
   playerStyle: PlayerStyle
   gradientIntensity: Intensity
-  /** Now Playing: ombra colorata sotto la copertina (il colore della copertina, non nero) */
-  coverGlow: boolean
-  /** Now Playing: sfondo a macchie di colore della copertina che si muovono (stile Apple Music) */
+  /** Now Playing: colori animati (macchie della copertina dietro il player e alone sotto la copertina) */
   meshBg: boolean
-  /** Now Playing: testi grandi a tutto schermo, senza intestazione del brano */
-  lyricsBig: boolean
   artworkCorners: ArtworkCorners
   /** ordine delle sezioni della Home (id), quelle nuove vanno in coda */
   homeOrder: string[]
@@ -171,9 +167,7 @@ const DEFAULTS: PrefsState = {
   colorStyle: 'material',
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
-  coverGlow: false,
   meshBg: false,
-  lyricsBig: false,
   artworkCorners: 'rounded',
   homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
   homeHidden: [...OPTIONAL_SHELVES],
@@ -265,8 +259,11 @@ export const usePrefsStore = defineStore('prefs', () => {
       }
       // v9: resta solo «Zoom» (il mini player si allarga e la pagina arretra)
       if (!saved.v || saved.v < 9) Object.assign(state, { playerTransition: 'zoom', v: 9 })
-      // v10: «Colori animati» confluisce in «Sfondo a macchie»
-      if (!saved.v || saved.v < 10) Object.assign(state, { meshBg: state.meshBg || (saved as Record<string, unknown>).animatedPlayer === true, v: 10 })
+      // v10: «Colori animati» e «Ombra colorata» confluiscono in un'unica scelta (meshBg)
+      if (!saved.v || saved.v < 10) {
+        const old = saved as Record<string, unknown>
+        Object.assign(state, { meshBg: state.meshBg || old.animatedPlayer === true || old.coverGlow === true, v: 10 })
+      }
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()
