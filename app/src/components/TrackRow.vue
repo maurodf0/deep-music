@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
-import { computed, onMounted } from 'vue-lynx'
+import { computed, onMounted, ref } from 'vue-lynx'
+import { haptic } from '../services/native'
 
 import type { Track } from '../../../shared/music'
 import { useTone } from '../composables/useSurface'
@@ -37,15 +38,55 @@ const tone = useTone()
 onMounted(() => prefetchPalette(props.track.artwork))
 const isCurrent = computed(() => player.current?.id === props.track.id)
 const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
+
+/* scorri verso destra: «Riproduci dopo» (come Spotify e Apple Music) */
+const SWIPE_AT = 80
+type TouchEv = { touches?: Array<{ pageX?: number; pageY?: number; clientX?: number; clientY?: number; x?: number; y?: number }> }
+const swipe = ref<{ x: number; y: number; dx: number; horizontal: boolean | null } | null>(null)
+const pt = (e: TouchEv) => {
+  const t = e.touches?.[0]
+  return { x: t?.pageX ?? t?.clientX ?? t?.x ?? 0, y: t?.pageY ?? t?.clientY ?? t?.y ?? 0 }
+}
+function swipeStart(e: TouchEv) {
+  prefetchPalette(props.track.artwork, true)
+  const p = pt(e)
+  swipe.value = { x: p.x, y: p.y, dx: 0, horizontal: null }
+}
+function swipeMove(e: TouchEv) {
+  const s = swipe.value
+  if (!s) return
+  const p = pt(e)
+  const dx = p.x - s.x
+  const dy = p.y - s.y
+  const horizontal = s.horizontal ?? (Math.abs(dx) > 10 || Math.abs(dy) > 10 ? Math.abs(dx) > Math.abs(dy) : null)
+  const next = horizontal ? Math.max(0, Math.min(140, dx)) : 0
+  if (horizontal && s.dx < SWIPE_AT && next >= SWIPE_AT) haptic('tick')
+  swipe.value = { ...s, horizontal, dx: next }
+}
+function swipeEnd() {
+  const s = swipe.value
+  swipe.value = null
+  if (!s?.horizontal || s.dx < SWIPE_AT) return
+  haptic('like')
+  player.playNext(props.track)
+  ui.showToast('In riproduzione dopo questo brano', { icon: 'playNext' })
+}
+const rowShift = computed(() => (swipe.value?.dx ? { transform: `translateX(${swipe.value.dx}px)` } : undefined))
+const hintOn = computed(() => (swipe.value?.dx ?? 0) >= SWIPE_AT)
 </script>
 
 <template>
   <!-- al primo tocco si scarica già il colore della copertina: al tap è pronto -->
+  <view class="track-wrap">
+  <view v-if="swipe?.dx" class="track-hint" :style="{ opacity: hintOn ? 1 : 0.5 }">
+    <Icon name="playNext" :size="22" :color="tone.accent" />
+    <text class="track-hint-text" :style="{ color: tone.accent }">Dopo</text>
+  </view>
   <view
     class="track-row"
     :class="{ 'track-row--on': isCurrent }"
-    :style="isCurrent ? { backgroundColor: tone.scheme.secondaryContainer } : undefined"
-    @touchstart="prefetchPalette(track.artwork, true)" @tap="emit('play')">
+    :style="{ ...(isCurrent ? { backgroundColor: tone.scheme.secondaryContainer } : {}), ...rowShift }"
+    @touchstart="swipeStart" @touchmove="swipeMove" @touchend="swipeEnd" @touchcancel="swipeEnd" @tap="emit('play')">
     <view v-if="number != null && !showArtwork" class="track-num">
       <EqBars v-if="isCurrent" :color="tone.accent" :playing="player.isPlaying" />
       <text v-else class="track-num-text" :style="{ color: tone.text3 }">{{ number }}</text>
@@ -70,9 +111,26 @@ const subtitle = computed(() => props.meta ?? trackSubtitle(props.track))
       <Icon name="more" :size="20" :color="tone.text2" />
     </view>
   </view>
+  </view>
 </template>
 
 <style>
+.track-wrap {
+  position: relative;
+}
+.track-hint {
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  flex-direction: row;
+  align-items: center;
+}
+.track-hint-text {
+  margin-left: 8px;
+  font-size: var(--fs-body-m);
+  font-weight: 600;
+}
 .track-row {
   display: flex;
   flex-direction: row;

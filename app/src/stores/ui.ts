@@ -48,7 +48,7 @@ export const useUiStore = defineStore('ui', () => {
   const sheetTrack = shallowRef<Track | null>(null)
   /** Contesto opzionale: playlist locale da cui rimuovere il brano. */
   const sheetPlaylistId = ref<string | null>(null)
-  const sheetMode = ref<'actions' | 'add-to-playlist'>('actions')
+  const sheetMode = ref<'actions' | 'add-to-playlist' | 'credits'>('actions')
 
   /**
    * Tinta della pagina corrente (pagine full-bleed colorate): la tab bar la

@@ -32,6 +32,14 @@ export interface Track {
   podcast?: boolean
 }
 
+/** crediti ufficiali di un brano, quando YouTube Music li pubblica */
+export interface TrackCredits {
+  distributor?: string
+  rights?: string
+  released?: string
+  roles?: Array<{ role: string; names: string }>
+}
+
 export type CollectionKind = 'album' | 'playlist' | 'artist'
 
 export interface CollectionCard {

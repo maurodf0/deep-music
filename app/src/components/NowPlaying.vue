@@ -33,6 +33,8 @@ import LyricsSkeleton from './LyricsSkeleton.vue'
 import M3Shape from './M3Shape.vue'
 import type { IconName } from './icons'
 import Slider from './Slider.vue'
+import WaveformSeek from './WaveformSeek.vue'
+import { useWaveformRecorder } from '../composables/useWaveform'
 import QueuePanel from './QueuePanel.vue'
 import BottomSheet from './BottomSheet.vue'
 import M3Button from './m3/M3Button.vue'
@@ -95,7 +97,8 @@ const haloBase = computed(() => glow(shownPalette.value.secondary, 0.5 * GLOW_SC
 
 /* il player respira con la musica: alone e macchie seguono il livello del brano */
 const breathing = computed(() => prefs.state.reactivePlayer && !ui.reduceMotion && player.isPlaying)
-onBeforeUnmount(useAudioLevel(() => breathing.value))
+onBeforeUnmount(useAudioLevel(() => breathing.value || (prefs.state.waveformBar && player.isPlaying)))
+onBeforeUnmount(useWaveformRecorder(() => prefs.state.waveformBar))
 const PULSE = 'transform 0.12s linear, opacity 0.18s linear'
 const halo = computed(() => ({
   ...haloBase.value,
@@ -894,7 +897,17 @@ const blobs = computed(() => {
 
       <!-- avanzamento -->
       <view class="np-progress">
+        <WaveformSeek
+          v-if="prefs.state.waveformBar && player.current"
+          :value="player.progress"
+          :track-id="player.current.id"
+          :color="surface.accent"
+          :track-color="ink.faint"
+          @scrub="(r) => (scrub = r)"
+          @seek="(r) => player.seek(r * player.duration)"
+        />
         <Slider
+          v-else
           :value="player.progress"
           :color="surface.accent"
           :thumb-color="surface.accent"

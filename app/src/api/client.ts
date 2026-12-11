@@ -10,6 +10,7 @@ import type {
   Shelf,
   ShelfItem,
   Track,
+  TrackCredits,
 } from '../../../shared/music'
 import type { SurveyAnswers, UsageContext, UsageDashboard } from '../../../shared/usage'
 import { defaultBridgeUrl, engineKey } from '../config'
@@ -391,7 +392,7 @@ export const api = {
     like: (id: string, like: boolean) => post<{ ok: boolean }>(`/api/account/like/${encodeURIComponent(id)}`, { like }),
   },
   /** riproduzioni ufficiali e dati di un brano (anche per aprirlo da un link condiviso) */
-  track: (id: string) => get<{ track: Track; views?: number; viewsLabel?: string; likes?: number }>(`/api/track/${encodeURIComponent(id)}`, 15000),
+  track: (id: string) => get<{ track: Track; views?: number; viewsLabel?: string; likes?: number; credits?: TrackCredits }>(`/api/track/${encodeURIComponent(id)}`, 15000),
   quality: {
     get: () => get<{ quality: AudioQuality; available: { aac: number; opus: number; premium: boolean } | null }>('/api/quality', 15000),
     set: (quality: AudioQuality) => request<{ quality: AudioQuality }>('/api/quality', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quality }) }, 8000),

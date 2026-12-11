@@ -9,7 +9,8 @@ import { useLibraryStore } from '../stores/library'
 import { useOfflineStore } from '../stores/offline'
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
-import { artistNames } from '../utils/format'
+import { artistNames, formatTime } from '../utils/format'
+import type { Track, TrackCredits } from '../../../shared/music'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
@@ -35,10 +36,31 @@ watch(
 /** riproduzioni ufficiali del brano (da YouTube Music) */
 const views = ref<string | undefined>()
 const viewsCache = new Map<string, string | undefined>()
+/** crediti ufficiali (autori, etichetta, data) quando YouTube Music li pubblica */
+const credits = ref<TrackCredits | undefined>()
+const creditsLoading = ref(false)
+const creditsCache = new Map<string, TrackCredits | undefined>()
+async function loadCredits(t: Track) {
+  if (creditsCache.has(t.id)) {
+    credits.value = creditsCache.get(t.id)
+    return
+  }
+  creditsLoading.value = true
+  try {
+    const info = await api.track(t.id)
+    creditsCache.set(t.id, info.credits)
+    if (ui.sheetTrack?.id === t.id) credits.value = info.credits
+  } catch {
+    /* restano i dati del brano */
+  } finally {
+    creditsLoading.value = false
+  }
+}
 watch(
   track,
   async (t) => {
     views.value = undefined
+    credits.value = undefined
     if (!t) return
     if (t.plays) {
       views.value = t.plays
@@ -101,6 +123,7 @@ const actions = computed<Action[]>(() => {
       run: () => ui.openShare({ kind: 'track', id: t.id, title: t.title, subtitle: artistNames(t.artists, ''), artwork: t.artwork, duration: t.duration }),
     },
   ]
+  if (!t.podcast) list.splice(list.findIndex((a) => a.key === 'share'), 0, { key: 'credits', label: 'Crediti e info', icon: 'info', run: () => ((ui.sheetMode = 'credits'), void loadCredits(t)) })
   if (!t.podcast) list.splice(list.findIndex((a) => a.key === 'share'), 0, { key: 'dedica', label: 'Dedica a qualcuno…', icon: 'heart', run: () => (ui.closeSheet(), (ui.dedica = { mode: 'send', track: t })) })
   if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })
   const artist = t.artists.find((a) => a.id)
@@ -179,6 +202,26 @@ function createAndAdd() {
           <text class="sheet-item-text sheet-item-text--lead" :style="a.danger ? { color: status.danger } : undefined">{{ a.label }}</text>
         </view>
       </view>
+
+      <scroll-view v-else-if="ui.sheetMode === 'credits'" class="sheet-scroll" scroll-orientation="vertical" @touchstart="blockSheetDrag">
+        <view class="cr">
+          <view class="cr-row" @tap="ui.sheetMode = 'actions'">
+            <Icon name="chevronLeft" :size="20" :color="ink.secondary" />
+            <text class="cr-back">Indietro</text>
+          </view>
+          <view class="cr-item"><text class="cr-k">Titolo</text><text class="cr-v">{{ track.title }}</text></view>
+          <view class="cr-item"><text class="cr-k">Artisti</text><text class="cr-v">{{ artistNames(track.artists) }}</text></view>
+          <view v-if="track.album?.name" class="cr-item"><text class="cr-k">Album</text><text class="cr-v">{{ track.album.name }}</text></view>
+          <view v-if="track.duration" class="cr-item"><text class="cr-k">Durata</text><text class="cr-v">{{ formatTime(track.duration) }}</text></view>
+          <view v-if="views" class="cr-item"><text class="cr-k">Riproduzioni</text><text class="cr-v">{{ views }}</text></view>
+          <view v-if="credits?.released" class="cr-item"><text class="cr-k">Uscita</text><text class="cr-v">{{ credits.released }}</text></view>
+          <view v-for="r in credits?.roles ?? []" :key="r.role + r.names" class="cr-item"><text class="cr-k">{{ r.role }}</text><text class="cr-v">{{ r.names }}</text></view>
+          <view v-if="credits?.distributor" class="cr-item"><text class="cr-k">Distribuzione</text><text class="cr-v">{{ credits.distributor }}</text></view>
+          <text v-if="credits?.rights" class="cr-rights">{{ credits.rights }}</text>
+          <text v-if="creditsLoading" class="cr-note">Cerco i crediti…</text>
+          <text v-else-if="!credits" class="cr-note">YouTube Music non pubblica altri crediti per questo brano.</text>
+        </view>
+      </scroll-view>
 
       <scroll-view v-else class="sheet-scroll" scroll-orientation="vertical" @touchstart="blockSheetDrag">
         <view class="sheet-list">
@@ -276,5 +319,41 @@ function createAndAdd() {
   height: 40px;
   border-radius: var(--shape-s);
   margin-right: 12px;
+}
+/* crediti e info */
+.cr {
+  padding: 8px 24px 16px 24px;
+}
+.cr-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 44px;
+}
+.cr-back {
+  margin-left: 4px;
+  font-size: var(--fs-body-m);
+  color: var(--md-on-surface-variant);
+}
+.cr-item {
+  padding: 10px 0;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--md-outline-variant);
+}
+.cr-k {
+  font-size: var(--fs-body-s);
+  color: var(--md-on-surface-variant);
+}
+.cr-v {
+  margin-top: 2px;
+  font-size: var(--fs-body-l);
+  color: var(--md-on-surface);
+}
+.cr-rights,
+.cr-note {
+  margin-top: 12px;
+  font-size: var(--fs-body-s);
+  color: var(--md-on-surface-variant);
 }
 </style>

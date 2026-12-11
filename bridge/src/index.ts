@@ -18,6 +18,7 @@ import type {
   Shelf,
   ShelfItem,
   Track,
+  TrackCredits,
 } from '../../shared/music.js'
 import { cached, clearCache, HOUR, MIN } from './cache.js'
 import { getCookie, getCookieInfo, setCookie } from './auth.js'
@@ -730,6 +731,35 @@ function compactCount(n: number): string {
 }
 
 /** Info di un brano: riproduzioni su YouTube Music e dati per aprirlo da un link condiviso. */
+/**
+ * Crediti dalla descrizione automatica dei brani "audio" ufficiali
+ * («Provided to YouTube by …», «℗ …», «Composer: …»). Se non c'è niente di
+ * riconoscibile ritorna undefined: l'app mostra solo quello che c'è.
+ */
+function parseCredits(desc: string): TrackCredits | undefined {
+  if (!desc) return undefined
+  const out: TrackCredits = {}
+  const roles: Array<{ role: string; names: string }> = []
+  const seen = new Set<string>()
+  for (const raw of desc.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) continue
+    let m = /^Provided to YouTube by\s+(.+)$/i.exec(line)
+    if (m) { out.distributor = m[1].trim(); continue }
+    m = /^[℗©]\s*(.+)$/.exec(line)
+    if (m) { out.rights = out.rights ?? line; continue }
+    m = /^Released on:\s*(.+)$/i.exec(line)
+    if (m) { out.released = m[1].trim(); continue }
+    m = /^([A-Za-z][A-Za-z &/-]{2,40}):\s*(.+)$/.exec(line)
+    if (m && /(compos|lyric|writ|produc|arrang|mix|master|engineer|perform|vocal|guitar|bass|drum|piano|keyboard|record|author|conduct|featur)/i.test(m[1])) {
+      const key = `${m[1].toLowerCase()}|${m[2].toLowerCase()}`
+      if (!seen.has(key)) { seen.add(key); roles.push({ role: m[1].trim(), names: m[2].trim() }) }
+    }
+  }
+  if (roles.length) out.roles = roles.slice(0, 16)
+  return out.distributor || out.rights || out.released || out.roles ? out : undefined
+}
+
 app.get('/api/track/:id', async (c) => {
   const id = c.req.param('id')
   const data = await cached(`track:${id}`, 6 * HOUR, async () => {
@@ -745,7 +775,8 @@ app.get('/api/track/:id', async (c) => {
     }
     await fixArtworks([track])
     const views = typeof b.view_count === 'number' ? b.view_count : undefined
-    return { track, views, viewsLabel: views != null ? compactCount(views) : undefined, likes: b.like_count || undefined }
+    const credits = parseCredits(typeof b.short_description === 'string' ? b.short_description : '')
+    return { track, views, viewsLabel: views != null ? compactCount(views) : undefined, likes: b.like_count || undefined, credits }
   })
   return c.json(data)
 })

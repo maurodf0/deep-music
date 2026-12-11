@@ -119,6 +119,10 @@ interface PrefsState {
   playerMinimal: boolean
   /** barra di avanzamento ondulata (Material 3 Expressive), solo con lo stile colori Material 3 */
   wavyProgress: boolean
+  /** barra di avanzamento a forma d'onda del brano (al posto della barra ondulata) */
+  waveformBar: boolean
+  /** bordo del mini player che pulsa con la musica */
+  miniBreathe: boolean
   /** guida iniziale già vista */
   onboarded: boolean
   /** suggerimenti una tantum già chiusi (es. 'devices') */
@@ -190,6 +194,8 @@ const DEFAULTS: PrefsState = {
   controlsDrawer: false,
   playerMinimal: false,
   wavyProgress: true,
+  waveformBar: false,
+  miniBreathe: false,
   onboarded: false,
   tips: [],
   sideQueue: true,
