@@ -3,6 +3,7 @@ import { computed, ref } from 'vue-lynx'
 
 import { WAVE_BINS, waveFor } from '../composables/useWaveform'
 import { haptic } from '../services/native'
+import { measure } from '../utils/measure'
 import { ink } from '../utils/tokens'
 
 /**
@@ -49,7 +50,20 @@ const ratioFrom = (e: TouchLike) => {
 function onLayout(e: { detail?: { width?: number } }) {
   if (e.detail?.width) width.value = e.detail.width
 }
+/** col mouse (Mac, Windows) arriva solo il tap, con la x della finestra: si misura la barra */
+const hitId = `wf-${Math.random().toString(36).slice(2, 9)}`
+let touchedAt = 0
+async function onTap(e: { detail?: { x?: number } }) {
+  if (Date.now() - touchedAt < 600) return
+  const x = e.detail?.x
+  if (x == null) return
+  const rect = await measure(hitId)
+  if (!rect || !rect.w) return
+  emit('scrub', null)
+  emit('seek', Math.max(0, Math.min(1, (x - rect.x) / rect.w)))
+}
 function onStart(e: TouchLike) {
+  touchedAt = Date.now()
   const r = ratioFrom(e)
   if (r == null) return
   dragging.value = r
@@ -83,7 +97,7 @@ function onEnd(e: TouchLike) {
         :style="{ height: `${h}px`, width: `${barW}px`, borderRadius: `${barW / 2}px`, backgroundColor: i + 0.5 <= playedBars ? color : trackColor }"
       />
     </view>
-    <view class="wf-hit" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
+    <view :id="hitId" class="wf-hit" @tap="onTap" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
   </view>
 </template>
 

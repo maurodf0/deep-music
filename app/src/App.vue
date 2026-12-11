@@ -41,7 +41,7 @@ import SurveySheet from './components/SurveySheet.vue'
 import { christmasSheetOpen, inChristmasSeason } from './services/christmas'
 import { startUsage, surveyOpen } from './services/usage'
 import { api, bridgeUrl } from './api/client'
-import { closeAllSheets, closeTopSheet } from './composables/sheetDrag'
+import { closeAllSheets, closeTopSheet, openSheets } from './composables/sheetDrag'
 import { contentWidth, initialLink, isDesktop, keyboard, layout, platform, safeAreaBottom, safeAreaTop, SIDE_QUEUE_W, SIDEBAR_W, screenHeight, screenWidth, sideQueueFits, viewport } from './config'
 import { parseLink } from './services/deeplink'
 import { joinShared, startSharedSync } from './services/sharedLists'
@@ -398,9 +398,10 @@ onMounted(async () => {
     </view>
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
-    <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
-    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop" :class="{ 'anim-rise': ui.playerMotion !== 'fly' && ui.playerMotion !== 'zoom' }" :style="miniBottom" />
-    <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop" />
+    <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop && !openSheets" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
+    <!-- con un foglio aperto mini player e barra si fanno da parte: i fogli delle pagine stanno sotto di loro -->
+    <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop && !openSheets" :class="{ 'anim-rise': ui.playerMotion !== 'fly' && ui.playerMotion !== 'zoom' }" :style="miniBottom" />
+    <TabBar v-if="!ui.nowPlayingOpen && !fullscreen && !desktop && !openSheets" />
 
     <Transition name="np-dim" :duration="420">
       <view v-if="ui.nowPlayingOpen && !desktop && (ui.playerMotion === 'sheet' || ui.playerMotion === 'zoom')" class="np-dim" :class="{ 'np-dim--zoom': ui.playerMotion === 'zoom' }" :user-interaction-enabled="false" />

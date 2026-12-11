@@ -2,6 +2,7 @@
 import { ink } from '../utils/tokens'
 import { computed, ref } from 'vue-lynx'
 import { haptic } from '../services/native'
+import { measure } from '../utils/measure'
 
 /**
  * Barra di avanzamento trascinabile. Un overlay trasparente sopra la barra
@@ -43,6 +44,9 @@ const props = withDefaults(
 const emit = defineEmits<{ (e: 'seek', ratio: number): void; (e: 'scrub', ratio: number | null): void }>()
 
 const width = ref(0)
+/** id per misurare la barra: col mouse (Mac, Windows) arriva solo il tap, con le coordinate della finestra */
+const hitId = `slider-${Math.random().toString(36).slice(2, 9)}`
+let touchedAt = 0
 const dragging = ref<number | null>(null)
 
 const shown = computed(() => Math.max(0, Math.min(1, dragging.value ?? props.value)))
@@ -136,6 +140,7 @@ function onLayout(e: { detail?: { width?: number } }) {
   if (e.detail?.width) width.value = e.detail.width
 }
 function onStart(e: TouchLike) {
+  touchedAt = Date.now()
   const r = ratioFrom(e)
   if (r == null) return
   dragging.value = r
@@ -157,6 +162,17 @@ function onEnd(e: TouchLike) {
   if (dragging.value == null) return
   const r = ratioFrom(e) ?? dragging.value
   dragging.value = null
+  emit('scrub', null)
+  emit('seek', r)
+}
+/** clic del mouse: niente eventi touch, solo il tap con x della finestra; si misura la barra e si salta lì */
+async function onTap(e: { detail?: { x?: number } }) {
+  if (Date.now() - touchedAt < 600) return
+  const x = e.detail?.x
+  if (x == null) return
+  const rect = await measure(hitId)
+  if (!rect || !rect.w) return
+  const r = Math.max(0, Math.min(1, (x - rect.x) / rect.w))
   emit('scrub', null)
   emit('seek', r)
 }
@@ -183,13 +199,13 @@ function onEnd(e: TouchLike) {
     />
     <view class="slider-ex-part slider-ex-rest" :style="thinRest" />
     <view class="slider-ex-handle" :style="ex.handle" />
-    <view class="slider-hit" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
+    <view :id="hitId" class="slider-hit" @tap="onTap" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
   </view>
   <view v-else-if="expressive" class="slider slider--ex" @layoutchange="onLayout">
     <view class="slider-ex-part" :style="ex.fill" />
     <view class="slider-ex-part slider-ex-rest" :style="ex.rest" />
     <view class="slider-ex-handle" :style="ex.handle" />
-    <view class="slider-hit" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
+    <view :id="hitId" class="slider-hit" @tap="onTap" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
   </view>
   <view v-else class="slider" @layoutchange="onLayout">
     <view
@@ -203,7 +219,7 @@ function onEnd(e: TouchLike) {
       class="slider-thumb"
       :style="{ left: `${shown * 100}%`, backgroundColor: thumbColor }"
     />
-    <view class="slider-hit" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
+    <view :id="hitId" class="slider-hit" @tap="onTap" @touchstart="onStart" @touchmove="onMove" @touchend="onEnd" @touchcancel="onEnd" />
   </view>
 </template>
 

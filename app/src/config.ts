@@ -47,7 +47,7 @@ export const keyboard = reactive({ h: 0 })
 /** Larghezza della barra laterale nel layout desktop. */
 export const SIDEBAR_W = 232
 /** Altezza della barra del player in basso nel layout desktop. */
-export const DESKTOP_BAR_H = 88
+export const DESKTOP_BAR_H = 100
 /** Larghezza massima della colonna dei contenuti: oltre, righe e griglie si allungano troppo. */
 const MAX_CONTENT = 1200
 /** Larghezza della coda fissa a destra (desktop con finestra larga). */

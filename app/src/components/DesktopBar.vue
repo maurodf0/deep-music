@@ -156,7 +156,8 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
   left: 0;
   right: 0;
   bottom: 0;
-  height: 88px;
+  /* stessa misura di DESKTOP_BAR_H: comandi e avanzamento con aria sopra e sotto */
+  height: 100px;
   z-index: 60;
   display: flex;
   flex-direction: row;
@@ -193,6 +194,7 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
 .db-center {
   flex: 1;
   align-items: center;
+  padding-top: 6px;
 }
 .db-ctrls {
   position: relative;
