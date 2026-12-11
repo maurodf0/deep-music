@@ -165,6 +165,12 @@ const topIcon = computed(() => (minimal.value ? ink.primary : surface.value.sche
 
 /** Posizione mostrata durante il trascinamento dello slider. */
 const scrub = ref<number | null>(null)
+/** ultimi 15 secondi: piccola striscia «Dopo» con il brano successivo */
+const upNextHint = computed(() => {
+  const n = player.queue[player.index + 1]
+  const left = player.duration - player.position
+  return n && player.duration > 30 && left > 0 && left <= 15 && !player.current?.podcast ? n : null
+})
 const shownPosition = computed(() => (scrub.value != null ? scrub.value * player.duration : player.position))
 
 const { lyrics, translation, lines, blockTranslation, sameLanguage, activeLine, isSynced } = useLyrics()
@@ -767,6 +773,13 @@ const blobs = computed(() => {
     <template v-if="player.current">
       <!-- corpo -->
       <view class="np-body">
+        <view v-if="upNextHint && ui.playerTab === 'artwork'" class="np-next anim-rise" :style="{ backgroundColor: rgba(surface.deep, 0.62) }">
+          <Artwork :src="upNextHint.artwork" :size="30" :seed="upNextHint.id" :radius="6" />
+          <view class="np-next-text">
+            <text class="np-next-label" :style="{ color: tone.text2 }">Dopo</text>
+            <text class="np-next-title" text-maxline="1">{{ upNextHint.title }}<text v-if="upNextHint.artists.length" :style="{ color: tone.text2 }"> · {{ artistNames(upNextHint.artists, '') }}</text></text>
+          </view>
+        </view>
         <view v-if="showHero" class="fill" />
 
         <view v-else-if="ui.playerTab === 'artwork'" class="np-art-wrap">
@@ -1387,6 +1400,31 @@ const blobs = computed(() => {
 .np-body {
   flex: 1;
   min-height: 0;
+}
+.np-next {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: -2px;
+  z-index: 6;
+  flex-direction: row;
+  align-items: center;
+  padding: 4px 14px 4px 4px;
+  border-radius: 19px;
+}
+.np-next-text {
+  flex: 1;
+  min-width: 0;
+  margin-left: 10px;
+}
+.np-next-label {
+  font-size: var(--fs-body-s);
+  font-weight: 700;
+}
+.np-next-title {
+  font-size: var(--fs-body-l);
+  font-weight: 600;
+  color: var(--label);
 }
 .np-art-wrap {
   flex: 1;
