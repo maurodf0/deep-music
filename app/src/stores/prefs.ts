@@ -69,6 +69,8 @@ interface PrefsState {
   miniStyle: 'solid' | 'glass'
   /** Now Playing: ombra colorata sotto la copertina (il colore della copertina, non nero) */
   coverGlow: boolean
+  /** Now Playing: copertina in stile Apple Music (larga quanto il testo, la pila si ritira in pausa) */
+  coverApple: boolean
   artworkCorners: ArtworkCorners
   /** ordine delle sezioni della Home (id), quelle nuove vanno in coda */
   homeOrder: string[]
@@ -165,6 +167,7 @@ const DEFAULTS: PrefsState = {
   gradientIntensity: 'medium',
   miniStyle: 'solid',
   coverGlow: false,
+  coverApple: false,
   artworkCorners: 'rounded',
   homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
   homeHidden: [...OPTIONAL_SHELVES],

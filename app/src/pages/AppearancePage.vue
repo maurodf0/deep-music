@@ -72,6 +72,7 @@ const toggles = computed(() =>
       prefs.state.colorStyle === 'material' && { key: 'wavyProgress', title: 'Barra ondulata', sub: 'L\'avanzamento ondeggia mentre suona' },
       { key: 'playerMinimal', title: 'Player essenziale', sub: 'Solo copertina, testo e icone' },
       { key: 'controlsDrawer', title: 'Comandi in capsula', sub: 'Mentre suona i comandi si raccolgono' },
+      { key: 'coverApple', title: 'Copertina stile Apple Music', sub: 'Larga come il testo; in pausa si ritira' },
       { key: 'coverGlow', title: 'Ombra colorata', sub: 'Sotto la copertina un alone del suo colore' },
       { key: 'animatedPlayer', title: 'Colori animati', sub: 'Macchie di colore che si muovono piano' },
       { key: 'reactivePlayer', title: 'Segue la musica', sub: 'Luce e colori del player pulsano con il brano' },
