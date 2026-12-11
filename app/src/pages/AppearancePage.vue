@@ -74,6 +74,7 @@ const toggles = computed(() =>
       { key: 'miniBreathe', title: 'Mini player che pulsa', sub: 'Il bordo respira a tempo con la musica' },
       { key: 'playerMinimal', title: 'Player essenziale', sub: 'Solo copertina, testo e icone' },
       { key: 'controlsDrawer', title: 'Comandi in capsula', sub: 'Mentre suona i comandi si raccolgono' },
+      { key: 'coverGlow', title: 'Ombra colorata', sub: 'Sotto la copertina un alone del suo colore' },
       { key: 'animatedPlayer', title: 'Colori animati', sub: 'Macchie di colore che si muovono piano' },
       { key: 'reactivePlayer', title: 'Segue la musica', sub: 'Luce e colori del player pulsano con il brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },

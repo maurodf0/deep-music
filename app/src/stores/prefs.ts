@@ -67,6 +67,8 @@ interface PrefsState {
   gradientIntensity: Intensity
   /** mini player: capsula piena oppure semitrasparente con la tinta della copertina */
   miniStyle: 'solid' | 'glass'
+  /** Now Playing: ombra colorata sotto la copertina (il colore della copertina, non nero) */
+  coverGlow: boolean
   artworkCorners: ArtworkCorners
   /** ordine delle sezioni della Home (id), quelle nuove vanno in coda */
   homeOrder: string[]
@@ -166,6 +168,7 @@ const DEFAULTS: PrefsState = {
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
   miniStyle: 'solid',
+  coverGlow: false,
   artworkCorners: 'rounded',
   homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
   homeHidden: [...OPTIONAL_SHELVES],
