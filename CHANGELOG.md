@@ -4,6 +4,12 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.13
+
+- I fogli che si aprono dal basso (come «Crea» in Libreria) non finiscono più sotto il mini player e la barra di navigazione: mentre sono aperti, mini player e barra si fanno da parte
+- Mac e Windows: un clic sulla barra di avanzamento ora salta davvero a quel punto, e minuti e secondi si aggiornano
+- Mac e Windows: più spazio sopra i comandi di riproduzione nella barra in basso
+
 ## 0.24.12
 
 - Riproduzione tra dispositivi come Spotify Connect: dal telefono comandi la musica che suona su un altro dispositivo, con «Ascolta qui» la sposti su quello che hai in mano, e se il dispositivo sparisce la riproduzione riprende dove era rimasta
