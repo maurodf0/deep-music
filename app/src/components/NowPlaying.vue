@@ -53,7 +53,7 @@ const bottom = safeAreaBottom()
 const W = screenWidth()
 const SH = screenHeight()
 /** con «Copertina stile Apple Music» è larga quanto il testo sotto (margine 24px) */
-const artSize = computed(() => Math.min(W - (prefs.state.coverApple ? 48 : 56), 420))
+const artSize = computed(() => Math.min(W - 56, 420))
 
 /**
  * Proporzioni del player a tutto schermo: la copertina occupa ~64% dello
@@ -98,8 +98,8 @@ function rootStyleFor(p: Palette): Record<string, string> {
 const rootStyle = computed(() => rootStyleFor(shownPalette.value))
 const haloBase = computed(() => glow(shownPalette.value.secondary, 0.5 * GLOW_SCALE[prefs.state.gradientIntensity]))
 
-/* il player respira con la musica: alone e macchie seguono il livello del brano */
-const breathing = computed(() => prefs.state.reactivePlayer && !ui.reduceMotion && player.isPlaying)
+/* con lo sfondo a macchie il player respira con la musica: alone e macchie seguono il livello del brano */
+const breathing = computed(() => prefs.state.meshBg && !ui.reduceMotion && player.isPlaying)
 onBeforeUnmount(useAudioLevel(() => breathing.value || (prefs.state.waveformBar && player.isPlaying)))
 onBeforeUnmount(useWaveformRecorder(() => prefs.state.waveformBar))
 const PULSE = 'transform 0.12s linear, opacity 0.18s linear'
@@ -733,10 +733,10 @@ const blobs = computed(() => {
 
     <!-- cambio brano: sopra la copertina, sotto testi e comandi -->
     <view v-if="pour" id="np-pour" :key="pour.key" class="np-pour" :style="pour.style" :user-interaction-enabled="false" />
-    <ColorWave v-if="prefs.state.animatedPlayer && !ui.reduceMotion && prefs.state.trackChange === 'wave'" :color="surface.accent" :strength="0.26" />
+    <ColorWave v-if="prefs.state.meshBg && !ui.reduceMotion && prefs.state.trackChange === 'wave'" :color="surface.accent" :strength="0.26" />
 
     <!-- colori animati: macchie di colore della copertina che si muovono piano -->
-    <view v-if="prefs.state.animatedPlayer || prefs.state.meshBg" class="np-blobs" :style="blobArea">
+    <view v-if="prefs.state.meshBg" class="np-blobs" :style="blobArea">
       <view v-for="(b, i) in blobs" :key="i" class="np-blob" :class="`np-blob--${i}`" :style="b" />
     </view>
 
@@ -784,7 +784,7 @@ const blobs = computed(() => {
 
         <view v-else-if="ui.playerTab === 'artwork'" class="np-art-wrap">
           <!-- pila: la copertina in corso davanti, le prossime due dietro; scorri per cambiare brano -->
-          <view class="np-stack" :class="{ 'np-stack--paused': prefs.state.coverApple && !player.isPlaying && !player.isLoading }" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
+          <view class="np-stack" :style="{ width: `${artSize}px`, height: `${artSize}px` }">
             <view
               v-for="c in stackCards"
               :id="c.slot === 0 ? 'np-art' : undefined"
@@ -795,7 +795,7 @@ const blobs = computed(() => {
                 {
                   'np-sc--wait': c.slot > 0 && flying,
                   'np-sc--drag': c.slot === 0 && dragging,
-                  'np-sc--paused': c.slot === 0 && !prefs.state.coverApple && !player.isPlaying && !player.isLoading,
+                  'np-sc--paused': c.slot === 0 && !player.isPlaying && !player.isLoading,
                 },
               ]"
               :style="cardStyle(c.slot)"
@@ -1442,9 +1442,6 @@ const blobs = computed(() => {
   transition: transform 0.55s cubic-bezier(0.32, 0.72, 0, 1);
 }
 /* in pausa tutta la pila si ritira, come in Apple Music */
-.np-stack--paused {
-  transform: scale(0.84);
-}
 .np-sc {
   position: absolute;
   left: 0;

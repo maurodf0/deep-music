@@ -87,25 +87,18 @@ const TRACK_SUB: Record<string, string> = {
   depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
   slide: 'Il brano scorre di lato come una carta',
 }
-type ToggleKey = 'wavyProgress' | 'coverFlight' | 'haptics' | 'smartByYear' | 'artistParallax' | 'waveformBar' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'animatedPlayer' | 'reactivePlayer' | 'coverApple' | 'coverGlow' | 'meshBg' | 'lyricsBig'
+type ToggleKey = 'haptics' | 'smartByYear' | 'miniBreathe' | 'playerMinimal' | 'controlsDrawer' | 'reduceMotion' | 'coverGlow' | 'meshBg' | 'lyricsBig'
 const toggles = computed(() =>
   (
     [
-      // copertina
-      { key: 'coverApple', title: 'Copertina grande', sub: 'Larga quanto il testo; in pausa si rimpicciolisce' },
       { key: 'coverGlow', title: 'Alone colorato', sub: 'Sotto la copertina, un alone del suo colore al posto dell\'ombra nera' },
-      { key: 'coverFlight', title: 'Copertina in volo', sub: 'Aprendo un album, la copertina vola dalla lista alla pagina' },
-      // sfondo
-      { key: 'meshBg', title: 'Sfondo a macchie', sub: 'Più colori della copertina, pieni, che si mescolano dietro il player' },
-      { key: 'animatedPlayer', title: 'Luci in movimento', sub: 'Aloni tenui del colore principale che fluttuano piano' },
-      { key: 'reactivePlayer', title: 'Player a tempo', sub: 'Alone e luci pulsano con i bassi del brano' },
+      { key: 'meshBg', title: 'Sfondo a macchie', sub: 'I colori della copertina si mescolano dietro il player e pulsano con la musica' },
       // comandi
       { key: 'playerMinimal', title: 'Comandi essenziali', sub: 'Solo icone, senza capsule né cerchi dietro i pulsanti' },
       { key: 'controlsDrawer', title: 'Comandi raccolti', sub: 'Mentre suona, una capsula unisce i comandi' },
       { key: 'lyricsBig', title: 'Testi grandi', sub: 'La riga cantata si ingrandisce, le altre restano indietro' },
       // resto dell'app
       { key: 'miniBreathe', title: 'Bordo del mini player a tempo', sub: 'Il contorno del mini player respira con la musica' },
-      { key: 'artistParallax', title: 'Artista a tutta immagine', sub: 'Nella pagina artista, la foto grande scorre piano dietro' },
       { key: 'smartByYear', title: 'Playlist per anno', sub: 'In Libreria una playlist «Il tuo 2026» per ogni anno' },
       { key: 'haptics', title: 'Vibrazione leggera', sub: 'Su play, pausa, Mi piace e cambio brano' },
       { key: 'reduceMotion', title: 'Riduci animazioni', sub: 'Niente voli, particelle e sfocature' },

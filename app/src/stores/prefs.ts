@@ -67,8 +67,6 @@ interface PrefsState {
   gradientIntensity: Intensity
   /** Now Playing: ombra colorata sotto la copertina (il colore della copertina, non nero) */
   coverGlow: boolean
-  /** Now Playing: copertina in stile Apple Music (larga quanto il testo, la pila si ritira in pausa) */
-  coverApple: boolean
   /** Now Playing: sfondo a macchie di colore della copertina che si muovono (stile Apple Music) */
   meshBg: boolean
   /** Now Playing: testi grandi a tutto schermo, senza intestazione del brano */
@@ -105,8 +103,6 @@ interface PrefsState {
   eqBands: number[]
   /** audio spaziale per le cuffie compatibili (Android 13+) */
   spatialAudio: boolean
-  /** il player pulsa con la musica (alone e colori animati) */
-  reactivePlayer: boolean
   /** apertura del player sul telefono: si allarga il mini player, vola la copertina o sale dal basso */
   playerTransition: PlayerTransition
   /** animazione al cambio brano: onda di colore dalla copertina, profondità o carta che scorre */
@@ -115,8 +111,6 @@ interface PrefsState {
   endlessPlay: boolean
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
   normalize: boolean
-  /** player: colori animati sullo sfondo */
-  animatedPlayer: boolean
   /** movimento ridotto: niente voli, particelle, pulsazioni e sfocature */
   reduceMotion: boolean
   /** comandi del player avvolti da una capsula mentre suona (prova) */
@@ -125,16 +119,12 @@ interface PrefsState {
   playerMinimal: boolean
   /** barra di avanzamento ondulata (Material 3 Expressive), solo con lo stile colori Material 3 */
   wavyProgress: boolean
-  /** la copertina di un album si allarga fino alla sua pagina */
-  coverFlight: boolean
   /** playlist intelligenti per anno d'ascolto («Il tuo 2026») */
   smartByYear: boolean
   /** vibrazione leggera su play/pausa, Mi piace e cambio brano */
   haptics: boolean
   /** griglia o elenco nella Libreria */
   libraryView: 'list' | 'grid'
-  /** pagina artista con immagine grande e parallasse */
-  artistParallax: boolean
   /** barra di avanzamento a forma d'onda del brano (al posto della barra ondulata) */
   waveformBar: boolean
   /** bordo del mini player che pulsa con la musica */
@@ -182,7 +172,6 @@ const DEFAULTS: PrefsState = {
   playerStyle: 'fullbleed',
   gradientIntensity: 'medium',
   coverGlow: false,
-  coverApple: false,
   meshBg: false,
   lyricsBig: false,
   artworkCorners: 'rounded',
@@ -203,21 +192,17 @@ const DEFAULTS: PrefsState = {
   eq: 'flat',
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
-  reactivePlayer: true,
   playerTransition: 'zoom',
   trackChange: 'wave',
   endlessPlay: true,
   normalize: true,
-  animatedPlayer: false,
   reduceMotion: false,
   controlsDrawer: false,
   playerMinimal: false,
   wavyProgress: true,
-  coverFlight: true,
   smartByYear: false,
   haptics: true,
   libraryView: 'list',
-  artistParallax: false,
   waveformBar: false,
   miniBreathe: false,
   onboarded: false,
@@ -255,7 +240,7 @@ export const usePrefsStore = defineStore('prefs', () => {
       // v3: accento dalla copertina e cyan di Deep come tavolozza predefinita
       if (!saved.v || saved.v < 3) Object.assign(state, { accentMode: 'artwork', accent: 'deep' })
       // v4: player senza colori animati, solo la copertina sfumata (si riattivano da Impostazioni)
-      if (!saved.v || saved.v < 4) Object.assign(state, { animatedPlayer: false, v: 4 })
+      if (!saved.v || saved.v < 4) state.v = 4
       // v5: comandi e barra del player senza capsula di sfondo (si riattiva da Aspetto)
       if (!saved.v || saved.v < 5) Object.assign(state, { controlsDrawer: false, v: 5 })
       // nuove uscite subito dopo gli ascolti recenti
@@ -280,6 +265,8 @@ export const usePrefsStore = defineStore('prefs', () => {
       }
       // v9: resta solo «Zoom» (il mini player si allarga e la pagina arretra)
       if (!saved.v || saved.v < 9) Object.assign(state, { playerTransition: 'zoom', v: 9 })
+      // v10: «Colori animati» confluisce in «Sfondo a macchie»
+      if (!saved.v || saved.v < 10) Object.assign(state, { meshBg: state.meshBg || (saved as Record<string, unknown>).animatedPlayer === true, v: 10 })
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()

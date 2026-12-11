@@ -70,7 +70,7 @@ function settingsSnapshot(): UsageSetting[] {
   add(p.audioQuality === 'standard', 'qualityStandard')
   add(p.spatialAudio, 'spatial')
   add(p.reduceMotion, 'reduceMotion')
-  add(p.animatedPlayer, 'animatedPlayer')
+  add(p.meshBg, 'animatedPlayer')
   add(p.pinnedMoods.length > 0 || p.homeHidden.length !== 4, 'homeChanged')
   add(!p.autoUpdate, 'autoUpdateOff')
   add(p.textSize === 'large', 'largeText')

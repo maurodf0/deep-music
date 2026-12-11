@@ -42,7 +42,7 @@ const leftW = computed(() => Math.round(Math.min(520, W.value * 0.44)))
 const artSize = computed(() => Math.round(Math.max(200, Math.min(leftW.value - 96, H.value - 260))))
 
 /* la luce dietro la copertina pulsa con la musica */
-const breathing = computed(() => prefs.state.reactivePlayer && !ui.reduceMotion && player.isPlaying)
+const breathing = computed(() => !ui.reduceMotion && player.isPlaying)
 onBeforeUnmount(useAudioLevel(() => breathing.value))
 
 const rootStyle = computed(() => {

@@ -41,7 +41,7 @@ const artId = computed(() => `mc-${(props.collection?.id ?? '').replace(/[^A-Za-
 async function tap() {
   const c = props.collection
   // album e playlist: la copertina si allarga fino alla pagina (se l'opzione è accesa)
-  if (c && c.kind !== 'artist' && !props.wide && prefs.state.coverFlight) await ui.flyCover(artId.value, 10, c.artwork)
+  if (c && c.kind !== 'artist' && !props.wide) await ui.flyCover(artId.value, 10, c.artwork)
   emit('open')
 }
 /** schede 16:9 per i video musicali */
