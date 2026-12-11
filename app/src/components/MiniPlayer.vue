@@ -54,7 +54,7 @@ const playBtn = computed(() => ({ backgroundColor: accent.value }))
 const fill = computed(() => ({ width: `${player.progress * 100}%` }))
 /** riga di stato: artista · da dove arriva la riproduzione */
 const artist = computed(() => (player.current ? artistNames(player.current.artists, '') : ''))
-const from = computed(() => (player.source && player.source !== player.current?.title ? `Da: ${player.source}` : ''))
+const from = computed(() => (player.remote ? `In riproduzione su ${player.remote.name}` : player.source && player.source !== player.current?.title ? `Da: ${player.source}` : ''))
 const playing = computed(() => player.isPlaying || player.isLoading)
 const subline = computed(() => [artist.value, from.value].filter(Boolean).join(' · '))
 
@@ -118,8 +118,8 @@ onMounted(async () => {
       </view>
       <!-- dispositivi: il puntino dice che su un altro sta suonando qualcosa -->
       <view v-if="sync.configured" class="mini-btn" @tap.stop="ui.devicesOpen = true">
-        <Icon name="devices" :size="22" :color="sync.playingElsewhere ? accent : prefs.scheme.onSurfaceVariant" />
-        <view v-if="sync.playingElsewhere" class="mini-dot" :style="playBtn" />
+        <Icon name="devices" :size="22" :color="sync.playingElsewhere || player.remote ? accent : prefs.scheme.onSurfaceVariant" />
+        <view v-if="sync.playingElsewhere || player.remote" class="mini-dot" :style="playBtn" />
       </view>
       <view class="mini-play" :class="{ 'mini-play--on': playing }" :style="playBtn" @tap.stop="haptic(); player.toggle()" :accessibility-element="true" :accessibility-label="iconLabel(playing ? 'pause' : 'play')">
         <Icon :name="playing ? 'pause' : 'play'" :size="22" :color="prefs.onAccent" />

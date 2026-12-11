@@ -261,8 +261,64 @@ export const usePlayerStore = defineStore('player', () => {
   /** punto da cui riprendere un episodio (0 se nuovo o finito) */
   const episodeResume = (t: Track) => (t.podcast ? (episodePos[t.id] ?? 0) : 0)
 
+  /* ------------------------------------------------ telecomando (Connect) */
+  /**
+   * Se un altro dei tuoi dispositivi sta suonando, questo diventa il suo
+   * telecomando: il player qui non riproduce, mostra lo stato dell'altro e
+   * play, pausa, avanti, indietro, posizione e scelta del brano vanno a lui
+   * (vedi stores/sync.ts, che fa da ponte).
+   */
+  type RemoteAction =
+    | { kind: 'play' | 'pause' | 'next' | 'prev' }
+    | { kind: 'seek'; pos: number }
+    | { kind: 'load'; tracks: Track[]; start: number }
+    | { kind: 'enqueue' | 'enqueueNext'; track: Track }
+  const remote = shallowRef<{ id: string; name: string; platform: string } | null>(null)
+  let remoteHandler: ((a: RemoteAction) => void) | null = null
+  function setRemoteHandler(fn: ((a: RemoteAction) => void) | null) {
+    remoteHandler = fn
+  }
+  /** vero se il comando è andato al dispositivo che suona (e quindi non si fa niente qui) */
+  const viaRemote = (a: RemoteAction) => {
+    if (!remote.value || !remoteHandler) return false
+    remoteHandler(a)
+    return true
+  }
+  /** Rispecchia qui lo stato del dispositivo che suona, senza riprodurre. */
+  function mirror(np: { track: Track; pos: number; playing: boolean; queue?: Track[] }) {
+    if (!remote.value) return
+    const q = [np.track, ...(np.queue ?? []).filter((t) => t.id !== np.track.id)]
+    const same = queue.value.length === q.length && queue.value.every((t, i) => t.id === q[i].id)
+    if (!same || index.value !== 0) {
+      queue.value = q
+      index.value = 0
+      originalQueue.value = null
+      if (current.value && context.value?.kind !== 'single') context.value = playContext('single', remote.value.name, np.track.id)
+      ensurePalette()
+    }
+    duration.value = np.track.duration ?? duration.value
+    position.value = np.pos
+    state.value = np.playing ? 'playing' : 'paused'
+  }
+  function enterRemote(d: { id: string; name: string; platform: string }) {
+    if (!remote.value) engine.pause()
+    closeSession()
+    dropSoundtrack()
+    remote.value = d
+  }
+  /** Esce dalla modalità telecomando. `keep`: il dispositivo è sparito, il brano resta pronto da riprendere qui. */
+  function leaveRemote(keep = false) {
+    if (!remote.value) return
+    remote.value = null
+    if (keep && current.value) {
+      pendingStart = { id: current.value.id, pos: position.value }
+      state.value = 'idle'
+    }
+  }
+
   /* -------------------------------------------------------- eventi del motore */
   engine.subscribe((e) => {
+    if (remote.value && e.type !== 'remote') return
     if (e.type === 'progress' || e.type === 'state') ensurePalette()
     if (e.type === 'progress') {
       const delta = e.position - position.value
@@ -447,17 +503,23 @@ export const usePlayerStore = defineStore('player', () => {
    * (circa -14 LUFS). Come fa YouTube, si abbassano solo quelli più forti:
    * mai alzare, per non distorcere.
    */
+  /** volume di questo dispositivo regolato dai telecomandi (0–1) */
+  const masterVolume = ref(1)
+  function setMasterVolume(v: number) {
+    masterVolume.value = Math.max(0, Math.min(1, v))
+    applyGain()
+  }
   const loudness = new Map<string, number | null>()
   const gainOf = (db: number | null | undefined) => (db != null && db > 0 ? Math.pow(10, -Math.min(db, 20) / 20) : 1)
   function applyGain(t: Track | null | undefined = current.value) {
     if (!engine.setGain) return
     if (!t || !prefs.state.normalize) {
-      engine.setGain(1)
+      engine.setGain(masterVolume.value)
       return
     }
     const known = loudness.get(t.id)
     if (known !== undefined) {
-      engine.setGain(gainOf(known))
+      engine.setGain(gainOf(known) * masterVolume.value)
       return
     }
     const id = t.id
@@ -467,7 +529,7 @@ export const usePlayerStore = defineStore('player', () => {
         const db = typeof r.loudnessDb === 'number' && Number.isFinite(r.loudnessDb) ? r.loudnessDb : null
         if (loudness.size > 300) loudness.clear()
         loudness.set(id, db)
-        if (current.value?.id === id && prefs.state.normalize) engine.setGain!(gainOf(db))
+        if (current.value?.id === id && prefs.state.normalize) engine.setGain!(gainOf(db) * masterVolume.value)
       })
       .catch(() => {})
   }
@@ -590,7 +652,7 @@ export const usePlayerStore = defineStore('player', () => {
    */
   let upcomingTimer: ReturnType<typeof setTimeout> | null = null
   watch([queue, index, repeat, context], () => {
-    if (!engine.setUpcoming) return
+    if (!engine.setUpcoming || remote.value) return
     if (upcomingTimer) clearTimeout(upcomingTimer)
     upcomingTimer = setTimeout(() => {
       const q = queue.value
@@ -610,6 +672,7 @@ export const usePlayerStore = defineStore('player', () => {
    */
   function playQueue(tracks: Track[], start = 0, opts: { context: PlayContext; shuffle?: boolean }) {
     if (!tracks.length) return
+    if (viaRemote({ kind: 'load', tracks, start })) return
     dropSoundtrack()
     const startTrack = tracks[Math.max(0, Math.min(start, tracks.length - 1))]
     // radio, mix e casuale saltano brani e artisti nascosti (non quello toccato)
@@ -648,11 +711,13 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function play() {
+    if (viaRemote({ kind: 'play' })) return
     if (!current.value) return
     if (state.value === 'idle' || state.value === 'ended' || state.value === 'error') startCurrent(true)
     else engine.play()
   }
   function pause() {
+    if (viaRemote({ kind: 'pause' })) return
     engine.pause()
   }
   function toggle() {
@@ -662,6 +727,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function next() {
+    if (viaRemote({ kind: 'next' })) return
     if (index.value < queue.value.length - 1) {
       index.value++
       startCurrent(true)
@@ -691,6 +757,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function previous() {
+    if (viaRemote({ kind: 'prev' })) return
     if (position.value > 3 || index.value <= 0) {
       seek(0)
       return
@@ -718,17 +785,27 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function seek(seconds: number) {
+    if (viaRemote({ kind: 'seek', pos: seconds })) {
+      position.value = seconds
+      return
+    }
     position.value = seconds
     engine.seek(seconds)
   }
 
   function jumpTo(i: number) {
     if (i < 0 || i >= queue.value.length) return
+    if (remote.value) {
+      // sul dispositivo che suona si riparte dall'elenco da quel brano in poi
+      void viaRemote({ kind: 'load', tracks: queue.value.slice(i), start: 0 })
+      return
+    }
     index.value = i
     startCurrent(true)
   }
 
   function playNext(track: Track) {
+    if (viaRemote({ kind: 'enqueueNext', track })) return
     if (!current.value) return playTrack(track)
     const q = [...queue.value]
     q.splice(index.value + 1, 0, track)
@@ -743,6 +820,7 @@ export const usePlayerStore = defineStore('player', () => {
   }
 
   function addToQueue(track: Track) {
+    if (viaRemote({ kind: 'enqueue', track })) return
     if (!current.value) return playTrack(track)
     queue.value = [...queue.value, track]
     if (originalQueue.value) originalQueue.value = [...originalQueue.value, track]
@@ -968,6 +1046,14 @@ export const usePlayerStore = defineStore('player', () => {
     sleepAt,
     setSleep,
     lastfmUser,
+    // telecomando
+    remote,
+    setRemoteHandler,
+    mirror,
+    enterRemote,
+    leaveRemote,
+    masterVolume,
+    setMasterVolume,
     // stato
     queue,
     index,

@@ -23,13 +23,18 @@ export interface RemoteNowPlaying {
   playing: boolean
   queue?: Track[]
   at: number
+  /** volume del dispositivo (0–1) */
+  vol?: number
 }
+export type SyncAction = 'play' | 'pause' | 'resume' | 'next' | 'prev' | 'seek' | 'volume' | 'load' | 'enqueue' | 'enqueueNext'
 export interface SyncDevice {
   id: string
   name: string
   platform: string
   seen: number
   online: boolean
+  /** ms da quando se ne sa qualcosa di nuovo (orologio di questo dispositivo) */
+  age?: number
   np?: RemoteNowPlaying | null
 }
 export interface SyncStatus {
@@ -44,7 +49,7 @@ export interface SyncStatus {
   rev?: number
   changed?: string[]
   devices?: SyncDevice[]
-  commands?: { id: string; from: string; fromName: string; action: 'play' | 'pause' | 'resume'; np?: RemoteNowPlaying }[]
+  commands?: { id: string; from: string; fromName: string; action: SyncAction; np?: RemoteNowPlaying; value?: number }[]
   /** richieste di collegamento da dispositivi con lo stesso account Google */
   requests?: SyncJoinRequest[]
   /** questo dispositivo sta chiedendo di collegarsi con l'account Google */
@@ -259,9 +264,9 @@ export const api = {
     ack: (rev: number) => post<{ ok: boolean }>('/api/sync/ack', { rev }),
     update: (p: { deviceName?: string; account?: boolean }) => post<{ ok: boolean }>('/api/sync/update', p),
     leave: () => post<{ ok: boolean }>('/api/sync/leave', {}),
-    np: (np: { track: Track; pos: number; playing: boolean; queue: Track[] } | null) => post<{ ok: boolean }>('/api/sync/np', np, 5000),
-    command: (to: string, action: 'play' | 'pause' | 'resume', np?: { track: Track; pos: number; playing: boolean; queue: Track[] }) =>
-      post<{ ok: boolean; error?: string }>('/api/sync/command', { to, action, np }, 20000),
+    np: (np: { track: Track; pos: number; playing: boolean; queue: Track[]; vol?: number } | null) => post<{ ok: boolean }>('/api/sync/np', np, 5000),
+    command: (to: string, action: SyncAction, np?: { track: Track; pos: number; playing: boolean; queue: Track[] }, value?: number) =>
+      post<{ ok: boolean; error?: string }>('/api/sync/command', { to, action, np, value }, 20000),
     account: (name: string) => post<{ ok: boolean; error?: string; joined?: boolean } & Partial<SyncJoinState>>('/api/sync/account', { name }, 20000),
     accountCancel: () => post<{ ok: boolean }>('/api/sync/account/cancel', {}),
     answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),

@@ -566,7 +566,7 @@ function bookmark() {
 }
 /** foglio «Ascolta con…»: Chromecast, Ascolta insieme e altri dispositivi */
 const connectOpen = ref(false)
-const connectOn = computed(() => cast.casting || together.active)
+const connectOn = computed(() => cast.casting || together.active || !!player.remote)
 const connectIcon = computed(() => (cast.casting ? 'castOn' : together.active ? 'together' : 'devices'))
 const togetherSub = computed(() =>
   !together.active ? 'In tempo reale con un amico' : together.isHost ? `Siete in ${together.people.length}` : `Con ${together.host?.name ?? 'un amico'}`,
@@ -746,7 +746,7 @@ const blobs = computed(() => {
         <Icon name="chevronDown" :size="24" :color="topIcon" />
       </view>
       <view class="np-source">
-        <text class="np-source-name" text-maxline="1">{{ cast.casting && cast.device ? `Su ${cast.device}` : player.source || 'La tua coda' }}</text>
+        <text class="np-source-name" text-maxline="1">{{ player.remote ? `In riproduzione su ${player.remote.name}` : cast.casting && cast.device ? `Su ${cast.device}` : player.source || 'La tua coda' }}</text>
         <text v-if="player.endless" class="np-source-note">Radio infinita · brani simili</text>
         <text v-if="together.active" class="np-source-note">{{ together.isHost ? `Ascolti insieme · ${together.people.length}` : `Insieme a ${together.host?.name ?? '…'}` }}</text>
         <text v-if="sleepLabel" class="np-source-note">{{ sleepLabel }}</text>
@@ -1152,7 +1152,7 @@ const blobs = computed(() => {
             </view>
             <view class="fill">
               <text class="np-pop-lang">I tuoi dispositivi</text>
-              <text class="np-cn-sub" :style="{ color: tone.text3 }" text-maxline="1">Passa la musica a un altro dispositivo</text>
+              <text class="np-cn-sub" :style="{ color: tone.text3 }" text-maxline="1">{{ player.remote ? `Stai controllando ${player.remote.name}` : 'Passa la musica a un altro dispositivo' }}</text>
             </view>
             <Icon name="chevronRight" :size="20" :color="tone.text3" />
           </view>

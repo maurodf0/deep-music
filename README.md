@@ -32,6 +32,7 @@ compare un avviso con le novità e il pulsante «Aggiorna ora». Lo trovi anche 
 | **Libreria** | Brani che ti piacciono, playlist, album, artisti, playlist intelligenti |
 | **Offline** | Download dei brani per ascoltarli senza rete |
 | **Audio** | Qualità standard / alta (Opus) / massima, crossfade, equalizzatore, timer di spegnimento |
+| **Dispositivi** | Come Spotify Connect: con la sincronizzazione attiva suona un solo dispositivo, gli altri (telefono, Mac, PC) ne sono il telecomando; «Ascolta qui» riprende la musica alla stessa posizione |
 | **Altro** | Chromecast, Android Auto, scrobbling Last.fm, riepilogo annuale stile «Wrapped», widget |
 
 ## Come funziona
