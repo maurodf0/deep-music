@@ -412,12 +412,12 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 
         <!-- vista a griglia: playlist tue e raccolte salvate, due per riga -->
         <view v-if="grid" class="lib-grid">
-          <view v-for="pl in showLocal ? localSorted : []" :key="pl.id" class="lib-gcard" @tap="router.push(`/local/${pl.id}`)">
+          <view v-for="pl in showLocal ? localSorted : []" :key="pl.id" class="lib-gcard" :style="{ width: `${GRID_ART}px` }" @tap="router.push(`/local/${pl.id}`)">
             <PlaylistCover :pl="pl" :size="GRID_ART" :radius="14" />
             <text class="lib-gtitle" text-maxline="1">{{ pl.name }}</text>
             <text class="t-sub" text-maxline="1">Playlist · {{ pl.tracks.length }} brani</text>
           </view>
-          <view v-for="c in savedSorted" :key="c.id" class="lib-gcard" @tap="nav.openCollection(c)">
+          <view v-for="c in savedSorted" :key="c.id" class="lib-gcard" :style="{ width: `${GRID_ART}px` }" @tap="nav.openCollection(c)">
             <Artwork :src="c.artwork" :size="GRID_ART" :seed="c.id" :radius="c.kind === 'artist' ? GRID_ART / 2 : 14" :round="c.kind === 'artist'" />
             <text class="lib-gtitle" text-maxline="1">{{ c.title }}</text>
             <text class="t-sub" text-maxline="1">{{ kindLabel[c.kind] }}</text>
@@ -516,10 +516,10 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  justify-content: space-between;
   padding: 8px 20px 0 20px;
 }
 .lib-gcard {
-  margin-right: 12px;
   margin-bottom: 16px;
 }
 .lib-gtitle {
