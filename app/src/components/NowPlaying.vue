@@ -899,7 +899,7 @@ const blobs = computed(() => {
       <!-- titolo grande e libero, come una copertina di rivista; i due tasti in forme tonali -->
       <view v-if="ui.playerTab === 'artwork'" class="np-card np-card--bare">
         <view id="np-card-text" class="np-card-text">
-          <text class="np-title" text-maxline="2" :style="{ fontSize: fitFont(player.current.title, 30, 22, 16), lineHeight: fitFont(player.current.title, 33, 25, 16) }">{{ player.current.title }}</text>
+          <text class="np-title" text-maxline="2" :style="{ fontSize: fitFont(player.current.title, 30, 24, 24), lineHeight: fitFont(player.current.title, 34, 28, 24) }">{{ player.current.title }}</text>
           <text class="np-artist" text-maxline="1" :style="{ color: tone.text2 }" @tap="openArtist">{{ artistNames(player.current.artists) }}</text>
         </view>
         <view v-if="player.current.podcast" class="np-circle np-circle--sm np-card-btn" :style="cardBtn" @tap="bookmark" :accessibility-element="true" :accessibility-label="iconLabel('bookmark')">
@@ -1369,6 +1369,8 @@ const blobs = computed(() => {
   justify-content: center;
   border-width: 1px;
   border-style: solid;
+  /* senza colore esplicito il bordo diventa nero: trasparente salvo stile inline */
+  border-color: transparent;
 }
 .np-circle--sm {
   width: 44px;

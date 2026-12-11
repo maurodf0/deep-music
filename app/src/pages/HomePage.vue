@@ -647,7 +647,8 @@ function openMood(m: MoodChip) {
   color: var(--label-2);
 }
 .qa {
-  padding: 20px 20px 0 20px;
+  /* il titolo ha già 12px sotto: il blocco gli sta attaccato come le altre sezioni */
+  padding: 0 20px;
 }
 .qa-row {
   justify-content: space-between;

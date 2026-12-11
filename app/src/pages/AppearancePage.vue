@@ -258,7 +258,7 @@ const xmasSeason = inChristmasSeason()
         </view>
 
         <!-- pagine -->
-        <text class="ap2-label">Album, artisti e player</text>
+        <text class="ap2-label">Tinta delle pagine</text>
         <view class="ap2-item ap2-item--first">
           <text class="ap2-row-title">Fondo delle pagine</text>
           <text class="ap2-row-sub">Il colore della copertina oppure un fondo quasi nero</text>
@@ -336,7 +336,7 @@ const xmasSeason = inChristmasSeason()
             />
           </view>
         </view>
-        <view class="ap2-item">
+        <view class="ap2-item ap2-item--last">
           <text class="ap2-row-title">Comandi</text>
           <text class="ap2-row-sub">{{ CONTROLS_SUB[controlsStyle] }}</text>
           <view class="ap2-ctrl">
@@ -350,20 +350,6 @@ const xmasSeason = inChristmasSeason()
             />
           </view>
         </view>
-        <view
-          v-for="(t, i) in toggles"
-          :key="t.key"
-          class="row ap2-item ap2-item--tap"
-          :class="{ 'ap2-item--last': i === toggles.length - 1 }"
-          @tap="prefs.state[t.key] = !prefs.state[t.key]"
-        >
-          <view class="fill ap2-item-text">
-            <text class="ap2-row-title">{{ t.title }}</text>
-            <text class="ap2-row-sub">{{ t.sub }}</text>
-          </view>
-          <M3Switch :on="prefs.state[t.key]" />
-        </view>
-
         <!-- altro -->
         <text class="ap2-label">Altro</text>
         <view class="ap2-item ap2-item--first">
@@ -378,6 +364,18 @@ const xmasSeason = inChristmasSeason()
               ]"
             />
           </view>
+        </view>
+        <view
+          v-for="t in toggles"
+          :key="t.key"
+          class="row ap2-item ap2-item--tap"
+          @tap="prefs.state[t.key] = !prefs.state[t.key]"
+        >
+          <view class="fill ap2-item-text">
+            <text class="ap2-row-title">{{ t.title }}</text>
+            <text class="ap2-row-sub">{{ t.sub }}</text>
+          </view>
+          <M3Switch :on="prefs.state[t.key]" />
         </view>
         <view class="row ap2-item ap2-item--last ap2-item--tap" @tap="router.push('/home/edit')">
           <view class="fill ap2-item-text">

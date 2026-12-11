@@ -35,9 +35,15 @@ interface Row {
   tone: 'primary' | 'secondary' | 'tertiary' | 'neutral'
 }
 
-const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness', rock: 'rock', electronic: 'elettronica', acoustic: 'acustica', custom: 'equalizzatore personalizzato' }
+const EQ_LABEL: Record<string, string> = { flat: 'normale', bass: 'bassi', vocal: 'voce', treble: 'acuti', loud: 'loudness', rock: 'rock', electronic: 'elettronica', acoustic: 'acustica', custom: 'personalizzato' }
 
 const tvOk = canTv()
+
+/** riga di riepilogo: voci attive separate da «·», con la maiuscola iniziale; se non c'è niente, il testo di riserva */
+function summary(parts: string[], fallback: string): string {
+  const text = parts.filter(Boolean).join(' · ')
+  return text ? text[0].toUpperCase() + text.slice(1) : fallback
+}
 
 /** Le 4 pagine: ogni voce ha titolo, una riga che dice cosa contiene e porta a una sola pagina. */
 const rows = computed<Row[]>(() => {
@@ -76,7 +82,15 @@ const rows = computed<Row[]>(() => {
     {
       path: '/settings/listening',
       title: 'Ascolto',
-      sub: `Dissolvenza ${prefs.state.crossfade ? prefs.state.crossfade + ' s' : 'no'} · ${EQ_LABEL[prefs.state.eq]}${prefs.state.normalize ? ' · volume uniforme' : ''} · ${offline.list.tracks.length} scaricati`,
+      sub: summary(
+        [
+          prefs.state.crossfade ? `dissolvenza ${prefs.state.crossfade} s` : '',
+          prefs.state.eq !== 'flat' ? `equalizzatore ${EQ_LABEL[prefs.state.eq]}` : '',
+          prefs.state.normalize ? 'volume uniforme' : '',
+          offline.list.tracks.length ? `${offline.list.tracks.length} brani scaricati` : '',
+        ],
+        'Qualità, equalizzatore e download',
+      ),
       icon: 'eq',
       shape: 'clover',
       tone: 'tertiary',
@@ -84,7 +98,7 @@ const rows = computed<Row[]>(() => {
     {
       path: '/settings/appearance',
       title: 'Aspetto',
-      sub: `${mode} · ${prefs.state.playerStyle === 'fullbleed' ? 'player a tutto schermo' : 'player centrato'} · Home`,
+      sub: summary([mode, prefs.state.playerStyle === 'fullbleed' ? 'player a tutto schermo' : 'player centrato'], ''),
       icon: 'sparkle',
       shape: 'flower',
       tone: 'secondary',
@@ -272,7 +286,7 @@ function go(path: string) {
   margin-top: 32px;
   text-align: center;
   font-size: var(--fs-body-s);
-  color: var(--label-4);
+  color: var(--label-3);
 }
 .set-avatar {
   width: 46px;

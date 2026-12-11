@@ -1,4 +1,6 @@
 <script setup lang="ts">
+/** «1 giorno» / «3 giorni» */
+const days = (n: number) => (n === 1 ? '1 giorno' : `${n} giorni`)
 import { ink } from '../utils/tokens'
 import { artistNames, nPlays } from '../utils/format'
 import { computed, ref, watch } from 'vue-lynx'
@@ -277,7 +279,10 @@ function playTop() {
         <view class="st-tiles">
           <view class="st-tile">
             <text class="st-tile-cap">GIORNI ATTIVI</text>
-            <text class="st-tile-num">{{ summary.activeDays }}<text class="st-tile-of"> / {{ summary.spanDays }}</text></text>
+            <view class="row st-tile-frac">
+              <text class="st-tile-num">{{ summary.activeDays }}</text>
+              <text class="st-tile-of">/ {{ summary.spanDays }}</text>
+            </view>
           </view>
           <view class="st-tile">
             <text class="st-tile-cap">MEDIA AL GIORNO</text>
@@ -287,12 +292,12 @@ function playTop() {
             <text class="st-tile-cap">SERIE ATTUALE</text>
             <view class="row">
               <Icon name="flame" :size="18" :color="accent" />
-              <text class="st-tile-num st-tile-num--icon">{{ stats.streak() }} g</text>
+              <text class="st-tile-num st-tile-num--icon">{{ days(stats.streak()) }}</text>
             </view>
           </view>
           <view class="st-tile">
             <text class="st-tile-cap">RECORD</text>
-            <text class="st-tile-num">{{ stats.bestStreak() === 1 ? '1 giorno' : stats.bestStreak() + ' giorni' }}</text>
+            <text class="st-tile-num">{{ days(stats.bestStreak()) }}</text>
           </view>
         </view>
 
@@ -685,7 +690,12 @@ function playTop() {
 .st-tile-num--sm {
   font-size: var(--fs-title-m);
 }
+.st-tile-frac {
+  align-items: flex-end;
+}
 .st-tile-of {
+  margin-left: 4px;
+  margin-bottom: 3px;
   font-size: var(--fs-body-l);
   font-weight: 600;
   color: var(--label-3);
