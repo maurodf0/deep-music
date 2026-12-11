@@ -71,6 +71,10 @@ interface PrefsState {
   coverGlow: boolean
   /** Now Playing: copertina in stile Apple Music (larga quanto il testo, la pila si ritira in pausa) */
   coverApple: boolean
+  /** Now Playing: sfondo a macchie di colore della copertina che si muovono (stile Apple Music) */
+  meshBg: boolean
+  /** Now Playing: testi grandi a tutto schermo, senza intestazione del brano */
+  lyricsBig: boolean
   artworkCorners: ArtworkCorners
   /** ordine delle sezioni della Home (id), quelle nuove vanno in coda */
   homeOrder: string[]
@@ -180,6 +184,8 @@ const DEFAULTS: PrefsState = {
   miniStyle: 'solid',
   coverGlow: false,
   coverApple: false,
+  meshBg: false,
+  lyricsBig: false,
   artworkCorners: 'rounded',
   homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
   homeHidden: [...OPTIONAL_SHELVES],

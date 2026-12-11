@@ -595,7 +595,7 @@ function lineStyle(i: number) {
   if (!isSynced.value) return undefined
   const a = activeLine.value
   // niente ombre sul contenitore: in Lynx diventano un rettangolo colorato. Si colorano solo le parole.
-  if (i === a) return { opacity: 1, transform: 'scale(1.04)' }
+  if (i === a) return { opacity: 1, transform: prefs.state.lyricsBig ? 'scale(1.12)' : 'scale(1.04)', transformOrigin: 'left center' }
   const d = Math.abs(i - a)
   const style: Record<string, string | number> = { opacity: Math.max(0.18, (i < a ? 0.5 : 0.42) - d * 0.06) }
   if (!ui.reduceMotion) style.filter = `blur(${Math.min(3, d * 0.8).toFixed(1)}px)`
@@ -688,6 +688,17 @@ const blobShift = computed(() => (showHero.value ? Math.round(heroH * 0.45) : 0)
 const blobs = computed(() => {
   // le macchie prendono sempre la tonalità della copertina (non l'accento scelto a mano)
   const a = player.palette.accent ?? surface.value.accent
+  if (prefs.state.meshBg) {
+    // mesh: cinque macchie nei colori diversi della copertina, più piene
+    const p = player.palette
+    const mesh = [a, p.secondary, mix(p.primary, a, 0.4), mix(p.secondary, ink.primary, 0.15), mix(a, p.deep, 0.5)]
+    return mesh.map((c, i) => ({
+      backgroundImage: `radial-gradient(circle at 50% 50%, ${rgba(c, 0.55)} 0%, ${rgba(c, 0.2)} 45%, ${rgba(c, 0)} 72%)`,
+      width: `${Math.round(W * (1.1 + (i % 3) * 0.3))}px`,
+      height: `${Math.round(W * (1.1 + (i % 3) * 0.3))}px`,
+      top: `${blobShift.value}px`,
+    }))
+  }
   const cols = [a, mix(a, ink.primary, 0.12), mix(a, surface.value.deep, 0.35)]
   return cols.map((c, i) => ({
     backgroundImage: `radial-gradient(circle at 50% 50%, ${rgba(c, 0.34)} 0%, ${rgba(c, 0.12)} 42%, ${rgba(c, 0)} 70%)`,
@@ -719,7 +730,7 @@ const blobs = computed(() => {
     <ColorWave v-if="prefs.state.animatedPlayer && !ui.reduceMotion && prefs.state.trackChange === 'wave'" :color="surface.accent" :strength="0.26" />
 
     <!-- colori animati: macchie di colore della copertina che si muovono piano -->
-    <view v-if="prefs.state.animatedPlayer" class="np-blobs" :style="blobArea">
+    <view v-if="prefs.state.animatedPlayer || prefs.state.meshBg" class="np-blobs" :style="blobArea">
       <view v-for="(b, i) in blobs" :key="i" class="np-blob" :class="`np-blob--${i}`" :style="b" />
     </view>
 
@@ -787,7 +798,7 @@ const blobs = computed(() => {
         </view>
 
         <template v-else>
-          <view class="np-compact">
+          <view v-if="!(prefs.state.lyricsBig && ui.playerTab === 'lyrics')" class="np-compact">
             <Artwork :src="hiRes(player.current.artwork)" :size="54" :seed="player.current.id" :radius="8" shadow />
             <view class="np-compact-text">
               <text class="np-compact-title" text-maxline="1">{{ player.current.title }}</text>
@@ -824,7 +835,7 @@ const blobs = computed(() => {
               <text v-else-if="prefs.state.lyricsTranslate && translation.error.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduzione non disponibile</text>
 
               <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" />
-              <view v-else-if="lines.length" class="np-lyrics">
+              <view v-else-if="lines.length" class="np-lyrics" :class="{ 'np-lyrics--big': prefs.state.lyricsBig }">
                 <view
                   v-for="(l, i) in lines"
                   :id="`lyr-${i}`"
@@ -1514,6 +1525,21 @@ const blobs = computed(() => {
 .np-line {
   margin-bottom: 12px;
 }
+/* testi a tutto schermo: righe più grandi, la riga attiva domina */
+.np-lyrics--big {
+  padding: 24px 28px 120px;
+}
+.np-lyrics--big .np-line {
+  margin-bottom: 22px;
+}
+.np-lyrics--big .np-line-text {
+  font-size: 30px;
+  line-height: 36px;
+}
+.np-lyrics--big .np-line-text--sync {
+  font-size: 30px;
+  line-height: 36px;
+}
 .np-line-text {
   font-size: var(--fs-title-l);
   font-weight: 700;
@@ -1604,6 +1630,12 @@ const blobs = computed(() => {
 }
 .np-blob--2 {
   animation: np-drift-2 29s ease-in-out infinite;
+}
+.np-blob--3 {
+  animation: np-drift-1 31s ease-in-out infinite reverse;
+}
+.np-blob--4 {
+  animation: np-drift-0 37s ease-in-out infinite reverse;
 }
 .np-top-gap {
   margin-right: 8px;
