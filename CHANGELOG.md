@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.24.15
+
+- Android Auto: se il decoder audio si blocca («MediaCodecAudioRenderer error») l'app prova un decoder di riserva e riprende da sola dallo stesso punto, invece di fermarsi con l'errore
+
 ## 0.24.14
 
 - Mac e Windows: i clic non vanno più persi se il mouse si muove un poco mentre premi, i pulsanti si illuminano al passaggio del mouse, la barra spaziatrice mette in pausa e riprende, Ctrl/Cmd + frecce cambiano brano

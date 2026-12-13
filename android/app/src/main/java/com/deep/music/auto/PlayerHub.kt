@@ -74,13 +74,32 @@ object PlayerHub {
     private var fadeRequested = false
     private var fading = false
 
+    private var codecRetried = false
+    private fun isCodecError(code: Int) = code == PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ||
+        code == PlaybackException.ERROR_CODE_DECODING_FAILED ||
+        code == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
+        code == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) { emitState(); DeepWidget.refresh(appContext) }
         override fun onPlaybackStateChanged(state: Int) {
+            if (state == Player.STATE_READY) codecRetried = false
             emitState()
             if (state == Player.STATE_ENDED && mode == Mode.APP && !JsEvents.isAlive) continueNatively()
         }
         override fun onPlayerError(error: PlaybackException) {
+            // il decoder audio si è inceppato (succede con Android Auto, focus audio conteso):
+            // un solo nuovo tentativo dallo stesso punto prima di mostrare l'errore
+            val p = active
+            if (p is ExoPlayer && !codecRetried && isCodecError(error.errorCode) && p.currentMediaItem != null) {
+                codecRetried = true
+                val pos = p.currentPosition
+                val wasPlaying = p.playWhenReady
+                p.seekTo(pos)
+                p.prepare()
+                p.playWhenReady = wasPlaying
+                return
+            }
             emit(JSONObject().put("type", "state").put("state", "error").put("error", error.errorCodeName))
         }
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
@@ -97,6 +116,7 @@ object PlayerHub {
         val ds = OkHttpDataSource.Factory(Bridge.http)
         // uscita con un «rubinetto» che misura il livello (vedi LevelMeter)
         val renderers = object : DefaultRenderersFactory(appContext) {
+            init { setEnableDecoderFallback(true) }
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink =
                 DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
