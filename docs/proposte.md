@@ -252,6 +252,23 @@ M = qualche giorno, L = una settimana o più.
   aggiungerne altre, capire se nessuno le trova (problema di UI, vedi 1.10)
   o se non servono (si possono togliere o nascondere).
 
+### Da fare (tecnico)
+
+- **Sempre la versione «brano», mai il videoclip** (M). Alcuni brani hanno
+  anche un videoclip con intro parlata o scene (es. «Blood in My Eyes» dei
+  Sum 41) e l'app, che riproduce solo l'audio, prende anche quelle parti.
+  YouTube Music distingue le due versioni con `musicVideoType` (`ATV` = brano,
+  `OMV` = videoclip) e nelle risposte «prossimi brani» dà la versione brano
+  come `counterpart` (oggi `bridge/src/artwork.ts` la usa solo per la
+  copertina e tiene l'ID del video). Passi: (1) alla fonte (ricerca, artista,
+  radio, playlist) chiedere `type: 'song'` e sostituire i video con il
+  loro `counterpart`; (2) in `/api/stream/:id` e `downloadAudio`, per un ID
+  di videoclip già salvato, risolvere la versione brano (`counterpart`, poi
+  ricerca per titolo e artista con controllo della durata) e metterla in
+  cache; (3) se non esiste, resta il video. Fatta quando «Blood in My Eyes»
+  parte senza l'intro, anche da libreria e download. Da provare con
+  `pnpm smoke` su una rete che raggiunge YouTube.
+
 ---
 
 ## Ordine consigliato
