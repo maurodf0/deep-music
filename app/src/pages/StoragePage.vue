@@ -118,7 +118,7 @@ async function removeOne(id: string) {
         <text class="sp-big" :style="{ color: s.onSurface }">{{ size(used) }}</text>
         <text class="sp-sub" :style="{ color: s.onSurfaceVariant }">{{ summary }}</text>
         <view class="sp-bar" :style="{ backgroundColor: s.surfaceContainerHighest }">
-          <view class="sp-bar-in" :style="{ width: `${Math.round(Math.max(0.02, ratio) * 100)}%`, backgroundColor: s.primary }" />
+          <view v-if="ratio > 0" class="sp-bar-in" :style="{ width: `${Math.round(Math.max(0.02, ratio) * 100)}%`, backgroundColor: s.primary }" />
         </view>
       </view>
 

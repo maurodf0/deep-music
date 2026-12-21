@@ -54,7 +54,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
 
       <!-- il prossimo -->
       <view v-if="next" class="bg-next" :style="{ backgroundColor: s.primaryContainer }">
-        <text class="bg-cap" :style="{ color: s.onPrimaryContainer }">IL PROSSIMO</text>
+        <text class="bg-cap" :style="{ color: s.onPrimaryContainer }">Il prossimo</text>
         <view class="row bg-next-row">
           <view class="bg-next-icon" :style="{ backgroundColor: rgba(s.onPrimaryContainer, 0.12) }">
             <Icon :name="next.icon" :size="24" :color="s.onPrimaryContainer" />
@@ -165,7 +165,6 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
 .bg-cap {
   font-size: var(--fs-label-s);
   font-weight: 800;
-  letter-spacing: 0.8px;
 }
 .bg-next-row {
   margin-top: 12px;

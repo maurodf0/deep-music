@@ -117,7 +117,6 @@ async function openLink(raw: string) {
   ui.closeSheet()
   ui.closeNowPlaying()
   if (target.type === 'track') {
-    ui.showToast('Apro il brano…')
     try {
       const info = await api.track(target.id)
       player.playTrack(info.track, 'Link condiviso')
