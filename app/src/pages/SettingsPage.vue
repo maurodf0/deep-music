@@ -207,7 +207,7 @@ function go(path: string) {
   color: var(--label);
 }
 .set-btn {
-  margin-left: 12px;
+  margin-left: 0;
 }
 .set-swatch-mini {
   width: 34px;
@@ -237,6 +237,10 @@ function go(path: string) {
   min-height: 56px;
   padding: 12px 0;
 }
+/* il testo non tocca mai interruttori, frecce e pulsanti a destra */
+.set-row .fill {
+  margin-right: 16px;
+}
 .set-row-title {
   font-size: var(--fs-body-l);
   font-weight: 500;
@@ -249,7 +253,6 @@ function go(path: string) {
   color: var(--md-on-surface-variant);
 }
 .set-badge {
-  margin-left: 16px;
   font-size: var(--fs-body-s);
   font-weight: 500;
   color: var(--label-2);
@@ -285,7 +288,6 @@ function go(path: string) {
   font-weight: 600;
 }
 .set-help {
-  margin-top: 12px;
   font-size: var(--fs-body-s);
   line-height: 18px;
   color: var(--label-2);
@@ -418,6 +420,7 @@ function go(path: string) {
 }
 .set-nav-text {
   margin-left: 16px;
+  margin-right: 12px;
   min-width: 0;
 }
 .set-tile {

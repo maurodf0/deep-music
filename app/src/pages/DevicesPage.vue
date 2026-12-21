@@ -132,7 +132,7 @@ function deviceSub(d: SyncDevice) {
           <view class="set-card set-card--pad">
             <template v-if="joinReq?.state === 'waiting'">
               <text class="set-row-title">Conferma sull'altro dispositivo</text>
-              <text class="set-help">Apri Deep su un dispositivo già collegato con lo stesso account Google e tocca «Consenti». Controlla che il codice sia questo:</text>
+              <text class="set-help dv-help-gap">Apri Deep su un dispositivo già collegato con lo stesso account Google e tocca «Consenti». Controlla che il codice sia questo:</text>
               <view class="dv-code-card"><text class="dv-code">{{ joinReq.code }}</text></view>
               <M3Button class="dv-mt" label="Annulla" variant="tonal" size="md" block @tap="sync.cancelAccountJoin()" />
             </template>
@@ -221,7 +221,7 @@ function deviceSub(d: SyncDevice) {
               <view class="dv-code-card" @tap="copyCode">
                 <text class="dv-code">{{ prettyCode(sync.pairCode) }}</text>
               </view>
-              <text class="set-help">Sull'altro dispositivo: apri Impostazioni, poi Dispositivi, e scrivi questo codice. Vale 10 minuti, tieni aperta questa pagina.</text>
+              <text class="set-help dv-help-gap">Sull'altro dispositivo: apri Impostazioni, poi Dispositivi, e scrivi questo codice. Vale 10 minuti, tieni aperta questa pagina.</text>
             </template>
             <template v-else>
               <text class="set-help dv-help-top">Su un computer basta toccare «Collega con il telefono» e inquadrare il codice che compare. Per un altro telefono usa il codice qui sotto.</text>
@@ -309,6 +309,10 @@ function deviceSub(d: SyncDevice) {
   font-size: var(--fs-body-m);
   line-height: 20px;
   color: var(--md-on-surface-variant);
+}
+.dv-help-gap {
+  margin-top: 12px;
+  margin-bottom: 12px;
 }
 .dv-help-top {
   margin-top: 0;
