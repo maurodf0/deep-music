@@ -278,25 +278,25 @@ function playTop() {
         <!-- tessere -->
         <view class="st-tiles">
           <view class="st-tile">
-            <text class="st-tile-cap">GIORNI ATTIVI</text>
+            <text class="st-tile-cap">Giorni attivi</text>
             <view class="row st-tile-frac">
               <text class="st-tile-num">{{ summary.activeDays }}</text>
               <text class="st-tile-of">/ {{ summary.spanDays }}</text>
             </view>
           </view>
           <view class="st-tile">
-            <text class="st-tile-cap">MEDIA AL GIORNO</text>
+            <text class="st-tile-cap">Media al giorno</text>
             <text class="st-tile-num">{{ durText(summary.avgPerActiveDay) }}</text>
           </view>
           <view class="st-tile">
-            <text class="st-tile-cap">SERIE ATTUALE</text>
+            <text class="st-tile-cap">Serie attuale</text>
             <view class="row">
               <Icon name="flame" :size="18" :color="accent" />
               <text class="st-tile-num st-tile-num--icon">{{ days(stats.streak()) }}</text>
             </view>
           </view>
           <view class="st-tile">
-            <text class="st-tile-cap">RECORD</text>
+            <text class="st-tile-cap">Record</text>
             <text class="st-tile-num">{{ days(stats.bestStreak()) }}</text>
           </view>
         </view>
