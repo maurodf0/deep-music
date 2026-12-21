@@ -161,6 +161,7 @@ function seen(t: PairedTv): string {
             <text class="tv-point-t">{{ l }}</text>
           </view>
         </view>
+        <view class="bottom-spacer" />
       </view>
     </scroll-view>
   </view>

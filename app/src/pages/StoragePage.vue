@@ -153,7 +153,7 @@ async function removeOne(id: string) {
       <view v-if="!rows.length" class="sp-empty">
         <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">Nessun brano scaricato. Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete.</text>
       </view>
-      <view class="sp-end" />
+      <view class="bottom-spacer" />
     </view>
   </scroll-view>
 </template>
@@ -232,8 +232,5 @@ async function removeOne(id: string) {
 }
 .sp-empty {
   padding: 8px 20px;
-}
-.sp-end {
-  height: 160px;
 }
 </style>

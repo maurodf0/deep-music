@@ -295,13 +295,14 @@ const topScrim = computed(() => {
 const scrimStyle = computed(() => {
   const bg = ui.tint?.bg ?? prefs.appBg
   // sfuma sopra il mini player; dietro e sotto le capsule il fondo è pieno
-  const lead = player.current ? 28 : 40
+  const lead = 48
   const capsule = player.current ? 68 : 0
   const h = safeAreaBottom() + TAB_H + capsule + lead
   const pct = (px: number) => `${Math.round((px / h) * 100)}%`
   return {
     height: `${h}px`,
-    backgroundImage: `linear-gradient(180deg, ${rgba(bg, 0)} 0%, ${rgba(bg, 0.6)} ${pct(lead * 0.6)}, ${rgba(bg, 0.92)} ${pct(lead + capsule * 0.45)}, ${rgba(bg, 1)} ${pct(lead + capsule)}, ${rgba(bg, 1)} 100%)`,
+    // già pieno dove comincia la capsula: nessuna riga tagliata a metà dal suo bordo
+    backgroundImage: `linear-gradient(180deg, ${rgba(bg, 0)} 0%, ${rgba(bg, 0.55)} ${pct(lead * 0.4)}, ${rgba(bg, 0.9)} ${pct(lead * 0.72)}, ${rgba(bg, 1)} ${pct(lead)}, ${rgba(bg, 1)} 100%)`,
   }
 })
 
