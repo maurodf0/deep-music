@@ -4,6 +4,12 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.25.1
+
+- Aprendo un album, una playlist o un artista, copertina e titolo compaiono subito e restano: si aspetta solo l'elenco dei brani
+- Le prime playlist e album della Home si preparano da soli
+- Le pagine già viste si riaprono subito, anche dopo aver chiuso l'app
+
 ## 0.25.0
 
 - Statistiche e libreria non si azzerano più se all'avvio il motore tarda a rispondere
