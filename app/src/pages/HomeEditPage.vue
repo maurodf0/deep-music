@@ -34,7 +34,6 @@ const ids = computed(() => rows.value.map((r) => r.id))
 
 function reset() {
   prefs.resetHome()
-  ui.showToast('Home ripristinata')
 }
 </script>
 

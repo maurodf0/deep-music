@@ -117,12 +117,16 @@ async function openLink(raw: string) {
   ui.closeSheet()
   ui.closeNowPlaying()
   if (target.type === 'track') {
+    const slow = setTimeout(() => (ui.linkOpening = true), 300)
     try {
       const info = await api.track(target.id)
       player.playTrack(info.track, 'Link condiviso')
       ui.openNowPlaying()
     } catch {
       ui.showToast('Non riesco ad aprire il brano')
+    } finally {
+      clearTimeout(slow)
+      ui.linkOpening = false
     }
   } else if (target.type === 'together') {
     ui.togetherCode = target.id
@@ -400,6 +404,9 @@ onMounted(async () => {
     </view>
 
     <view v-if="topScrim && !fullscreen && !desktop" class="top-scrim" :style="topScrim" :user-interaction-enabled="false" />
+    <view v-if="ui.linkOpening" class="link-load" :style="{ top: `${safeAreaTop()}px` }" :user-interaction-enabled="false">
+      <view class="link-load-bar" :style="{ backgroundColor: prefs.scheme.primary }" />
+    </view>
     <view v-if="!ui.nowPlayingOpen && !fullscreen && !desktop && !openSheets" class="bottom-scrim" :style="scrimStyle" :user-interaction-enabled="false" />
     <!-- con un foglio aperto mini player e barra si fanno da parte: i fogli delle pagine stanno sotto di loro -->
     <MiniPlayer v-if="player.current && !ui.nowPlayingOpen && !fullscreen && !desktop && !openSheets" :class="{ 'anim-rise': ui.playerMotion !== 'fly' && ui.playerMotion !== 'zoom' }" :style="miniBottom" />
@@ -480,6 +487,30 @@ onMounted(async () => {
   left: 0;
   top: 0;
   right: 0;
+}
+.link-load {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  z-index: 95;
+  background-color: var(--md-surface-container-highest);
+}
+.link-load-bar {
+  width: 40%;
+  height: 4px;
+  border-radius: 2px;
+  animation: link-load 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes link-load {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
 }
 .bottom-scrim {
   pointer-events: none;

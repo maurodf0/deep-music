@@ -69,7 +69,7 @@ async function setRule(r: { limitMb?: number; cleanDays?: number }) {
     const l = await api.offline.settings(r)
     offline.list = l
     const gone = before - l.tracks.length
-    ui.showToast(gone > 0 ? `Liberato spazio: ${gone} ${gone === 1 ? 'brano tolto' : 'brani tolti'}` : 'Regola salvata')
+    if (gone > 0) ui.showToast(`Liberato spazio: ${gone} ${gone === 1 ? 'brano tolto' : 'brani tolti'}`)
   } catch {
     ui.showToast('Non sono riuscito a salvare la regola')
   } finally {

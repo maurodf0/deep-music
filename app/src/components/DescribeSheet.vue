@@ -167,7 +167,6 @@ function save() {
     live.description = understood.value.length ? `Creata da una descrizione · ${understood.value.join(', ')}` : 'Creata da una descrizione'
     live.updatedAt = Date.now()
   }
-  ui.showToast(`Salvata «${pl.name}» in Libreria`, { icon: 'check' })
   emit('close')
   void router.push(`/local/${pl.id}`)
 }

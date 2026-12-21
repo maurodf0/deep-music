@@ -63,7 +63,6 @@ async function pair() {
 
 async function remove(t: PairedTv) {
   tvs.value = (await api.tv.remove(t.id)).tvs
-  ui.showToast(`${t.name} scollegata`)
 }
 
 function startRename(t: PairedTv) {

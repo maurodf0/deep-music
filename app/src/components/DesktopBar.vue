@@ -65,9 +65,7 @@ function toggleOpen() {
 }
 function like() {
   if (!t.value) return
-  const liked0 = t.value
-  const on = library.toggleLike(liked0)
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
+  library.toggleLike(t.value)
 }
 
 /* la barra non si smonta: il volo di ritorno atterra qui quando il brano si chiude */

@@ -96,6 +96,8 @@ export const useUiStore = defineStore('ui', () => {
     onboardingOpen.value = true
   }
 
+  /** un link si sta aprendo: linea sottile in alto finché il brano non parte */
+  const linkOpening = ref(false)
   const toast = shallowRef<Toast | null>(null)
   let toastTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -256,6 +258,7 @@ export const useUiStore = defineStore('ui', () => {
     sheetPlaylistId,
     sheetMode,
     toast,
+    linkOpening,
     tint,
     setTint,
     shareTarget,

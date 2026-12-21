@@ -202,10 +202,8 @@ const panelOn = computed(() => ({
 
 function like(btnId?: string) {
   if (!player.current) return
-  const liked0 = player.current
-  const on = library.toggleLike(liked0)
+  const on = library.toggleLike(player.current)
   haptic(on ? 'like' : 'off')
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
   if (on && btnId) burst(btnId)
 }
 
@@ -366,7 +364,6 @@ function voteMore() {
   if (votedMore.value) return
   haptic('tick')
   void player.vote('more')
-  ui.showToast('Più brani così in arrivo', { icon: 'thumbUp' })
 }
 function voteLess() {
   haptic('tick')
@@ -435,7 +432,6 @@ const sleepChoice = ref<number | 'track' | null>(null)
 function setSleep(v: number | 'track' | null) {
   sleepChoice.value = v
   player.setSleep(v)
-  if (v) ui.showToast(v === 'track' ? 'Mi fermo a fine brano' : `Mi fermo tra ${v} minuti`)
 }
 const sleepLabel = computed(() => {
   const s = player.sleepAt
@@ -1157,7 +1153,7 @@ const blobs = computed(() => {
   font-size: var(--fs-title-m);
   font-weight: 600;
   color: var(--label);
-  text-shadow: 0px 1px 10px rgba(0, 0, 0, 0.35);
+  text-shadow: 0px 1px 4px rgba(0, 0, 0, 0.7);
 }
 .np-source-note {
   margin-top: 1px;

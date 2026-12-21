@@ -159,7 +159,6 @@ function pickNew(what: 'playlist' | 'folder' | 'describe') {
 
 function newPlaylist() {
   const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`)
-  ui.showToast(`Creata «${pl.name}»`)
   router.push(`/local/${pl.id}`)
 }
 

@@ -205,10 +205,8 @@ async function toggleDownload() {
   if (!tracks.length) return
   if (dlState.value === 'done') {
     await offline.remove(tracks.map((t) => t.id))
-    ui.showToast('Download rimossi')
   } else {
-    const n = await offline.download(tracks)
-    ui.showToast(n ? `Scarico ${nTracks(n)}…` : 'Già in download')
+    await offline.download(tracks)
   }
 }
 
@@ -226,7 +224,6 @@ function toggleFollow() {
   } else {
     podcasts.subscribe(d)
     if (!library.isSaved(props.id) && savedCard.value) library.toggleSave(savedCard.value)
-    ui.showToast('Segui il programma: i nuovi episodi arrivano in Libreria', { icon: 'check' })
   }
 }
 
@@ -246,7 +243,7 @@ function toggleSave() {
   if (!savedCard.value) return
   const card = savedCard.value
   const on = library.toggleSave(card)
-  ui.showToast(on ? 'Aggiunto alla libreria' : 'Rimosso dalla libreria', { icon: on ? 'check' : 'trash', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleSave(card) } })
+  if (!on) ui.showToast('Rimosso dalla libreria', { icon: 'trash', action: { label: 'Annulla', run: () => void library.toggleSave(card) } })
 }
 
 /* ------------------------------------------------ playlist locale: modifica */

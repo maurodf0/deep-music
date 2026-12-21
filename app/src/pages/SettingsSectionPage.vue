@@ -62,8 +62,7 @@ const head = computed(() => TITLES[props.section])
 
 /* ----------------------------------------------------------- account */
 async function login() {
-  const ok = await account.login()
-  if (ok) ui.showToast('Accesso eseguito: sincronizzo la tua musica')
+  await account.login()
 }
 const confirmLogout = ref(false)
 async function logout() {
@@ -73,7 +72,6 @@ async function logout() {
   }
   confirmLogout.value = false
   await account.logout()
-  ui.showToast('Ora usi Deep come ospite')
 }
 function syncNow() {
   account.sync()
@@ -187,7 +185,6 @@ async function saveAudd(token: string) {
   try {
     audd.value = await api.recognize.setToken(token)
     auddDraft.value = ''
-    ui.showToast(token ? 'Chiave salvata' : 'Chiave tolta')
   } catch {
     ui.showToast('Non sono riuscito a salvarla')
   }
@@ -208,7 +205,6 @@ async function lastfmLogin() {
   try {
     await account.lastfmLogin(lfUser.value.trim(), lfPass.value, lfKey.value || undefined, lfSecret.value || undefined)
     lfPass.value = ''
-    ui.showToast('Last.fm collegato')
   } catch (e) {
     lfError.value = errorText(e)
   } finally {
@@ -328,7 +324,6 @@ async function saveCreator() {
     creatorDraft.value = ''
     creatorForm.value = false
     await refreshCreator()
-    ui.showToast('Chiave salvata: ora vedi le statistiche dell\'app')
   } finally {
     creatorBusy.value = false
   }
@@ -342,7 +337,6 @@ async function removeCreator() {
   confirmCreatorOff.value = false
   await api.usage.removeCreator().catch(() => {})
   await refreshCreator()
-  ui.showToast('Chiave rimossa da questo dispositivo')
 }
 
 /* --------------------------------------------------------- informazioni */

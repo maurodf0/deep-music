@@ -94,7 +94,6 @@ function save() {
   pl.tracks = r.tracks
   pl.description = r.source === 'spotify' ? `Importata da Spotify · ${r.tracks.length} di ${r.total} brani` : `Importata da un elenco · ${r.tracks.length} brani`
   ui.closeImport()
-  ui.showToast(`«${pl.name}» è in Libreria`)
   router.push(`/local/${pl.id}`)
 }
 

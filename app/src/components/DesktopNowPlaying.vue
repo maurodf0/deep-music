@@ -120,9 +120,7 @@ function bookmark() {
 
 function like() {
   if (!player.current) return
-  const liked0 = player.current
-  const on = library.toggleLike(liked0)
-  ui.showToast(on ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono', { icon: on ? 'heartFill' : 'heart', action: on ? undefined : { label: 'Annulla', run: () => void library.toggleLike(liked0) } })
+  library.toggleLike(player.current)
 }
 function openArtist() {
   const a = player.current?.artists.find((x) => x.id)

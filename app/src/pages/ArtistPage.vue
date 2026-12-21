@@ -60,8 +60,7 @@ const aboutOpen = ref(false)
 const isSaved = computed(() => library.isSaved(props.id))
 function toggleSave() {
   if (!a.value) return
-  const on = library.toggleSave({ kind: 'artist', id: props.id, title: a.value.name, artwork: a.value.artwork })
-  ui.showToast(on ? `Segui ${a.value.name}` : `Non segui più ${a.value.name}`)
+  library.toggleSave({ kind: 'artist', id: props.id, title: a.value.name, artwork: a.value.artwork })
 }
 
 function playTop(shuffle = false) {

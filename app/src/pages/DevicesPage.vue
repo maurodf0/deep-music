@@ -57,7 +57,6 @@ async function activate(force = false) {
   existing.value = !!r?.existing
   if (r?.ok) {
     token.value = ''
-    ui.showToast('Sincronizzazione attiva')
   }
 }
 async function join() {

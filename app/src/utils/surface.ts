@@ -139,7 +139,7 @@ export function imageFade(bg: string, intensity: Intensity, start?: number): Rec
 export function topScrim(): Record<string, string> {
   return {
     backgroundImage:
-      'linear-gradient(180deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.46) 34%, rgba(0, 0, 0, 0.24) 62%, rgba(0, 0, 0, 0.08) 84%, rgba(0, 0, 0, 0) 100%)',
+      'linear-gradient(180deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.56) 40%, rgba(0, 0, 0, 0.34) 66%, rgba(0, 0, 0, 0.08) 84%, rgba(0, 0, 0, 0) 100%)',
   }
 }
 

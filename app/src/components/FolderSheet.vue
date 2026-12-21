@@ -34,7 +34,6 @@ function save() {
     library.renameFolder(props.folder.id, name.value)
   } else {
     const f = library.createFolder(name.value)
-    ui.showToast(`Creata la cartella «${f.name}»`, { icon: 'check' })
     emit('created', f.id)
   }
   emit('close')

@@ -102,7 +102,7 @@ const actions = computed<Action[]>(() => {
       key: 'like',
       label: liked.value ? 'Non mi piace più' : 'Mi piace',
       icon: liked.value ? 'heartFill' : 'heart',
-      run: () => done(library.toggleLike(t) ? 'Aggiunto a Brani che ti piacciono' : 'Rimosso da Brani che ti piacciono'),
+      run: () => (library.toggleLike(t), done()),
     },
     { key: 'playlist', label: 'Aggiungi a una playlist…', icon: 'plus', run: () => (ui.sheetMode = 'add-to-playlist') },
     offline.isDownloaded(t.id)
