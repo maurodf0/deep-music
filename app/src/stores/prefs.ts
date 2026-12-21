@@ -51,6 +51,9 @@ export type LocalShelfId = keyof typeof LOCAL_SHELVES
 /** mix per momento della giornata: nascosti finché non li accendi da «Personalizza Home» */
 export const OPTIONAL_SHELVES: LocalShelfId[] = ['local-mix-morning', 'local-mix-afternoon', 'local-mix-evening', 'local-mix-night']
 
+/** animazione del cambio brano */
+export type TrackChangeFx = 'fade' | 'wave' | 'aurora'
+
 interface PrefsState {
   bridgeUrl: string
   displayName: string
@@ -101,8 +104,8 @@ interface PrefsState {
   spatialAudio: boolean
   /** apertura del player sul telefono: si allarga il mini player, vola la copertina o sale dal basso */
   playerTransition: PlayerTransition
-  /** animazione al cambio brano: onda di colore dalla copertina, profondità o carta che scorre */
-  trackChange: 'wave' | 'depth' | 'slide'
+  /** animazione al cambio brano, uguale su tutti i dispositivi (vedi components/TrackChange) */
+  trackChange: TrackChangeFx
   /** a fine coda la musica continua con brani simili (radio infinita) */
   endlessPlay: boolean
   /** volume uniforme: abbassa i brani registrati più forti (come YouTube) */
@@ -185,7 +188,7 @@ const DEFAULTS: PrefsState = {
   eqBands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   spatialAudio: false,
   playerTransition: 'zoom',
-  trackChange: 'wave',
+  trackChange: 'fade',
   endlessPlay: true,
   normalize: true,
   reduceMotion: false,
@@ -209,7 +212,7 @@ const DEFAULTS: PrefsState = {
   christmas: true,
   notifyReleases: true,
   alarm: { on: false, hour: 7, minute: 0, days: [1, 2, 3, 4, 5], source: 'liked', shuffle: true },
-  v: 9,
+  v: 11,
 }
 
 /** scala tipografica con «Dimensione testo: Grande» (vedi styles/tokens.css) */
@@ -261,6 +264,8 @@ export const usePrefsStore = defineStore('prefs', () => {
         const old = saved as Record<string, unknown>
         Object.assign(state, { meshBg: state.meshBg || old.animatedPlayer === true || old.coverGlow === true, v: 10 })
       }
+      // v11: cambio brano uguale ovunque (Dissolvenza, Onda, Aurora): si parte dalla Dissolvenza
+      if (!saved.v || saved.v < 11) Object.assign(state, { trackChange: 'fade', v: 11 })
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()

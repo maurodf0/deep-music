@@ -12,7 +12,7 @@ import { useRouter } from 'vue-router'
 
 import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/music'
 import { api } from '../api/client'
-import ColorFade from '../components/ColorFade.vue'
+import TrackChange from '../components/TrackChange.vue'
 import Garland from '../components/Garland.vue'
 import Snowfall from '../components/Snowfall.vue'
 import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, christmasPlaylistIds, festiveGreeting, playingChristmas, useChristmas } from '../services/christmas'
@@ -332,10 +332,9 @@ function openMood(m: MoodChip) {
   <view :flatten="false" class="home-root">
   <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
     <view class="home">
-      <view v-if="desk" class="home-glow">
-        <ColorFade :look="topGlow" :tint="topGlow.backgroundImage" />
+      <view class="home-glow">
+        <TrackChange base mode="fade" :look="topGlow" :tint="topGlow.backgroundImage" />
       </view>
-      <view v-else class="home-glow" :style="topGlow" />
       <Snowfall v-if="christmas" :height="260" />
 
       <LargeHeader :class="{ cascade: cascading }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
@@ -506,8 +505,6 @@ function openMood(m: MoodChip) {
 }
 .home {
   position: relative;
-  /* lo strato dell'alone (ColorFade, z-index -1) resta dentro la pagina */
-  z-index: 0;
 }
 .home-glow {
   position: absolute;

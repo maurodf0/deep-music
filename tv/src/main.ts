@@ -7,6 +7,7 @@ import { api, conn, OfflineError, setConn, UnpairedError, type Conn } from './ap
 import { art, h, icon } from './dom'
 import { focus, focusables, move, setScope } from './nav'
 import { createNowPlaying } from './nowplaying'
+import { fadeOutOld, playTrackFx } from './trackfx'
 import { canPair, newCode, phoneMoved, waitForPhone } from './pair'
 import { next, onChange, onTime, pause, player, prev, resume, seekBy, setErrorHandler, toggle } from './player'
 import { collectionView, homeView, libraryView, searchView, stateBox, type Nav, type View } from './views'
@@ -43,6 +44,7 @@ const bgA = h('div', { class: 'bg-layer' })
 const bgB = h('div', { class: 'bg-layer' })
 let bgFront = bgA
 let lastPalette: unknown = null
+let lastBg = ''
 onChange(() => {
   const p = player.palette
   if (!p || p === lastPalette) return
@@ -51,6 +53,14 @@ onChange(() => {
   const bg = `radial-gradient(120% 90% at 18% 20%, ${p.primary} 0%, transparent 62%), radial-gradient(90% 80% at 85% 90%, ${p.secondary}66 0%, transparent 60%), ${p.deep}`
   back.style.background = bg
   np.el.style.setProperty('--np-bg', bg)
+  if (lastBg && bg !== lastBg) {
+    const color = p.accent ?? p.secondary
+    playTrackFx(root, shell, color)
+    // il fondo del player non sfuma da solo: sopra resta quello di prima
+    fadeOutOld(np.el, np.el.firstChild, lastBg)
+    playTrackFx(np.el, np.el.firstChild, color)
+  }
+  lastBg = bg
   back.classList.add('bg-layer--on')
   bgFront.classList.remove('bg-layer--on')
   bgFront = back
@@ -70,7 +80,7 @@ let tab: Tab = 'home'
 
 const stage = h('main', { class: 'stage' })
 const toastEl = h('div', { class: 'toast', role: 'status' })
-const np = createNowPlaying((open) => shell.classList.toggle('shell--hidden', open))
+const np = createNowPlaying((open) => shell.classList.toggle('shell--hidden', open), (msg) => toast(msg))
 
 const railItems = TABS.map((t) =>
   h('button', { class: 'f rail-item', 'data-tab': t.id, 'aria-label': t.label, onclick: () => showTab(t.id, true) }, icon(t.icon, 40), h('span', { class: 'rail-label', text: t.label })),

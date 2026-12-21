@@ -104,9 +104,9 @@ const controlsStyle = computed<ControlsStyle>({
   },
 })
 const TRACK_SUB: Record<string, string> = {
+  fade: 'I colori sfumano l’uno nell’altro',
   wave: 'Il colore nuovo si allarga dalla copertina',
-  depth: 'Il brano nuovo emerge da dietro, i colori sfumano',
-  slide: 'Il brano scorre di lato come una carta',
+  aurora: 'Due aloni del colore nuovo si aprono dagli angoli',
 }
 type ToggleKey = 'haptics' | 'smartByYear' | 'reduceMotion'
 const toggles = computed(() =>
@@ -309,9 +309,9 @@ const xmasSeason = inChristmasSeason()
             <ButtonGroup
               v-model="prefs.state.trackChange"
               :options="[
+                { key: 'fade', label: 'Dissolvenza' },
                 { key: 'wave', label: 'Onda' },
-                { key: 'depth', label: 'Profondità' },
-                { key: 'slide', label: 'Carta' },
+                { key: 'aurora', label: 'Aurora' },
               ]"
             />
           </view>

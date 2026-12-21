@@ -5,6 +5,7 @@
  */
 import { art, h, icon, time } from './dom'
 import { focus } from './nav'
+import { FX_LABEL, nextTrackFx } from './trackfx'
 import { jump, next, onChange, onTime, player, prev, toggle, playList } from './player'
 
 export interface NowPlaying {
@@ -16,7 +17,7 @@ export interface NowPlaying {
   wake(): boolean
 }
 
-export function createNowPlaying(onVisible: (open: boolean) => void = () => {}): NowPlaying {
+export function createNowPlaying(onVisible: (open: boolean) => void = () => {}, toast: (msg: string) => void = () => {}): NowPlaying {
   const cover = h('img', { class: 'np-cover', alt: '' })
   const title = h('div', { class: 'np-title' })
   const artist = h('div', { class: 'np-artist' })
@@ -51,6 +52,7 @@ export function createNowPlaying(onVisible: (open: boolean) => void = () => {}):
       icon('shuffle', 38),
     ),
     modeBtn,
+    h('button', { class: 'f np-btn', 'aria-label': 'Animazione al cambio brano', onclick: () => toast(`Cambio brano: ${FX_LABEL[nextTrackFx()]}`) }, icon('fx', 38)),
   )
 
   const el = h(

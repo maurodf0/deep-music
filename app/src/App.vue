@@ -3,7 +3,7 @@ import { computed, nextTick, onMounted, watch } from 'vue-lynx'
 import { animateById } from './utils/measure'
 import { useRouter } from 'vue-router'
 
-import ColorWave from './components/ColorWave.vue'
+import TrackChange from './components/TrackChange.vue'
 import CoverFlight from './components/CoverFlight.vue'
 import DesktopBar from './components/DesktopBar.vue'
 import DesktopNowPlaying from './components/DesktopNowPlaying.vue'
@@ -387,10 +387,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <page class="app" :class="{ 'app--desk': desktop }" :style="prefs.themeVars">
+  <page class="app" :style="prefs.themeVars">
     <Sidebar v-if="desktop && !fullscreen" />
     <view :key="layoutKey" class="stage" :style="stageStyle">
-    <ColorWave v-if="!ui.reduceMotion && !desktop" :color="prefs.accent.colors[0]" :strength="0.22" />
+    <TrackChange :tint="prefs.accent.colors[0]" :color="prefs.accent.colors[0]" />
     <view class="route-shell" :class="behindClass" :flatten="false">
       <!-- pagine: ognuna creata una volta nel suo contenitore e mai spostata; cambiare
            pagina vuol dire mostrarne una e nasconderne un'altra (vedi PageStack) -->
@@ -462,8 +462,8 @@ onMounted(async () => {
   height: 100%;
   font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', Roboto, sans-serif;
 }
-/* Mac e Windows: al cambio brano il fondo sfuma da un colore all'altro, senza onda */
-.app--desk {
+/* al cambio brano il fondo sfuma da un colore all'altro */
+.app {
   transition: background-color 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .stage {

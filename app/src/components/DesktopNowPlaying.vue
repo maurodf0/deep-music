@@ -15,7 +15,7 @@ import { measure, nextFrame } from '../utils/measure'
 import { ink } from '../utils/tokens'
 import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import Artwork from './Artwork.vue'
-import ColorFade from './ColorFade.vue'
+import TrackChange from './TrackChange.vue'
 import Icon from './Icon.vue'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import QueuePanel from './QueuePanel.vue'
@@ -52,7 +52,7 @@ const rootStyle = computed(() => ({
   bottom: `${DESKTOP_BAR_H}px`,
   backgroundColor: surface.value.deep,
 }))
-/** colori del brano: cambiano in dissolvenza (vedi ColorFade) */
+/** colori del brano: al cambio passano con l'animazione scelta (vedi TrackChange) */
 const look = computed(() => {
   const s = surface.value
   const glowA = 0.28 + audioLevel.level * 0.22
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
 
 <template>
   <view class="dnp" :style="rootStyle">
-    <ColorFade :look="look" :tint="tint" />
+    <TrackChange base :look="look" :tint="tint" :color="mix(surface.bg, accent, 0.45)" :origin="[22, 38]" />
     <view v-if="player.current" class="dnp-row">
       <!-- copertina e brano -->
       <view class="dnp-left" :style="{ width: `${leftW}px` }">

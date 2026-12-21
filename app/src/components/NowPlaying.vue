@@ -17,10 +17,10 @@ import { useSyncStore } from '../stores/sync'
 import { useTogetherStore } from '../stores/together'
 import { artistNames, formatTime, fitFont, hiRes } from '../utils/format'
 import { GLOW_SCALE, imageFade, surfaceFrom } from '../utils/surface'
-import { animateById, EASE_GLIDE, EASE_GLIDE_OUT, measure, nextFrame } from '../utils/measure'
+import { animateById, EASE_GLIDE, measure, nextFrame } from '../utils/measure'
 import type { Palette, Track } from '../../../shared/music'
 import Artwork from './Artwork.vue'
-import ColorWave from './ColorWave.vue'
+import TrackChange from './TrackChange.vue'
 import HeroArtwork from './HeroArtwork.vue'
 import Icon from './Icon.vue'
 import { hasBedsideNative, haptic } from '../services/native'
@@ -65,11 +65,7 @@ const heroH = Math.round(Math.min(SH * 0.64, SH - CONTROLS_H + 44))
 const heroRatio = heroH / W
 
 const fullbleed = computed(() => prefs.state.playerStyle === 'fullbleed')
-/**
- * Palette mostrata: al cambio brano resta quella vecchia finché il colore
- * nuovo non ha finito di "versarsi" sullo schermo (vedi pour più sotto).
- */
-const shownPalette = shallowRef<Palette>(player.palette)
+const shownPalette = computed<Palette>(() => player.palette)
 /** colore dell'ombra sotto la copertina (opzione «Ombra colorata»): il più vivace della copertina */
 const coverGlow = computed(() => (prefs.state.meshBg ? (shownPalette.value.accent ?? shownPalette.value.secondary) : undefined))
 const surface = useSurface(() => shownPalette.value, { tintTabBar: false })
@@ -96,6 +92,9 @@ function rootStyleFor(p: Palette): Record<string, string> {
   }
 }
 const rootStyle = computed(() => rootStyleFor(shownPalette.value))
+/* cambio brano: la schermata coi colori vecchi se ne va (vedi TrackChange) */
+const changeTint = computed(() => `${surface.value.accent}${surface.value.bg}`)
+const changeColor = computed(() => mix(surface.value.bg, surface.value.accent, 0.45))
 const haloBase = computed(() => glow(shownPalette.value.secondary, 0.5 * GLOW_SCALE[prefs.state.gradientIntensity]))
 
 /* con lo sfondo a macchie il player respira con la musica: alone e macchie seguono il livello del brano */
@@ -359,112 +358,6 @@ watch(
       ], { duration: 560, easing: EASE_GLIDE })
     }
   },
-)
-
-/* ------------------------------------------- cambio brano: profondità e carta */
-watch(
-  () => player.index,
-  async (n, o) => {
-    const mode = prefs.state.trackChange
-    if (!mounted || ui.reduceMotion || mode === 'wave' || ui.playerTab !== 'artwork') return
-    await nextTick()
-    const ids = [fullbleed.value ? 'np-hero' : '', 'np-card-text'].filter(Boolean)
-    if (mode === 'depth') {
-      for (const [i, id] of ids.entries())
-        animateById(id, [
-          { transform: `scale(${i ? 0.96 : 1.08})`, opacity: 0 },
-          { transform: 'scale(1)', opacity: 1 },
-        ], { duration: 560, delay: i * 60, easing: EASE_GLIDE, fill: 'backwards' })
-    } else {
-      const dir = n >= o ? 1 : -1
-      for (const [i, id] of ids.entries())
-        animateById(id, [
-          { transform: `translateX(${dir * (i ? 40 : 90)}px)`, opacity: 0 },
-          { transform: 'translateX(0px)', opacity: 1 },
-        ], { duration: 480, delay: i * 50, easing: EASE_GLIDE, fill: 'backwards' })
-    }
-  },
-)
-
-/* ------------------------------------------- colore che si versa */
-/**
- * Al cambio brano la tinta nuova parte dal centro della copertina e invade
- * lo schermo come un cerchio che si allarga; poi diventa lo sfondo.
- */
-const pour = shallowRef<{ key: number; style: Record<string, string> } | null>(null)
-const POUR_D = Math.round(2 * Math.sqrt(W * W + SH * SH))
-watch(
-  () => player.palette,
-  async (p) => {
-    if (!mounted || ui.reduceMotion || p === shownPalette.value) {
-      shownPalette.value = p
-      return
-    }
-    const mode = prefs.state.trackChange
-    // «Profondità» e «Carta»: lo schermo vecchio (i suoi colori) resta sopra la
-    // copertina nuova e se ne va: arretra e sfuma, oppure scorre via di lato
-    if (mode !== 'wave') {
-      const old = shownPalette.value
-      const key = Date.now()
-      shownPalette.value = p
-      pour.value = { key, style: { ...rootStyleFor(old), left: '0px', top: '0px', width: `${W}px`, height: `${SH}px`, borderRadius: '0px' } }
-      await nextTick()
-      const dir = player.index >= lastIndex ? -1 : 1
-      const frames =
-        mode === 'depth'
-          ? [
-              { transform: 'scale(1)', opacity: 1, borderRadius: '0px' },
-              { transform: 'scale(0.82)', opacity: 0, borderRadius: '48px' },
-            ]
-          : [
-              { transform: 'translateX(0px) rotate(0deg)', opacity: 1 },
-              { transform: `translateX(${dir * Math.round(W * 1.15)}px) rotate(${dir * 6}deg)`, opacity: 1 },
-            ]
-      const d = mode === 'depth' ? 640 : 560
-      const ok = animateById('np-pour', frames, { duration: d, easing: mode === 'depth' ? EASE_GLIDE_OUT : 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' })
-      setTimeout(() => {
-        if (pour.value?.key === key) pour.value = null
-      }, ok ? d : 0)
-      return
-    }
-    const [a, root] = await Promise.all([artId.value ? measure(artId.value) : Promise.resolve(null), measure('np-root')])
-    const cx = a && root ? a.x - root.x + a.w / 2 : W / 2
-    const cy = a && root ? a.y - root.y + a.h / 2 : SH * 0.35
-    const key = Date.now()
-    pour.value = {
-      key,
-      style: {
-        ...rootStyleFor(p),
-        left: `${Math.round(cx - POUR_D / 2)}px`,
-        top: `${Math.round(cy - POUR_D / 2)}px`,
-        width: `${POUR_D}px`,
-        height: `${POUR_D}px`,
-        borderRadius: `${POUR_D / 2}px`,
-        transform: 'scale(0.02)',
-      },
-    }
-    await nextTick()
-    // il cerchio ora è sopra la copertina: si allarga e poi sfuma, lasciandola vedere
-    const ok = animateById('np-pour', [
-      { transform: 'scale(0.02)', opacity: 0.95 },
-      { transform: 'scale(0.7)', opacity: 0.85 },
-      { transform: 'scale(1)', opacity: 0 },
-    ], {
-      duration: 1000,
-      easing: 'cubic-bezier(0.32, 0, 0.15, 1)',
-      fill: 'forwards',
-    })
-    setTimeout(() => {
-      shownPalette.value = p
-      if (pour.value?.key === key) pour.value = null
-    }, ok ? 1000 : 0)
-  },
-)
-/* indice del brano visto l'ultima volta: dice da che parte scorre la «Carta» */
-let lastIndex = player.index
-watch(
-  () => player.index,
-  (n) => setTimeout(() => (lastIndex = n), 1200),
 )
 
 /* voti della radio */
@@ -732,8 +625,7 @@ const blobs = computed(() => {
     </view>
 
     <!-- cambio brano: sopra la copertina, sotto testi e comandi -->
-    <view v-if="pour" id="np-pour" :key="pour.key" class="np-pour" :style="pour.style" :user-interaction-enabled="false" />
-    <ColorWave v-if="prefs.state.meshBg && !ui.reduceMotion && prefs.state.trackChange === 'wave'" :color="surface.accent" :strength="0.26" />
+    <TrackChange :tint="changeTint" :color="changeColor" :look="rootStyle" />
 
     <!-- colori animati: macchie di colore della copertina che si muovono piano -->
     <view v-if="prefs.state.meshBg" class="np-blobs" :style="blobArea">
@@ -1434,9 +1326,6 @@ const blobs = computed(() => {
   align-items: center;
   justify-content: center;
   padding-top: 32px;
-}
-.np-pour {
-  position: absolute;
 }
 /* pila di copertine: curve morbide, senza rimbalzo */
 .np-stack {
