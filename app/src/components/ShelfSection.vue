@@ -39,6 +39,7 @@ const asTrack = (i: ShelfItem) => (i as { type: 'track'; track: Track }).track
             v-for="item in col"
             :key="keyOf(item)"
             :track="asTrack(item)"
+            :swipeable="false"
             @play="open(item)"
           />
         </view>

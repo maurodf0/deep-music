@@ -25,8 +25,10 @@ const props = withDefaults(
     playlistId?: string | null
     /** testo secondario alternativo (es. "12 ascolti") */
     meta?: string
+    /** «scorri per mettere in coda»: solo nelle liste, mai dove si scorre di lato */
+    swipeable?: boolean
   }>(),
-  { showArtwork: true, showDuration: false, playlistId: null },
+  { showArtwork: true, showDuration: false, playlistId: null, swipeable: true },
 )
 const emit = defineEmits<{ (e: 'play'): void }>()
 
@@ -49,6 +51,7 @@ const pt = (e: TouchEv) => {
 }
 function swipeStart(e: TouchEv) {
   prefetchPalette(props.track.artwork, true)
+  if (!props.swipeable) return
   const p = pt(e)
   swipe.value = { x: p.x, y: p.y, dx: 0, horizontal: null }
 }
