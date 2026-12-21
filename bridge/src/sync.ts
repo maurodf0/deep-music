@@ -25,6 +25,7 @@ import { answerRequest, cancelJoin, joinState, pendingRequests, startJoin, watch
 import { merge, same } from './merge.js'
 import { derive, publish, relayErrorText, subscribe, type Subscription } from './relay.js'
 import { seal, unseal } from './secret.js'
+import { isClear, lostData } from './shrink.js'
 import { readState, writeState } from './store.js'
 import { newCode, normalizeCode } from './together.js'
 
@@ -37,6 +38,8 @@ const GIST_DESC = 'Deep Music · sincronizzazione (cifrata)'
 
 /** dati sincronizzati (chiavi di /api/state) */
 export const SYNC_KEYS = ['library', 'history', 'genres', 'prefs'] as const
+/** in `base`: dati svuotati apposta dall'utente e non ancora sincronizzati */
+const CLEARED = '_cleared'
 /** preferenze che restano del singolo dispositivo */
 const LOCAL_PREFS = ['bridgeUrl', 'onboarded', 'audioQuality', 'alarm']
 
@@ -164,6 +167,7 @@ function loadBase(): Record<string, unknown> {
     return {}
   }
 }
+const clearedKeys = () => (Array.isArray(base[CLEARED]) ? (base[CLEARED] as string[]) : [])
 function saveBase() {
   mkdirSync(DIR, { recursive: true })
   writeFileSync(BASE_FILE, JSON.stringify(base))
@@ -246,22 +250,30 @@ async function runSync() {
   const key = Buffer.from(c.key, 'base64')
   const files = await readGist(c)
   const upload: Record<string, { content: string }> = {}
-  let touched = false
+  // la base avanza solo a invio riuscito: altrimenti al giro dopo ciò che non è
+  // arrivato sul Gist sembrerebbe tolto da un altro dispositivo
+  const nextBase = { ...base }
+  delete nextBase[CLEARED]
+  const cleared = clearedKeys()
 
   for (const k of SYNC_KEYS) {
     const name = `${k}.deep`
     const remote = files[name] ? open64<unknown>(key, files[name]) : undefined
     const local = await localValue(k)
-    const merged = merge(base[k], local, remote)
+    // dati spariti di qui senza che l'utente li abbia tolti: si recuperano dal Gist,
+    // invece di cancellarli anche sugli altri dispositivi
+    const lost = !cleared.includes(k) && base[k] !== undefined && (local === undefined || lostData(k, base[k], local))
+    const merged = merge(lost ? undefined : base[k], local, remote)
     if (merged === undefined) continue
     if (!same(merged, local)) {
       if (!applied.has(k)) applied.set(k, { from: local })
       await writeLocal(k, merged)
       changedKeys.add(k)
-      touched = true
+      // subito: l'app deve ricaricare anche se poi l'invio non riesce
+      rev++
     }
     if (!same(merged, remote)) upload[name] = { content: seal64(key, merged) }
-    base[k] = merged
+    nextBase[k] = merged
   }
 
   // accesso a YouTube Music: vince l'accesso più recente (l'uscita resta locale)
@@ -272,7 +284,7 @@ async function runSync() {
       setCookie(remote.cookie, remote.at)
       cookieChanged()
       changedKeys.add('account')
-      touched = true
+      rev++
     } else if (local && (!remote || local.at > remote.at)) upload['account.deep'] = { content: seal64(key, local) }
   }
 
@@ -314,8 +326,13 @@ async function runSync() {
       pushLive()
     }
   }
-  saveBase()
-  if (touched) rev++
+  // se intanto si è cambiata sincronizzazione, questa base non vale più
+  if (config === c) {
+    // svuotati durante questo giro: valgono per il prossimo
+    const later = clearedKeys().filter((k) => !cleared.includes(k))
+    base = later.length ? { ...nextBase, [CLEARED]: later } : nextBase
+    saveBase()
+  }
   lastSync = Date.now()
   lastError = ''
   startLive()
@@ -352,6 +369,10 @@ function schedule(ms: number) {
  */
 export async function beforeLocalWrite(k: string, value: unknown): Promise<unknown> {
   if (!config || !(SYNC_KEYS as readonly string[]).includes(k)) return value
+  if (isClear(k, value) && !clearedKeys().includes(k)) {
+    base = { ...base, [CLEARED]: [...clearedKeys(), k] }
+    saveBase()
+  }
   const pending = applied.get(k)
   let out = value
   if (pending) {
