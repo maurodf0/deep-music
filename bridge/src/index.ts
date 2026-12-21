@@ -33,6 +33,7 @@ import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf,
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
 import { artistGenres } from './genre.js'
 import { getPalette, loadPalette } from './palette.js'
+import { keepData } from './shrink.js'
 import { isValidKey, readState, writeState } from './store.js'
 import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
@@ -1056,8 +1057,11 @@ app.get('/api/state/:key', async (c) => {
 app.put('/api/state/:key', async (c) => {
   const key = c.req.param('key')
   if (!isValidKey(key)) return c.json({ error: 'chiave non valida' }, 400)
+  let value: unknown = await c.req.json()
+  // ascolti e libreria: un salvataggio quasi vuoto non cancella quello che c'era (shrink.ts)
+  if (key === 'history' || key === 'library') value = keepData(key, await readState(key), value)
   // con la sincronizzazione attiva si uniscono le modifiche arrivate dagli altri dispositivi
-  await writeState(key, await beforeLocalWrite(key, await c.req.json()))
+  await writeState(key, await beforeLocalWrite(key, value))
   return c.json({ ok: true })
 })
 

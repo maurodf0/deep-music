@@ -45,14 +45,24 @@ export const useAccountStore = defineStore('account', () => {
     applyLastfm(await api.lastfm.logout())
   }
 
-  async function load() {
+  let retry: ReturnType<typeof setTimeout> | null = null
+  let retryMs = 1000
+  /** @returns false se il motore non risponde (si riprova da soli) */
+  async function load(): Promise<boolean> {
+    if (retry) clearTimeout(retry)
+    retry = null
     try {
       info.value = await api.account.me()
+      retryMs = 1000
     } catch {
-      /* offline: resta ospite fino al prossimo tentativo */
+      // il motore non risponde: l'accesso c'è ancora, non si resta «ospite» fino al riavvio
+      retry = setTimeout(() => void load(), retryMs)
+      retryMs = Math.min(retryMs * 2, 30_000)
+      return false
     }
     api.lastfm.status().then(applyLastfm).catch(() => {})
     if (info.value.loggedIn) sync()
+    return true
   }
 
   /** Allinea statistiche, Mi piace e libreria con YouTube Music. */

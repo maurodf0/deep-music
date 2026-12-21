@@ -60,8 +60,10 @@ export const useSyncStore = defineStore('sync', () => {
     // dati arrivati dagli altri dispositivi: si ricaricano
     if ((s.changed?.length ?? 0) > 0 && s.rev !== seenRev) {
       seenRev = s.rev ?? 0
-      await reload(s.changed ?? [])
-      void api.sync.ack(seenRev).catch(() => undefined)
+      // confermato solo se riletto davvero: altrimenti il prossimo salvataggio
+      // cancellerebbe ciò che è arrivato dagli altri
+      if (await reload(s.changed ?? [])) void api.sync.ack(s.rev ?? 0).catch(() => undefined)
+      else seenRev = -1
     }
     if (s.commands?.length) runCommands(s.commands)
     reconcile()
@@ -172,13 +174,13 @@ export const useSyncStore = defineStore('sync', () => {
     }
   })
 
-  async function reload(keys: string[]) {
-    const jobs: Promise<unknown>[] = []
+  async function reload(keys: string[]): Promise<boolean> {
+    const jobs: Promise<boolean>[] = []
     if (keys.includes('library')) jobs.push(useLibraryStore().load())
     if (keys.includes('history') || keys.includes('genres')) jobs.push(useStatsStore().load())
     if (keys.includes('prefs')) jobs.push(usePrefsStore().load())
-    if (keys.includes('account')) jobs.push(useAccountStore().load())
-    await Promise.all(jobs).catch(() => undefined)
+    if (keys.includes('account')) void useAccountStore().load() // riprova da solo
+    return (await Promise.all(jobs)).every(Boolean)
   }
 
   /* ---------------------------------------------------- comandi */

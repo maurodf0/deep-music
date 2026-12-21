@@ -4,7 +4,7 @@
  * e layout della Home, così i dati sopravvivono a reinstallazioni e si
  * condividono fra dispositivi.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, rename } from 'node:fs/promises'
 import path from 'node:path'
 
 const DIR = process.env.DATA_DIR ?? path.resolve('data')
@@ -13,10 +13,25 @@ const MAX_BYTES = 5 * 1024 * 1024
 
 export const isValidKey = (key: string) => KEY_RE.test(key)
 
+/**
+ * null = il dato non esiste. Un errore di lettura invece si propaga: chi legge
+ * non deve scambiarlo per «vuoto» e salvarci sopra.
+ */
 export async function readState(key: string): Promise<unknown | null> {
+  const file = path.join(DIR, `${key}.json`)
+  let text: string
   try {
-    return JSON.parse(await readFile(path.join(DIR, `${key}.json`), 'utf8'))
+    text = await readFile(file, 'utf8')
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw e
+  }
+  try {
+    return JSON.parse(text)
   } catch {
+    // file rovinato: si riparte, ma l'originale resta da parte
+    console.error(`[store] ${key}.json rovinato, conservato come ${key}.json.corrupt`)
+    await rename(file, `${file}.corrupt`).catch(() => undefined)
     return null
   }
 }
@@ -31,7 +46,14 @@ export function writeState(key: string, value: unknown): Promise<void> {
   const next = prev.then(async () => {
     await mkdir(DIR, { recursive: true })
     const file = path.join(DIR, `${key}.json`)
-    await writeFile(`${file}.tmp`, body, 'utf8')
+    // sync prima del rename: se il telefono si spegne non resta un file vuoto
+    const f = await open(`${file}.tmp`, 'w')
+    try {
+      await f.writeFile(body, 'utf8')
+      await f.sync()
+    } finally {
+      await f.close()
+    }
     await rename(`${file}.tmp`, file)
   })
   queues.set(key, next.catch(() => {}))

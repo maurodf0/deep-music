@@ -4,7 +4,7 @@ import { reactive, ref, watch } from 'vue-lynx'
 
 import type { CollectionCard, Track } from '../../../shared/music'
 import { haptic } from '../services/native'
-import { loadState, saveState } from '../services/storage'
+import { restoreState, saveState } from '../services/storage'
 
 export interface LocalPlaylist {
   id: string
@@ -102,20 +102,30 @@ export const useLibraryStore = defineStore('library', () => {
   const state = reactive<LibraryState>({ folders: [], bookmarks: [], liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
   const loaded = ref(false)
 
-  async function load() {
-    const saved = await loadState<LibraryState>('library')
-    if (saved) {
-      state.liked = saved.liked ?? []
-      state.saved = saved.saved ?? []
-      state.playlists = saved.playlists ?? []
-      state.folders = saved.folders ?? []
-      state.bookmarks = saved.bookmarks ?? []
-      state.hiddenTracks = saved.hiddenTracks ?? []
-      state.hiddenArtists = saved.hiddenArtists ?? []
-      state.podcasts = saved.podcasts ?? []
-      state.newEpisodes = saved.newEpisodes ?? []
-    }
-    loaded.value = true
+  /** @returns false se la libreria salvata per ora non si legge (si riprova da soli) */
+  function load(): Promise<boolean> {
+    return restoreState<LibraryState>('library', (saved, late) => {
+      if (saved) {
+        // letta in ritardo: si aggiunge ciò che è stato creato o salvato intanto
+        const join = <T extends { id: string }>(old: T[] | undefined, now: T[]): T[] => {
+          if (!old) return late ? now : []
+          if (!late) return old
+          const have = new Set(old.map((x) => x.id))
+          return [...now.filter((x) => !have.has(x.id)), ...old]
+        }
+        state.liked = join(saved.liked, state.liked)
+        state.saved = join(saved.saved, state.saved)
+        state.playlists = join(saved.playlists, state.playlists)
+        state.folders = join(saved.folders, state.folders)
+        state.bookmarks = join(saved.bookmarks, state.bookmarks)
+        state.hiddenTracks = join(saved.hiddenTracks, state.hiddenTracks)
+        state.hiddenArtists = join(saved.hiddenArtists, state.hiddenArtists)
+        state.podcasts = join(saved.podcasts, state.podcasts)
+        state.newEpisodes = join(saved.newEpisodes, state.newEpisodes)
+      }
+      loaded.value = true
+      if (late) saveState('library', state)
+    })
   }
 
   watch(

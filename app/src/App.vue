@@ -361,8 +361,9 @@ onMounted(async () => {
   if (canTv()) void lanIp().then((ip) => api.tv.announce(ip)).catch(() => {})
   // sveglia: la parte nativa la programma (e la riprogramma dopo un riavvio)
   watch(
-    () => JSON.stringify(prefs.state.alarm),
-    () => setAlarm(prefs.state.alarm),
+    () => prefs.loaded && JSON.stringify(prefs.state.alarm),
+    // preferenze non ancora lette: non si tocca la sveglia già programmata
+    (ok) => ok && setAlarm(prefs.state.alarm),
     { immediate: true },
   )
   setTimeout(maybeChristmas, 2500)

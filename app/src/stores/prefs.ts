@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from 'vue-lynx'
 
 import { api, setBridgeUrl, type AudioQuality } from '../api/client'
 import { defaultBridgeUrl, isStandalone } from '../config'
-import { loadState, saveState } from '../services/storage'
+import { restoreState, saveState } from '../services/storage'
 import { nowPlayingTint } from '../services/tint'
 import { accentPair } from '../utils/color'
 import { m3Scheme, m3Vars, type ColorStyle } from '../utils/m3'
@@ -224,8 +224,10 @@ export const usePrefsStore = defineStore('prefs', () => {
   const state = reactive<PrefsState>({ ...DEFAULTS, bridgeUrl: defaultBridgeUrl() })
   const loaded = ref(false)
 
-  async function load() {
-    const saved = await loadState<Partial<PrefsState>>('prefs')
+  /** @returns false se le preferenze salvate per ora non si leggono (si riprova da soli) */
+  const load = (): Promise<boolean> => restoreState<Partial<PrefsState>>('prefs', applySaved)
+
+  function applySaved(saved: Partial<PrefsState> | null) {
     if (saved) {
       Object.assign(state, { ...DEFAULTS, ...saved })
       // v3: accento dalla copertina e cyan di Deep come tavolozza predefinita

@@ -3,7 +3,7 @@ import { ref, shallowRef } from 'vue-lynx'
 
 import type { ArtistRef, Track } from '../../../shared/music'
 import { api } from '../api/client'
-import { loadState, saveState } from '../services/storage'
+import { loadState, restoreState, saveState } from '../services/storage'
 import { dayKey, dayLabel } from '../utils/format'
 
 /** Un ascolto. La cronologia può contenere migliaia di eventi. */
@@ -108,12 +108,29 @@ export const useStatsStore = defineStore('stats', () => {
   const genres = ref<Record<string, string | null>>({})
   const loaded = ref(false)
 
-  async function load() {
-    const [saved, g] = await Promise.all([loadState<PlayEvent[]>('history'), loadState<Record<string, string | null>>('genres')])
-    if (Array.isArray(saved)) plays.value = saved
-    if (g) genres.value = g
-    loaded.value = true
-    void checkBadges()
+  /** cronologia dell'account arrivata prima degli ascolti salvati: si importa dopo */
+  let pendingImport: { title: string; tracks: Track[] }[] | null = null
+
+  /** @returns false se gli ascolti salvati per ora non si leggono (si riprova da soli) */
+  async function load(): Promise<boolean> {
+    const done = await Promise.all([
+      restoreState<PlayEvent[]>('history', (saved, late) => {
+        const meanwhile = late ? plays.value : []
+        if (Array.isArray(saved)) plays.value = [...saved, ...meanwhile].sort((a, b) => a.at - b.at).slice(-MAX_EVENTS)
+        loaded.value = true
+        if (meanwhile.length) saveState('history', plays.value, 500)
+        if (pendingImport) {
+          const sections = pendingImport
+          pendingImport = null
+          importRemote(sections)
+        }
+        void checkBadges()
+      }),
+      restoreState<Record<string, string | null>>('genres', (g, late) => {
+        if (g) genres.value = late ? { ...g, ...genres.value } : g
+      }),
+    ])
+    return done.every(Boolean)
   }
 
   function record(track: Track, listenedMs: number, startedAt: number) {
@@ -145,6 +162,11 @@ export const useStatsStore = defineStore('stats', () => {
    * duplicato.
    */
   function importRemote(sections: { title: string; tracks: Track[] }[]): number {
+    if (!loaded.value) {
+      // senza gli ascolti salvati non si riconoscono i doppioni
+      pendingImport = sections
+      return 0
+    }
     const now = Date.now()
     const DAY = 86400000
     const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
@@ -460,6 +482,7 @@ export const useStatsStore = defineStore('stats', () => {
   /** ultimo traguardo appena raggiunto: App mostra un avviso */
   const newBadge = ref<Badge | null>(null)
   async function checkBadges() {
+    if (!loaded.value) return
     if (seenBadges.value == null) seenBadges.value = (await loadState<string[]>('badges')) ?? null
     const reached = badges().filter((x) => x.progress >= 1)
     // la prima volta si segnano senza avvisi (chi aggiorna l'app non riceve dieci avvisi insieme)
