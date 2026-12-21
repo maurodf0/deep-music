@@ -4,6 +4,17 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.25.0
+
+- Statistiche e libreria non si azzerano più se all'avvio il motore tarda a rispondere
+- Interfaccia rifinita: margini, contrasto, testi, fogli e impostazioni più ordinati; meno avvisi, sempre in basso; titolo del player leggibile anche sulle copertine chiare
+- Cambio brano: tre animazioni a scelta in Impostazioni → Aspetto (Dissolvenza, Onda, Aurora), uguali su telefono, Mac e Windows; sulla TV si scelgono con un tasto nel player. Profondità e Carta non ci sono più
+- Mac e Windows: la barra di avanzamento, il volume e l'equalizzatore si trascinano con il mouse
+- Mac e Windows: la «×» della coda si clicca anche nella parte alta
+- Mac e Windows: protezione per i brani che risultavano lunghi il doppio
+- Home: scorrendo di lato tra i brani non si mette più per sbaglio un brano in coda (nelle liste il gesto resta)
+- Caricamenti più rapidi: copertine dei brani vicini e pagine di album, artisti e playlist preparate in anticipo; nel player la copertina precedente resta finché arriva la nuova
+
 ## 0.24.15
 
 - Android Auto: se il decoder audio si blocca («MediaCodecAudioRenderer error») l'app prova un decoder di riserva e riprende da sola dallo stesso punto, invece di fermarsi con l'errore
