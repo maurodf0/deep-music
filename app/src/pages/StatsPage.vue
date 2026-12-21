@@ -326,7 +326,7 @@ function playTop() {
               </view>
               <view class="st-spot-stat">
                 <text class="st-spot-num">{{ topArtist.plays }}</text>
-                <text class="st-spot-label">ascolti</text>
+                <text class="st-spot-label">{{ topArtist.plays === 1 ? 'ascolto' : 'ascolti' }}</text>
               </view>
               <view class="st-spot-stat">
                 <text class="st-spot-num">{{ share(topArtist.minutes) }}%</text>
@@ -466,24 +466,24 @@ function playTop() {
           <SectionHeader title="Curiosità" />
           <view class="st-tiles st-tiles--flush">
             <view class="st-tile">
-              <text class="st-tile-cap">SCOPERTE</text>
+              <text class="st-tile-cap">Scoperte</text>
               <text class="st-tile-num">{{ range === 'all' ? summary.artists : discoveries.length }}</text>
               <text class="st-tile-sub" text-maxline="2">
                 {{ range === 'all' ? 'artisti ascoltati in tutto' : discoveries.length ? discoveries.slice(0, 3).map((a) => a.name).join(', ') : 'nessun artista nuovo' }}
               </text>
             </view>
             <view class="st-tile">
-              <text class="st-tile-cap">IN LOOP</text>
+              <text class="st-tile-cap">In loop</text>
               <text class="st-tile-num">{{ loop ? `${loop.plays}×` : '—' }}</text>
               <text class="st-tile-sub" text-maxline="2">{{ loop ? `${loop.track.title} in un giorno` : 'nessun brano ripetuto' }}</text>
             </view>
             <view class="st-tile">
-              <text class="st-tile-cap">DA SEMPRE</text>
+              <text class="st-tile-cap">Da sempre</text>
               <text class="st-tile-num">{{ durText(allTime.minutes) }}</text>
               <text class="st-tile-sub">{{ big(allTime.plays) }} {{ allTime.plays === 1 ? 'ascolto' : 'ascolti' }}</text>
             </view>
             <view class="st-tile">
-              <text class="st-tile-cap">PRIMO ASCOLTO</text>
+              <text class="st-tile-cap">Primo ascolto</text>
               <text class="st-tile-num st-tile-num--sm">{{ firstDate }}</text>
               <text class="st-tile-sub">da quando usi Deep</text>
             </view>
@@ -536,7 +536,7 @@ function playTop() {
   margin-top: 16px;
 }
 .st-badges-link {
-  margin: 0 16px;
+  margin: 0 20px;
   padding: 14px 16px;
   border-radius: var(--shape-card);
   align-items: center;
@@ -657,14 +657,14 @@ function playTop() {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  padding: 12px 16px 0 16px;
+  padding: 12px 14px 0 14px;
 }
 .st-tiles--flush {
   padding-top: 0;
 }
 .st-tile {
-  width: 46%;
-  margin: 0 2% 12px 2%;
+  width: calc(50% - 12px);
+  margin: 0 6px 12px 6px;
   padding: 16px;
   border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
@@ -673,9 +673,8 @@ function playTop() {
   border-color: var(--hairline);
 }
 .st-tile-cap {
-  font-size: var(--fs-label-s);
-  font-weight: 800;
-  letter-spacing: 0.8px;
+  font-size: var(--fs-body-s);
+  font-weight: 600;
   color: var(--label-3);
   margin-bottom: 8px;
 }
