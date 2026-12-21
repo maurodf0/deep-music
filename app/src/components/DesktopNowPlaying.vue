@@ -15,6 +15,7 @@ import { measure, nextFrame } from '../utils/measure'
 import { ink } from '../utils/tokens'
 import { audioLevel, useAudioLevel } from '../composables/useAudioLevel'
 import Artwork from './Artwork.vue'
+import ColorFade from './ColorFade.vue'
 import Icon from './Icon.vue'
 import LyricsSkeleton from './LyricsSkeleton.vue'
 import QueuePanel from './QueuePanel.vue'
@@ -45,17 +46,22 @@ const artSize = computed(() => Math.round(Math.max(200, Math.min(leftW.value - 9
 const breathing = computed(() => !ui.reduceMotion && player.isPlaying)
 onBeforeUnmount(useAudioLevel(() => breathing.value))
 
-const rootStyle = computed(() => {
+const rootStyle = computed(() => ({
+  left: `${SIDEBAR_W}px`,
+  right: `${sideW.value}px`,
+  bottom: `${DESKTOP_BAR_H}px`,
+  backgroundColor: surface.value.deep,
+}))
+/** colori del brano: cambiano in dissolvenza (vedi ColorFade) */
+const look = computed(() => {
   const s = surface.value
   const glowA = 0.28 + audioLevel.level * 0.22
   return {
-    left: `${SIDEBAR_W}px`,
-    right: `${sideW.value}px`,
-    bottom: `${DESKTOP_BAR_H}px`,
     backgroundColor: s.deep,
     backgroundImage: `radial-gradient(circle at 22% 38%, ${rgba(s.accent, glowA)} 0%, ${rgba(s.accent, 0)} 55%), linear-gradient(120deg, ${s.bg} 0%, ${mix(s.bg, s.deep, 0.65)} 55%, ${s.deep} 100%)`,
   }
 })
+const tint = computed(() => `${surface.value.accent}${surface.value.bg}`)
 const accent = computed(() => surface.value.accent)
 const liked = computed(() => (player.current ? library.isLiked(player.current.id) : false))
 
@@ -145,6 +151,7 @@ onBeforeUnmount(() => {
 
 <template>
   <view class="dnp" :style="rootStyle">
+    <ColorFade :look="look" :tint="tint" />
     <view v-if="player.current" class="dnp-row">
       <!-- copertina e brano -->
       <view class="dnp-left" :style="{ width: `${leftW}px` }">

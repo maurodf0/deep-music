@@ -5,13 +5,14 @@ let homeEntered = false
 
 <script setup lang="ts">
 import { ink, surface } from '../utils/tokens'
-import { platform, safeAreaTop, screenWidth } from '../config'
+import { isDesktop, platform, safeAreaTop, screenWidth } from '../config'
 import { computed, onUnmounted, ref, watch, watchEffect } from 'vue-lynx'
 import { nowPlayingTint } from '../services/tint'
 import { useRouter } from 'vue-router'
 
 import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/music'
 import { api } from '../api/client'
+import ColorFade from '../components/ColorFade.vue'
 import Garland from '../components/Garland.vue'
 import Snowfall from '../components/Snowfall.vue'
 import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, christmasPlaylistIds, festiveGreeting, playingChristmas, useChristmas } from '../services/christmas'
@@ -171,6 +172,8 @@ const hourTimer = setInterval(() => (hour.value = new Date().getHours()), 5 * 60
 onUnmounted(() => clearInterval(hourTimer))
 const skyColors = computed(() => [...SKY].reverse().find((s) => hour.value >= s.from)!.colors)
 
+const desk = computed(() => isDesktop())
+
 /** Alone colorato in cima alla Home: copertina in corso, altrimenti l'ora del giorno (o l'accento scelto). */
 const topGlow = computed(() => {
   const fromCover = prefs.state.accentMode === 'artwork' && !!nowPlayingTint.value && !(christmas.value && playingChristmas.value)
@@ -178,8 +181,10 @@ const topGlow = computed(() => {
   // Natale: rosso e verde al posto dei colori dell'ora (la copertina in corso vince sempre)
   const [a, b] = timed ? (christmas.value ? [CHRISTMAS_RED, CHRISTMAS_GREEN] : skyColors.value) : prefs.accent.colors
   const k = timed ? 1.4 : 1
+  // sul computer la pagina è larga: raggi in px, così l'alone si spegne prima del fondo (niente bordo netto)
+  const [big, small, mid, end] = desk.value ? ['circle 400px', 'circle 360px', '50%', '100%'] : ['circle', 'circle', '35%', '62%']
   return {
-    backgroundImage: `radial-gradient(circle at 15% 0%, ${rgba(a, 0.16 * k)} 0%, ${rgba(a, 0.05 * k)} 35%, ${rgba(a, 0)} 62%), radial-gradient(circle at 95% 10%, ${rgba(b, 0.08 * k)} 0%, ${rgba(b, 0)} 50%)`,
+    backgroundImage: `radial-gradient(${big} at 15% 0%, ${rgba(a, 0.16 * k)} 0%, ${rgba(a, 0.05 * k)} ${mid}, ${rgba(a, 0)} ${end}), radial-gradient(${small} at 95% 10%, ${rgba(b, 0.08 * k)} 0%, ${rgba(b, 0)} ${desk.value ? '100%' : '50%'})`,
   }
 })
 
@@ -327,7 +332,10 @@ function openMood(m: MoodChip) {
   <view :flatten="false" class="home-root">
   <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
     <view class="home">
-      <view class="home-glow" :style="topGlow" />
+      <view v-if="desk" class="home-glow">
+        <ColorFade :look="topGlow" :tint="topGlow.backgroundImage" />
+      </view>
+      <view v-else class="home-glow" :style="topGlow" />
       <Snowfall v-if="christmas" :height="260" />
 
       <LargeHeader :class="{ cascade: cascading }" :style="{ ...cascade(0), ...headStyle }" :title="title" :subtitle="todayLine" :actions="2">
@@ -498,6 +506,8 @@ function openMood(m: MoodChip) {
 }
 .home {
   position: relative;
+  /* lo strato dell'alone (ColorFade, z-index -1) resta dentro la pagina */
+  z-index: 0;
 }
 .home-glow {
   position: absolute;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue-lynx'
 
+import { useMouseScrub } from '../composables/useMouseScrub'
 import { WAVE_BINS, waveFor } from '../composables/useWaveform'
 import { haptic } from '../services/native'
 import { measure } from '../utils/measure'
@@ -53,6 +54,29 @@ function onLayout(e: { detail?: { width?: number } }) {
 /** col mouse (Mac, Windows) arriva solo il tap, con la x della finestra: si misura la barra */
 const hitId = `wf-${Math.random().toString(36).slice(2, 9)}`
 let touchedAt = 0
+useMouseScrub(hitId, {
+  start(r) {
+    touchedAt = Date.now()
+    dragging.value = r
+    emit('scrub', r)
+  },
+  move(r) {
+    if (dragging.value == null) return
+    dragging.value = r
+    emit('scrub', r)
+  },
+  end(r) {
+    touchedAt = Date.now()
+    if (dragging.value == null) return
+    dragging.value = null
+    emit('scrub', null)
+    emit('seek', r)
+  },
+  cancel() {
+    dragging.value = null
+    emit('scrub', null)
+  },
+})
 async function onTap(e: { detail?: { x?: number } }) {
   if (Date.now() - touchedAt < 600) return
   const x = e.detail?.x

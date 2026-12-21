@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue-lynx'
 
-import { DESKTOP_BAR_H, SIDE_QUEUE_W } from '../config'
+import { DESKTOP_BAR_H, safeAreaTop, SIDE_QUEUE_W } from '../config'
 import { usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { artistNames, hiRes } from '../utils/format'
@@ -25,11 +25,13 @@ const style = computed(() => ({
   backgroundColor: prefs.cardBg,
   borderLeftColor: prefs.cardLine,
 }))
+/* in alto c'è la fascia per spostare la finestra: la X deve starne fuori, o i clic si perdono */
+const headTop = { paddingTop: `${safeAreaTop() + 6}px` }
 </script>
 
 <template>
   <view class="sq" :style="style">
-    <view class="row sq-head">
+    <view class="row sq-head" :style="headTop">
       <text class="fill sq-title">In coda</text>
       <view class="sq-x" @tap="prefs.state.sideQueue = false" :accessibility-element="true" :accessibility-label="iconLabel('close')">
         <Icon name="close" :size="18" :color="ink.secondary" />
@@ -49,6 +51,7 @@ const style = computed(() => ({
 
 <style>
 .sq {
+  transition: background-color 1.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: absolute;
   top: 0;
   right: 0;

@@ -32,9 +32,20 @@ const ms = navigator.mediaSession
  * nativa la disegna con questi dati; la barra avanza da sola, quindi basta
  * avvisarla a ogni cambio di brano, play/pausa e salto.
  */
+/*
+ * Alcuni m4a di YouTube in WebKit (Mac, iPhone) risultano lunghi il doppio: la
+ * barra andrebbe a metà velocità e dopo la fine resterebbe silenzio. Se la
+ * durata è circa il doppio di quella del brano, vale quella del brano.
+ */
+const doubled = () => {
+  const want = Number(meta?.duration) || 0
+  return want > 0 && Number.isFinite(audio.duration) && Math.abs(audio.duration / want - 2) < 0.1
+}
+const durationNow = () => (doubled() ? Number(meta.duration) : Number.isFinite(audio.duration) ? audio.duration : null)
+
 const liveSync = () => {
   if (!native || !meta || !/iP(hone|ad|od)/.test(navigator.platform)) return
-  const d = Number.isFinite(audio.duration) ? audio.duration : Number(meta.duration) || 0
+  const d = durationNow() ?? (Number(meta.duration) || 0)
   try {
     native.postMessage({
       type: 'live', title: meta.title || '', artist: meta.artist || '', art: meta.artwork || '',
@@ -48,17 +59,25 @@ window.deepRemote = (command) => emit('deepAudio', { type: 'remote', command })
 
 audio.addEventListener('waiting', () => state('loading'))
 audio.addEventListener('playing', () => { state('playing'); if (ms) ms.playbackState = 'playing'; liveSync() })
-audio.addEventListener('pause', () => { if (!audio.ended) { state('paused'); if (ms) ms.playbackState = 'paused'; liveSync() } })
+audio.addEventListener('seeked', () => { if (audio.currentTime < (Number(meta?.duration) || 0)) cutShort = false })
+audio.addEventListener('pause', () => { if (!audio.ended && !cutShort) { state('paused'); if (ms) ms.playbackState = 'paused'; liveSync() } })
 audio.addEventListener('seeked', liveSync)
 audio.addEventListener('durationchange', liveSync)
 audio.addEventListener('ended', () => state('ended'))
 audio.addEventListener('error', () => state('error', { error: audio.error?.message || 'errore audio' }))
 let lastTick = 0
+let cutShort = false
 audio.addEventListener('timeupdate', () => {
+  if (!cutShort && doubled() && audio.currentTime >= Number(meta.duration)) {
+    cutShort = true
+    audio.pause()
+    state('ended')
+    return
+  }
   const now = Date.now()
   if (now - lastTick < 400) return
   lastTick = now
-  const d = Number.isFinite(audio.duration) ? audio.duration : null
+  const d = durationNow()
   const b = audio.buffered.length ? audio.buffered.end(audio.buffered.length - 1) : 0
   emit('deepAudio', { type: 'progress', position: audio.currentTime, duration: d, buffered: b })
   if (ms && d) { try { ms.setPositionState({ duration: d, position: Math.min(audio.currentTime, d), playbackRate: 1 }) } catch {} }
@@ -166,6 +185,7 @@ const handlers = {
     if (fade) clearInterval(fade)
     userVol = 1
     applyVol()
+    cutShort = false
     audio.src = new URL(url, location.href).href
     state('loading')
     if (ms) {
@@ -349,6 +369,37 @@ window.addEventListener('dragstart', (e) => e.preventDefault(), true)
 
 
 /*
+ * Barre di avanzamento (e volume, equalizzatore): il trascinamento si segue qui,
+ * anche quando il puntatore esce dalla barra mentre il tasto è premuto.
+ */
+{
+  let bar = null
+  const send = (phase, e) => {
+    const r = bar.el.getBoundingClientRect()
+    const ratio = r.width ? Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) : 0
+    emit('deepScrub', { id: bar.el.id, phase, ratio })
+  }
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || bar) return
+    const el = e.composedPath().find((n) => n.classList?.contains('slider-hit') || n.classList?.contains('wf-hit'))
+    if (!el?.id) return
+    bar = { el, pointer: e.pointerId }
+    send('start', e)
+  }, true)
+  for (const [type, phase] of [['pointermove', 'move'], ['pointerup', 'end'], ['pointercancel', 'cancel']]) {
+    window.addEventListener(type, (e) => {
+      if (!bar || e.pointerId !== bar.pointer) return
+      send(phase, e)
+      if (phase !== 'move') bar = null
+    }, true)
+  }
+  window.addEventListener('blur', () => {
+    if (bar) emit('deepScrub', { id: bar.el.id, phase: 'cancel' })
+    bar = null
+  })
+}
+
+/*
  * Hover (Mac e Windows): i pulsanti Lynx non hanno uno stato «sopra», quindi il velo si
  * aggiunge qui, nello stile della pagina. Vale per le icone con etichetta (accessibility-element)
  * e per le classi dei controlli che si toccano; il più interno vince (niente doppio velo).
@@ -357,7 +408,8 @@ window.addEventListener('dragstart', (e) => e.preventDefault(), true)
 {
   const TAP = '[accessibility-element="true"],.back-btn,.browse-tile,.bs-btn,.bs-play,.cp-artist,.cp-bm-row,.cp-bm-x,.cp-desc,.cp-edit-ok,.cp-follow-chip,.cp-shared,.cr-row,.db-icon,.db-left,.db-play,.dnp-artist,.dnp-btn,.dnp-info-v,.dnp-line,.dnp-link,.dnp-tab,.ds-chip,.ds-go,.dv-code-card,.dv-link,.dvs-dev,.dvs-tap,.edit-arrow,.edit-eye,.edit-mood,.edit-reset,.eqs-chip,.fh-card,.fh-head,.filter-chip,.fr-join-btn,.fr-row,.fr-x,.hero2,.hero2-play,.home-avatar,.home-edit-hint,.home-more,.imp-go,.imp-round,.imp-tab,.lib-bm-x,.lib-gcard,.lib-import,.lib-more,.lib-new,.lib-row,.lib-search-x,.lib-smart-card,.lib-sort-chip,.lyr-hit,.m3-button,.m3-chip,.m3-group-item,.m3-icon-button,.media-card,.mood-chip,.mood-pin,.pe-chip,.pe-color,.pe-pick,.ph-back,.pressable,.q-btn,.qa-head,.qa-tile,.rec-btn,.recent-chip,.resume,.resume-x,.sb-item,.search-clear,.search-hear,.set-about-ver,.set-acc,.set-btn,.set-chip,.set-google,.set-guide,.set-hid-x,.set-more,.set-nav,.set-row,.share-action,.share-seg-b,.sheet-item,.sp-del,.sq-x,.st-album,.st-badges-link,.st-rank,.st-song,.st-spot,.st-wrapped,.state-btn,.state-settings,.suggest-row,.sv-star,.tg-act,.tg-cast,.tg-code-card,.tg-cta,.tg-leave,.tg-react,.tg-say-btn,.toast-act,.top-result,.track-more,.track-row,.upd-cta,.upd-later,.us-refresh,.ap2-item--tap,.ap2-swatch-cell,.bl-join-btn,.np-pick-x,.pe-art'
   const css = document.createElement('style')
-  css.textContent = `@media (hover: hover) and (pointer: fine) {
+  css.textContent = `.slider-hit, .wf-hit { touch-action: none; cursor: pointer; }
+  @media (hover: hover) and (pointer: fine) {
     :is(${TAP}):hover:not(:has(:is(${TAP}):hover))::after {
       content: ''; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
       border-radius: inherit; background: rgba(140, 140, 150, 0.22); pointer-events: none;

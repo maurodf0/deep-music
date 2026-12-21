@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ink } from '../utils/tokens'
 import { computed, ref } from 'vue-lynx'
+import { useMouseScrub } from '../composables/useMouseScrub'
 import { haptic } from '../services/native'
 import { measure } from '../utils/measure'
 
@@ -165,6 +166,31 @@ function onEnd(e: TouchLike) {
   emit('scrub', null)
   emit('seek', r)
 }
+useMouseScrub(hitId, {
+  start(r) {
+    touchedAt = Date.now()
+    dragging.value = r
+    emit('scrub', r)
+  },
+  move(r) {
+    if (dragging.value == null) return
+    dragging.value = r
+    emit('scrub', r)
+  },
+  end(r) {
+    // il clic che segue il rilascio non deve saltare una seconda volta
+    touchedAt = Date.now()
+    if (dragging.value == null) return
+    dragging.value = null
+    emit('scrub', null)
+    emit('seek', r)
+  },
+  cancel() {
+    dragging.value = null
+    emit('scrub', null)
+  },
+})
+
 /** clic del mouse: niente eventi touch, solo il tap con x della finestra; si misura la barra e si salta lì */
 async function onTap(e: { detail?: { x?: number } }) {
   if (Date.now() - touchedAt < 600) return

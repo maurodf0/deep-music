@@ -63,6 +63,7 @@ const isActive = (path: string) => !inSettings.value && activeTab.value === path
 
 <style>
 .sb {
+  transition: background-color 1.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: absolute;
   left: 0;
   top: 0;

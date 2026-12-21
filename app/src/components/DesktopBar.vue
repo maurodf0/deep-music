@@ -152,6 +152,7 @@ const tabOn = (tab: PlayerTab) => ui.nowPlayingOpen && ui.playerTab === tab
 
 <style>
 .db {
+  transition: background-color 1.2s cubic-bezier(0.4, 0, 0.2, 1), border-color 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   position: absolute;
   left: 0;
   right: 0;
