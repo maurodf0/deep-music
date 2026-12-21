@@ -25,7 +25,7 @@ import { useUiStore } from '../stores/ui'
 import { useFriendsStore } from '../stores/friends'
 import { playContext, usePlayerStore } from '../stores/player'
 import { artistNames, formatTime, nTracks } from '../utils/format'
-import { tileGradient } from '../utils/color'
+import { inkOn, tileGradient } from '../utils/color'
 import { onPageHide } from '../composables/pageActive'
 import { blurInput } from '../utils/blur'
 import { iconLabel } from '../utils/a11y'
@@ -345,7 +345,7 @@ onPageHide(() => blurInput('lib-search-input'))
         <!-- mix con un amico -->
         <view v-if="filter === 'all'" class="lib-row" @tap="ui.blendOpen = true">
           <view class="lib-cover" :style="tileGradient(prefs.accent.colors[1] ?? prefs.accent.colors[0])">
-            <Icon name="together" :size="26" :color="prefs.onAccent" />
+            <Icon name="together" :size="26" :color="inkOn(prefs.accent.colors[1] ?? prefs.accent.colors[0])" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Mix con un amico</text>
@@ -357,7 +357,7 @@ onPageHide(() => blurInput('lib-search-input'))
         <!-- cosa ascoltano gli amici -->
         <view v-if="filter === 'all'" class="lib-row" @tap="ui.friendsOpen = true">
           <view class="lib-cover" :style="tileGradient(prefs.accent.colors[2] ?? prefs.accent.colors[0])">
-            <Icon name="user" :size="26" :color="prefs.onAccent" />
+            <Icon name="user" :size="26" :color="inkOn(prefs.accent.colors[2] ?? prefs.accent.colors[0])" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Cosa ascoltano gli amici</text>

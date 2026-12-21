@@ -114,6 +114,11 @@ export function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05)
 }
 
+/** Inchiostro più leggibile sopra un colore pieno: chiaro o quasi nero. */
+export function inkOn(bg: string): string {
+  return contrast(bg, '#ffffff') >= contrast(bg, '#141218') ? '#ffffff' : '#141218'
+}
+
 /** Coppia di accento (principale + chiaro) a partire da tonalità e vivacità. */
 export function accentPair(hue: number, sat: number): [string, string] {
   return [hslToHex(hue, sat, 0.56), hslToHex(hue + 16, Math.min(1, sat + 0.05), 0.7)]

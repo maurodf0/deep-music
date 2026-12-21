@@ -14,7 +14,7 @@ export interface FriendlyError {
 const OFFLINE: FriendlyError = { title: 'Sei offline', message: 'Controlla la connessione. Intanto puoi ascoltare i brani scaricati.', action: 'offline' }
 const SLOW: FriendlyError = { title: 'YouTube non risponde', message: 'Di solito passa in un minuto: riprova.', action: 'retry' }
 const LOGIN: FriendlyError = { title: 'Accedi di nuovo', message: 'L\'accesso a Google è scaduto: rientra dalle impostazioni dell\'account.', action: 'login' }
-const UNKNOWN: FriendlyError = { title: 'Qualcosa non ha funzionato', message: 'Riprova. Se continua, scrivicelo da Aiuto e info → Dicci la tua.', action: 'retry' }
+const UNKNOWN: FriendlyError = { title: 'Qualcosa non ha funzionato', message: 'Riprova. Se continua, scrivicelo da Impostazioni, Aiuto e info.', action: 'retry' }
 
 /** Testo d'errore (anche tecnico) → spiegazione per chi usa l'app. */
 export function friendlyError(raw: unknown): FriendlyError {

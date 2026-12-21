@@ -727,12 +727,12 @@ const blobs = computed(() => {
                   <text class="np-tr-text" :style="{ color: prefs.state.lyricsTranslate ? ink.onLight : ink.primary }">
                     {{ prefs.state.lyricsTranslate ? langLabel : 'Traduci' }}
                   </text>
-                  <Icon name="chevronDown" :size="14" :color="prefs.state.lyricsTranslate ? ink.onLight : ink.secondary" />
+                  <Icon class="np-tr-arrow" name="chevronDown" :size="16" :color="prefs.state.lyricsTranslate ? ink.onLight : ink.secondary" />
                 </view>
                 <view v-if="providers.length > 1" class="np-tr-toggle np-src-toggle" :style="panel" @tap="srcPicker = true">
                   <Icon name="lyrics" :size="16" :color="ink.primary" />
                   <text class="np-tr-text" :style="{ color: ink.primary }">{{ providerName }}</text>
-                  <Icon name="chevronDown" :size="14" :color="ink.secondary" />
+                  <Icon class="np-tr-arrow" name="chevronDown" :size="16" :color="ink.secondary" />
                 </view>
               </view>
               <text v-if="prefs.state.lyricsTranslate && translation.loading.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduco…</text>
@@ -815,7 +815,7 @@ const blobs = computed(() => {
       </view>
 
       <!-- avanzamento -->
-      <view class="np-progress">
+      <view id="np-progress" class="np-progress">
         <WaveformSeek
           v-if="prefs.state.waveformBar && player.current"
           :value="player.progress"
@@ -1484,16 +1484,19 @@ const blobs = computed(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 34px;
-  padding: 0 16px 0 12px;
-  border-radius: 17px;
+  height: 40px;
+  padding: 0 12px 0 14px;
+  border-radius: 20px;
   border-width: 1px;
   border-style: solid;
 }
 .np-tr-text {
   margin-left: 8px;
-  font-size: var(--fs-body-l);
-  font-weight: 600;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
+}
+.np-tr-arrow {
+  margin-left: 6px;
 }
 .np-tr-langs {
   flex: 1;

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
-import { computed } from 'vue-lynx'
-import { openSheets } from '../composables/sheetDrag'
-import { isDesktop, keyboard, safeAreaBottom, safeAreaTop } from '../config'
+import { computed, ref, watch } from 'vue-lynx'
+import { isDesktop, keyboard, safeAreaBottom, screenHeight } from '../config'
+import { measure } from '../utils/measure'
 import { usePlayerStore } from '../stores/player'
 import Icon from './Icon.vue'
 
@@ -16,14 +16,28 @@ const player = usePlayerStore()
 const TAB_H = 64
 const MINI_H = 68
 /**
- * Sempre a 12px da quello che c'è sotto. Nel player e sopra i fogli sta in
- * alto: in basso coprirebbe i comandi.
+ * Sempre in basso, a 12px da quello che c'è sotto: barra di navigazione, mini
+ * player o tastiera. Nel player sta appena sopra titolo e avanzamento, così
+ * non copre mai i comandi.
  */
-const onTop = computed(() => ui.nowPlayingOpen || openSheets.value > 0)
+const overPlayer = ref(0)
+/** misura prima di mostrarlo: l'avviso nasce già al suo posto */
+const shown = ref<typeof ui.toast>(null)
+watch(
+  () => ui.toast,
+  async (t) => {
+    if (t && ui.nowPlayingOpen && !isDesktop()) {
+      const r = await measure(ui.playerTab === 'artwork' ? 'np-card-text' : 'np-progress')
+      if (ui.toast !== t) return
+      overPlayer.value = r?.h ? Math.round(screenHeight() - r.y) : 0
+    }
+    shown.value = t
+  },
+)
 const place = computed(() => {
   if (isDesktop()) return { bottom: '176px' }
-  if (onTop.value) return { top: `${safeAreaTop() + 62}px` }
   if (keyboard.h) return { bottom: `${keyboard.h + 12}px` }
+  if (ui.nowPlayingOpen) return { bottom: `${(overPlayer.value || safeAreaBottom() + 330) + 12}px` }
   return { bottom: `${safeAreaBottom() + TAB_H + (player.current ? MINI_H : 0) + 12}px` }
 })
 
@@ -36,11 +50,11 @@ function act() {
 
 <template>
   <Transition name="toast" :duration="270">
-    <view v-if="ui.toast" :key="ui.toast.id" class="row toast" :style="place">
-      <Icon v-if="ui.toast.icon" class="toast-icon" :name="ui.toast.icon" :size="20" :color="prefs.scheme.inverseOnSurface" />
-      <text class="fill toast-text">{{ ui.toast.text }}</text>
-      <view v-if="ui.toast.action" class="toast-act" @tap="act">
-        <text class="toast-act-t" :style="{ color: prefs.scheme.inversePrimary }">{{ ui.toast.action.label }}</text>
+    <view v-if="shown" :key="shown.id" class="row toast" :style="place">
+      <Icon v-if="shown.icon" class="toast-icon" :name="shown.icon" :size="20" :color="prefs.scheme.inverseOnSurface" />
+      <text class="fill toast-text">{{ shown.text }}</text>
+      <view v-if="shown.action" class="toast-act" @tap="act">
+        <text class="toast-act-t" :style="{ color: prefs.scheme.inversePrimary }">{{ shown.action.label }}</text>
       </view>
     </view>
   </Transition>

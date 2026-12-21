@@ -201,7 +201,7 @@ function when(at: number) {
                 <text class="us-rate-n">{{ n }}</text>
               </view>
             </template>
-            <text v-else class="set-row-sub">Ancora nessuna risposta. Il sondaggio si apre da solo dopo una settimana d'uso, oppure da Aiuto e info → Dicci la tua.</text>
+            <text v-else class="set-row-sub">Ancora nessuna risposta. Il sondaggio si apre da solo dopo una settimana d'uso, oppure da «Dicci la tua» in Aiuto e info.</text>
           </view>
 
           <template v-if="data.survey.count">

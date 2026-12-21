@@ -219,6 +219,7 @@ async function onTap(e: { detail?: { x?: number } }) {
     </view>
     <!-- inizio arrotondato: un punto grande quanto il tratto che sale e scende con l'onda -->
     <view
+      v-if="ex.fill.width !== '0px'"
       class="slider-ex-part slider-wave-cap"
       :class="{ 'slider-wave--hidden': !moving, 'slider-wave-cap--run': moving }"
       :style="{ top: `${(WAVE_H - STROKE) / 2}px`, width: `${STROKE}px`, height: `${STROKE}px`, borderRadius: `${STROKE / 2}px`, backgroundColor: color }"
