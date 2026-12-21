@@ -13,6 +13,7 @@ import { useRouter } from 'vue-router'
 import type { CollectionCard, MoodChip, Shelf, Track } from '../../../shared/music'
 import { api } from '../api/client'
 import TrackChange from '../components/TrackChange.vue'
+import { warmCollections } from '../services/prefetch'
 import Garland from '../components/Garland.vue'
 import Snowfall from '../components/Snowfall.vue'
 import { CHRISTMAS_GREEN, CHRISTMAS_RED, christmasCountdown, christmasPlaylistIds, festiveGreeting, playingChristmas, useChristmas } from '../services/christmas'
@@ -321,6 +322,16 @@ function openHero() {
 const MAIN_SHELVES = 3
 const showAll = ref(false)
 const mainShelves = computed(() => visibleShelves.value.slice(0, MAIN_SHELVES))
+
+/* le prime playlist e album in vista si preparano da sole, dopo che la Home è arrivata */
+watch(
+  () => [xmasShelf.value, ...mainShelves.value.slice(0, 3)],
+  (shelves) => {
+    const cards = shelves.flatMap((s) => (s?.items ?? []).flatMap((i) => (i.type === 'collection' ? [i.collection] : [])).slice(0, 3))
+    if (cards.length) setTimeout(() => warmCollections(cards), 2500)
+  },
+  { immediate: true },
+)
 const moreShelves = computed(() => visibleShelves.value.slice(MAIN_SHELVES))
 
 function openMood(m: MoodChip) {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fitFont } from '../utils/format'
+import { fitFont, hiRes } from '../utils/format'
 import { computed, ref, watch } from 'vue-lynx'
 
 import type { ArtistDetail } from '../../../shared/music'
@@ -23,7 +23,8 @@ import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { neutralPalette } from '../utils/color'
-import { prefetchPalette, rememberPalette } from '../services/palettes'
+import { cachedPalette, prefetchPalette, rememberPalette } from '../services/palettes'
+import { previewOf } from '../services/prefetch'
 
 defineOptions({ name: 'ArtistPage' })
 
@@ -36,7 +37,12 @@ const prefs = usePrefsStore()
 const top = safeAreaTop()
 
 const artist = useResource<ArtistDetail>(() => `artist:${props.id}`, () => api.artist(props.id), { staleMs: 60 * 60_000 })
-const a = computed(() => artist.data.value)
+/* nome e foto si vedono subito: li aveva già la scheda toccata */
+const a = computed<ArtistDetail | undefined>(() => {
+  if (artist.data.value || artist.error.value) return artist.data.value
+  const pv = previewOf(props.id)
+  return pv ? { id: props.id, name: pv.title, artwork: hiRes(pv.artwork), topTracks: [], shelves: [], palette: cachedPalette(pv.artwork) } : undefined
+})
 const palette = computed(() => a.value?.palette ?? neutralPalette)
 // colori pronti per i brani più ascoltati dell'artista
 watch(
@@ -110,6 +116,8 @@ function mix() {
               <IconButton class="ap-group-gap" icon="shuffle" variant="tonal" label="Casuale" @tap="playTop(true)" />
             </view>
           </view>
+
+          <Skeleton v-if="!artist.data.value" variant="list" :rows="5" />
 
           <view v-if="a.topTracks.length" class="section">
             <SectionHeader title="Brani più ascoltati" />

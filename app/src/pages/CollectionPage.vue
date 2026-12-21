@@ -30,8 +30,9 @@ import { useUiStore } from '../stores/ui'
 import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { CHRISTMAS_RED, christmasPalette, isChristmasCollection, useChristmas } from '../services/christmas'
-import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
-import { artistNames, formatDuration, formatTime, fitFont, nTracks } from '../utils/format'
+import { cachedPalette, fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
+import { previewOf } from '../services/prefetch'
+import { artistNames, formatDuration, formatTime, fitFont, hiRes, nTracks } from '../utils/format'
 import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'CollectionPage' })
@@ -136,7 +137,23 @@ const view = computed(() => {
     }
   }
   const d = remote.data.value
-  if (!d) return null
+  if (!d) {
+    // copertina e titolo si vedono subito: li aveva già la scheda toccata
+    const pv = remote.error.value ? undefined : previewOf(props.id)
+    if (!pv) return null
+    const palette = cachedPalette(pv.artwork) ?? neutralPalette
+    return {
+      title: pv.title,
+      kicker: pv.subtitle?.replace(/ • /g, ' · '),
+      footer: undefined,
+      images: pv.artwork ? [hiRes(pv.artwork)!] : [],
+      fallbackColor: palette.primary,
+      tracks: [] as Track[],
+      palette,
+      artists: [],
+      description: undefined as string | undefined,
+    }
+  }
   return {
     title: d.title,
     kicker: d.subtitle?.replace(/ • /g, ' · '),
@@ -151,6 +168,9 @@ const view = computed(() => {
     description: d.description,
   }
 })
+
+/** copertina e titolo ci sono già, l'elenco dei brani sta arrivando */
+const pending = computed(() => (props.kind === 'album' || props.kind === 'playlist') && !remote.data.value && !remote.error.value)
 
 const surface = useSurface(() => view.value?.palette)
 /** scorrendo oltre la copertina la barra in alto diventa piena, col titolo */
@@ -444,8 +464,9 @@ function openShare() {
 
           <!-- brani -->
           <view class="cp-tracks" :style="{ borderTopColor: surface.hairline }">
+            <Skeleton v-if="pending" variant="list" :rows="6" />
             <StateView
-              v-if="!view.tracks.length"
+              v-else-if="!view.tracks.length"
               kind="empty"
               :title="kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
               :message="kind === 'offline' ? 'Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"

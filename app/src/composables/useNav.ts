@@ -1,6 +1,7 @@
 import { useRouter } from 'vue-router'
 
 import type { AlbumRef, ArtistRef, CollectionCard, ShelfItem, Track } from '../../../shared/music'
+import { rememberPreview } from '../services/prefetch'
 import { usePlayerStore, playContext } from '../stores/player'
 import { useUiStore } from '../stores/ui'
 
@@ -12,6 +13,7 @@ export function useNav() {
 
   function openCollection(c: CollectionCard) {
     ui.closeNowPlaying()
+    rememberPreview(c)
     if (c.kind === 'artist') router.push(`/artist/${c.id}`)
     else if (c.kind === 'album') router.push(`/album/${c.id}`)
     else router.push(`/playlist/${c.id}`)

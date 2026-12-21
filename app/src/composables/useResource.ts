@@ -34,12 +34,13 @@ function request<T>(k: string, loader: () => Promise<T>): Promise<T> {
 }
 
 /** Prepara in anticipo i dati di una pagina (se non ci sono già, freschi). */
-export function prefetchResource<T>(k: string, loader: () => Promise<T>, staleMs: number) {
+export function prefetchResource<T>(k: string, loader: () => Promise<T>, staleMs: number): Promise<void> {
   const hit = cache.get(k)
-  if (hit && Date.now() - hit.at < staleMs) return
-  request(k, loader).catch(() => {
-    // ci riprova la pagina, che mostra l'errore
-  })
+  if (hit && Date.now() - hit.at < staleMs) return Promise.resolve()
+  return request(k, loader).then(
+    () => undefined,
+    () => undefined, // ci riprova la pagina, che mostra l'errore
+  )
 }
 
 export interface Resource<T> {

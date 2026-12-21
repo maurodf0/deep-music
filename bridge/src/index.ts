@@ -20,7 +20,7 @@ import type {
   Track,
   TrackCredits,
 } from '../../shared/music.js'
-import { cached, clearCache, HOUR, MIN } from './cache.js'
+import { cached, clearCache, HOUR, MIN, persisted } from './cache.js'
 import { getCookie, getCookieInfo, setCookie } from './auth.js'
 import { cancelLogin, giveLogin, loginState, startLogin } from './loginlink.js'
 import { relayErrorText } from './relay.js'
@@ -611,7 +611,7 @@ app.get('/api/search', async (c) => {
 
 app.get('/api/album/:id', async (c) => {
   const id = c.req.param('id')
-  const data = await cached(`album:${id}`, 6 * HOUR, async (): Promise<CollectionDetail> => {
+  const data = await persisted(`album:${id}`, 6 * HOUR, async (): Promise<CollectionDetail> => {
     const yt = await getYT()
     const album: Node = await yt.music.getAlbum(id)
     const h = album.header ?? {}
@@ -648,7 +648,7 @@ app.get('/api/album/:id', async (c) => {
 
 app.get('/api/playlist/:id', async (c) => {
   const id = c.req.param('id')
-  const data = await cached(`playlist:${id}`, HOUR, async (): Promise<CollectionDetail> => {
+  const data = await persisted(`playlist:${id}`, HOUR, async (): Promise<CollectionDetail> => {
     const yt = await getYT()
     if (isPodcastShow(id)) return podcastShow(yt, id)
     let pl: Node = await yt.music.getPlaylist(id)
@@ -784,7 +784,7 @@ app.get('/api/track/:id', async (c) => {
 
 app.get('/api/artist/:id', async (c) => {
   const id = c.req.param('id')
-  const data = await cached(`artist:${id}`, 6 * HOUR, async (): Promise<ArtistDetail> => {
+  const data = await persisted(`artist:${id}`, 6 * HOUR, async (): Promise<ArtistDetail> => {
     const yt = await getYT()
     const artist: Node = await yt.music.getArtist(id)
     const h = artist.header ?? {}
