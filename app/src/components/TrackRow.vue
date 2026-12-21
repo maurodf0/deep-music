@@ -215,8 +215,9 @@ const hintOn = computed(() => (swipe.value?.dx ?? 0) >= SWIPE_AT)
   margin-left: 8px;
 }
 .track-more {
-  width: 40px;
-  height: 40px;
+  width: 48px;
+  height: 48px;
+  margin-right: -2px;
   align-items: center;
   justify-content: center;
 }

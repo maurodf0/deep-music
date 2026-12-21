@@ -104,7 +104,7 @@ function seen(t: PairedTv): string {
         </view>
 
         <text class="set-label">Collega una TV</text>
-        <view class="set-card">
+        <view class="set-card set-card--pad">
           <text class="set-help tv-help-top">Apri Deep sulla TV: compare un codice di 8 caratteri. Scrivilo qui.</text>
           <input
             class="set-input tv-code-in"
@@ -150,7 +150,7 @@ function seen(t: PairedTv): string {
         </template>
 
         <text class="set-label">Da sapere</text>
-        <view class="set-card">
+        <view class="set-card set-card--pad">
           <view v-for="(l, i) in [
             'Funziona con Android TV e Google TV (Android 8 o più recente), Chromecast con Google TV compreso: sulla TV si installa l\'APK «Deep-Music-…-tv.apk» della release.',
             'La TV vede solo musica e testi: account, impostazioni e statistiche restano sul telefono.',
@@ -169,7 +169,7 @@ function seen(t: PairedTv): string {
 <style>
 .tv-hero {
   align-items: center;
-  padding: 8px 32px 8px;
+  padding: 16px 32px 4px;
 }
 .tv-hero-icon {
   width: 64px;
@@ -189,6 +189,7 @@ function seen(t: PairedTv): string {
   text-align: center;
 }
 .tv-help-top {
+  margin-top: 0;
   margin-bottom: 12px;
 }
 .tv-code-in {

@@ -244,6 +244,9 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
 </template>
 
 <style>
+.tg-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .tg-sheet {
   padding-left: 20px;
   padding-right: 20px;

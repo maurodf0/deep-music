@@ -127,9 +127,9 @@ function mix() {
 
           <view v-if="a.description" class="section" @tap="aboutOpen = !aboutOpen">
             <SectionHeader title="Informazioni" />
-            <view class="ap-about" :style="{ backgroundColor: surface.chipBg }">
+            <view class="ap-about" :style="{ backgroundColor: surface.scheme.surfaceContainerHigh }">
               <text class="ap-about-text" :text-maxline="aboutOpen ? undefined : '5'" :style="{ color: surface.text2 }">{{ a.description }}</text>
-              <text class="ap-about-more" :style="{ color: surface.text1 }">{{ aboutOpen ? 'MENO' : 'ALTRO' }}</text>
+              <text class="ap-about-more" :style="{ color: surface.text1 }">{{ aboutOpen ? 'Meno' : 'Altro' }}</text>
             </view>
           </view>
           </SurfaceBody>
@@ -182,11 +182,11 @@ function mix() {
 }
 .ap-about-text {
   font-size: var(--fs-body-l);
-  line-height: 20px;
+  line-height: 22px;
 }
 .ap-about-more {
   margin-top: 8px;
   font-size: var(--fs-body-s);
-  font-weight: 800;
+  font-weight: 600;
 }
 </style>

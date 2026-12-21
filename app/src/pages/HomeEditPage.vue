@@ -44,7 +44,7 @@ function reset() {
       <view>
         <PageHeader title="Personalizza Home" subtitle="Riordina, nascondi le sezioni e fissa i tuoi mood preferiti in cima alla Home." />
 
-        <text class="edit-label">SEZIONI</text>
+        <text class="edit-label">Sezioni</text>
         <view class="edit-card">
           <view v-for="(r, i) in rows" :key="r.id" class="edit-row" :class="{ 'hairline-top': i > 0 }">
             <view class="edit-eye" @tap="prefs.toggleShelf(r.id)" :accessibility-element="true" :accessibility-label="iconLabel(prefs.state.homeHidden.includes(r.id) ? 'eyeOff' : 'eye')">
@@ -71,7 +71,7 @@ function reset() {
           </view>
         </view>
 
-        <text v-if="moods.length" class="edit-label">MOOD FISSATI</text>
+        <text v-if="moods.length" class="edit-label">Mood fissati</text>
         <view v-if="moods.length" class="edit-moods">
           <view
             v-for="m in moods"
@@ -103,14 +103,14 @@ function reset() {
   line-height: 19px;
 }
 .edit-label {
-  margin: 32px 20px 8px 20px;
-  font-size: var(--fs-body-s);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  color: var(--label-3);
+  margin: 28px 36px 8px 36px;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  color: var(--md-primary);
 }
 .edit-card {
-  margin: 0 16px;
+  margin: 0 20px;
   border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
@@ -118,7 +118,7 @@ function reset() {
   display: flex;
   flex-direction: row;
   align-items: center;
-  min-height: 58px;
+  min-height: 64px;
   padding: 8px 8px 8px 4px;
 }
 .edit-eye {
@@ -134,11 +134,11 @@ function reset() {
 .edit-src {
   margin-top: 2px;
   font-size: var(--fs-body-s);
-  color: var(--label-3);
+  color: var(--md-on-surface-variant);
 }
 .edit-arrow {
-  width: 38px;
-  height: 44px;
+  width: 44px;
+  height: 48px;
   align-items: center;
   justify-content: center;
 }
@@ -146,16 +146,16 @@ function reset() {
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  padding: 0 16px;
+  padding: 0 20px;
 }
 .edit-mood {
   display: flex;
   flex-direction: row;
   align-items: center;
-  height: 34px;
+  height: 40px;
   padding: 0 16px;
   margin: 0 8px 8px 0;
-  border-radius: 17px;
+  border-radius: 20px;
   background-color: var(--surface-2);
 }
 .edit-mood-text {

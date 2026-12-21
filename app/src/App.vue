@@ -290,7 +290,7 @@ const topScrim = computed(() => {
   if (/^\/(home$|album|playlist|local|liked|offline|smart|artist|mood|wrapped)/.test(p)) return null
   const bg = ui.tint?.bg ?? prefs.appBg
   const h = safeAreaTop() + 20
-  return { height: `${h}px`, backgroundImage: `linear-gradient(180deg, ${rgba(bg, 1)} 0%, ${rgba(bg, 0.94)} 60%, ${rgba(bg, 0)} 100%)` }
+  return { height: `${h}px`, backgroundImage: `linear-gradient(180deg, ${rgba(bg, 1)} 0%, ${rgba(bg, 1)} ${Math.round((safeAreaTop() / h) * 100)}%, ${rgba(bg, 0)} 100%)` }
 })
 const scrimStyle = computed(() => {
   const bg = ui.tint?.bg ?? prefs.appBg

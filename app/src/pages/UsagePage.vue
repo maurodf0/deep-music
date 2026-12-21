@@ -92,13 +92,13 @@ function when(at: number) {
         </PageHeader>
 
         <Skeleton v-if="loading && !data" variant="list" :rows="7" />
-        <view v-if="error" class="set-card set-card--first">
+        <view v-if="error" class="set-card set-card--first set-card--pad">
           <text class="set-row-title">Non riesco a leggere le statistiche</text>
           <text class="set-row-sub">{{ error }}</text>
         </view>
 
         <template v-if="data">
-          <view v-if="sourceWarning" class="set-card set-card--first">
+          <view v-if="sourceWarning" class="set-card set-card--first set-card--pad">
             <text class="set-row-sub">{{ sourceWarning }}</text>
           </view>
 
@@ -110,7 +110,7 @@ function when(at: number) {
               <text class="us-kpi-l">{{ k.label }}</text>
             </view>
           </view>
-          <view class="set-card set-card--gap">
+          <view class="set-card set-card--gap set-card--pad">
             <text class="set-row-title">Dispositivi attivi al giorno</text>
             <text class="set-row-sub">Ultimi {{ data.days }} giorni · tocca una barra per il valore</text>
             <view class="us-chart">
@@ -118,13 +118,13 @@ function when(at: number) {
             </view>
           </view>
 
-          <view class="set-card set-card--gap">
+          <view class="set-card set-card--gap set-card--pad">
             <text class="set-row-title">Ascolti negli ultimi {{ data.days }} giorni</text>
             <text class="set-row-sub">{{ data.listening.plays }} brani ascoltati · {{ dec(data.listening.perDeviceDay) }} al giorno per dispositivo attivo</text>
           </view>
 
           <text class="set-label">Piattaforme e versioni (attivi in 30 giorni)</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <view v-for="p in data.platforms" :key="'p' + p.name" class="us-row">
               <view class="row us-row-head">
                 <text class="us-row-t fill">{{ p.name }}</text>
@@ -145,7 +145,7 @@ function when(at: number) {
 
           <!-- cosa si usa -->
           <text class="set-label">Funzioni più usate</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <text class="set-row-sub us-intro">% dei dispositivi attivi che le hanno usate almeno una volta in {{ data.days }} giorni</text>
             <view v-for="r in used(data.features)" :key="r.id" class="us-row">
               <view class="row us-row-head">
@@ -158,13 +158,13 @@ function when(at: number) {
           </view>
           <template v-if="unused(data.features).length">
             <text class="set-label">Mai usate in {{ data.days }} giorni</text>
-            <view class="set-card">
+            <view class="set-card set-card--pad">
               <text class="us-chips">{{ unused(data.features).map((r) => r.label).join(' · ') }}</text>
             </view>
           </template>
 
           <text class="set-label">Pagine visitate</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <view v-for="r in used(data.pages)" :key="r.id" class="us-row">
               <view class="row us-row-head">
                 <text class="us-row-t fill">{{ r.label }}</text>
@@ -177,7 +177,7 @@ function when(at: number) {
           </view>
 
           <text class="set-label">Impostazioni cambiate</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <view v-for="r in data.settings" :key="r.id" class="row us-set">
               <text class="us-row-t fill">{{ r.label }}</text>
               <text class="us-row-n">{{ r.users ? `${r.pct}%` : '—' }}</text>
@@ -186,7 +186,7 @@ function when(at: number) {
 
           <!-- sondaggio -->
           <text class="set-label">Sondaggio</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <template v-if="data.survey.count">
               <view class="row us-score">
                 <text class="us-kpi-v">{{ data.survey.avg ? dec(data.survey.avg) : '—' }}</text>
@@ -211,7 +211,7 @@ function when(at: number) {
               { t: 'Cosa vorrebbero', rows: data.survey.wishes },
             ]" :key="g.t">
               <text class="set-label">{{ g.t }}</text>
-              <view class="set-card">
+              <view class="set-card set-card--pad">
                 <view v-for="r in used(g.rows)" :key="r.id" class="us-row">
                   <view class="row us-row-head">
                     <text class="us-row-t fill">{{ r.label }}</text>
@@ -224,7 +224,7 @@ function when(at: number) {
             </template>
 
             <text class="set-label">Commenti</text>
-            <view class="set-card">
+            <view class="set-card set-card--pad">
               <text v-if="!data.survey.comments.length" class="set-row-sub">Nessun commento scritto</text>
               <view v-for="(c, i) in data.survey.comments" :key="c.at + '-' + i" class="us-comment" :class="{ 'hairline-top': i > 0 }">
                 <text class="us-row-s">{{ when(c.at) }} · {{ c.platform }} · {{ c.version }}{{ c.rating ? ` · voto ${c.rating}` : '' }}</text>

@@ -4,12 +4,12 @@ import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
 import { api } from '../api/client'
 import { useNav } from '../composables/useNav'
-import { safeAreaBottom } from '../config'
+import { safeAreaBottom, screenHeight } from '../config'
 import { useLibraryStore } from '../stores/library'
 import { useOfflineStore } from '../stores/offline'
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
-import { artistNames, formatTime } from '../utils/format'
+import { artistNames, formatTime, nTracks } from '../utils/format'
 import type { Track, TrackCredits } from '../../../shared/music'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
@@ -182,6 +182,13 @@ function createAndAdd() {
   const pl = library.createPlaylist(`Playlist ${library.state.playlists.length + 1}`, track.value)
   done(`Creata «${pl.name}»`)
 }
+
+/** elenco delle azioni: alto quanto serve; su schermi bassi scorre invece di schiacciare la testata */
+const actionsH = computed(() => {
+  const want = actions.value.length * 56 + 16
+  const max = Math.round(screenHeight() * 0.86) - 128 - bottom
+  return { h: Math.min(want, max), scroll: want > max }
+})
 </script>
 
 <template>
@@ -196,12 +203,14 @@ function createAndAdd() {
         </view>
       </view>
 
-      <view v-if="ui.sheetMode === 'actions'" class="sheet-list">
+      <scroll-view v-if="ui.sheetMode === 'actions'" :style="{ height: `${actionsH.h}px` }" scroll-orientation="vertical" :enable-scroll="actionsH.scroll" @touchstart="actionsH.scroll && blockSheetDrag()">
+        <view class="sheet-list">
         <view v-for="a in actions" :key="a.key" class="sheet-item" @tap="a.run()">
           <Icon :name="a.icon" :size="24" :color="a.danger ? status.danger : ink.secondary" />
           <text class="sheet-item-text sheet-item-text--lead" :style="a.danger ? { color: status.danger } : undefined">{{ a.label }}</text>
         </view>
-      </view>
+        </view>
+      </scroll-view>
 
       <scroll-view v-else-if="ui.sheetMode === 'credits'" class="sheet-scroll" scroll-orientation="vertical" @touchstart="blockSheetDrag">
         <view class="cr">
@@ -236,7 +245,7 @@ function createAndAdd() {
               <PlaylistCover class="sheet-pl-cover" :pl="pl" :size="40" :radius="8" />
               <view class="fill">
                 <text class="sheet-item-text" text-maxline="1">{{ pl.name }}</text>
-                <text class="sheet-sub">{{ pl.tracks.length }} brani</text>
+                <text class="sheet-sub">{{ nTracks(pl.tracks.length) }}</text>
               </view>
             </view>
           </view>
@@ -248,12 +257,13 @@ function createAndAdd() {
 
 <style>
 .sheet {
-  max-height: 80%;
+  max-height: 86%;
 }
 .sheet-head {
   display: flex;
   flex-direction: row;
   align-items: center;
+  flex-shrink: 0;
   padding: 0 24px 16px 24px;
   border-bottom-width: 1px;
   border-bottom-style: solid;
@@ -262,7 +272,8 @@ function createAndAdd() {
 .sheet-views {
   margin-top: 2px;
   font-size: var(--fs-body-s);
-  font-weight: 600;
+  line-height: 18px;
+  font-weight: 500;
   color: var(--md-primary);
 }
 .sheet-head-text {
@@ -276,6 +287,7 @@ function createAndAdd() {
 .sheet-sub {
   margin-top: 2px;
   font-size: var(--fs-body-m);
+  line-height: 20px;
   color: var(--md-on-surface-variant);
 }
 .sheet-scroll {

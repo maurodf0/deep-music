@@ -28,7 +28,10 @@ const subtitle = computed(() => {
   // artista: "Artista • 36,2 Mln ascoltatori mensili" → "36,2 Mln ascoltatori"
   if (isArtist.value) {
     const m = s.match(/([\d][\d.,\u00a0 ]*(?:K|M|Mln|Mld|B)?)\s+(ascoltatori|iscritti|monthly listeners|listeners|subscribers)/i)
-    return m ? `${m[1].trim().replace(/\u00a0/g, ' ')} ${m[2].toLowerCase().replace('monthly ', '')}` : ''
+    if (!m) return ''
+    const n = m[1].trim().replace(/\u00a0/g, ' ')
+    // «ascoltatori mensili» non sta sotto la copertina: si accorcia, non si tronca
+    return /iscritti|subscribers/i.test(m[2]) ? `${n} iscritti` : `${n} al mese`
   }
   // "Album • Kid Yugi" → "Album · Kid Yugi"
   return s.replace(/ • /g, ' · ')

@@ -33,7 +33,7 @@ function turnOff() {
   <BottomSheet :open="christmasSheetOpen" :z="92" panel-class="dk-sheet xm-sheet" :panel-style="{ paddingBottom: `${bottom + 18}px` }" @close="close">
     <view class="xm-top">
       <Snowfall :height="190" :count="8" />
-      <Garland />
+      <view class="xm-lights"><Garland /></view>
       <view class="dk-center xm-center">
         <view class="xm-badge">
           <Icon name="tree" :size="34" color="#3ddc97" />
@@ -47,7 +47,7 @@ function turnOff() {
       <view class="dk-gap" />
       <M3Button label="Che bello!" icon="tree" size="md" @tap="close" />
     </view>
-    <text class="xm-foot">La spegni o riaccendi quando vuoi da Impostazioni → Aspetto</text>
+    <text class="xm-foot">La spegni o riaccendi quando vuoi da Impostazioni, alla voce Aspetto</text>
   </BottomSheet>
 </template>
 
@@ -58,6 +58,9 @@ function turnOff() {
   margin-right: -24px;
   padding: 0 24px 4px;
   overflow: hidden;
+}
+.xm-lights {
+  margin: 8px -24px 0 -24px;
 }
 .xm-center {
   margin-top: 6px;

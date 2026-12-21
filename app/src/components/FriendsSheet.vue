@@ -171,6 +171,9 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 </template>
 
 <style>
+.fr-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .fr-head {
   align-items: center;
   margin-bottom: 16px;

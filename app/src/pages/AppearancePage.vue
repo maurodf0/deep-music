@@ -486,15 +486,15 @@ const xmasSeason = inChristmasSeason()
   padding: 12px 0 12px 0;
 }
 .ap2-label {
-  margin: 28px 28px 8px 28px;
+  margin: 28px 36px 8px 36px;
   font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
   color: var(--md-primary);
 }
 .ap2-item {
-  margin: 2px 16px 0 16px;
-  padding: 16px 20px;
+  margin: 2px 20px 0 20px;
+  padding: 16px;
   border-radius: var(--shape-xs);
   background-color: var(--md-surface-container);
   transition: border-radius 0.25s cubic-bezier(0.2, 0, 0, 1);

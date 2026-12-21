@@ -139,7 +139,7 @@ function play() {
               @input="(e: any) => (link = e.detail.value)"
               @confirm="canRun && run()"
             />
-            <text class="imp-help">Playlist, album o brano pubblico. Dall'app Spotify: Condividi → Copia link, oppure Condividi → Deep Music.</text>
+            <text class="imp-help">Playlist, album o brano pubblico. Dall'app Spotify: tocca Condividi e poi «Copia link», oppure scegli Deep Music.</text>
           </template>
           <template v-else>
             <textarea
@@ -169,7 +169,7 @@ function play() {
           <view class="row imp-res-head">
             <Artwork :src="result.artwork ?? result.tracks[0]?.artwork" :size="84" :seed="result.title" :radius="14" shadow />
             <view class="fill imp-res-text">
-              <text class="imp-res-k">{{ result.source === 'spotify' ? 'DA SPOTIFY' : 'DA ELENCO' }}</text>
+              <text class="imp-res-k">{{ result.source === 'spotify' ? 'Da Spotify' : 'Da elenco' }}</text>
               <text class="imp-res-t" text-maxline="2">{{ result.title }}</text>
               <text class="imp-res-s">{{ result.tracks.length }} di {{ result.total }} brani trovati</text>
             </view>
@@ -187,7 +187,7 @@ function play() {
               </view>
             </view>
             <view v-if="result.missing.length" class="imp-missing">
-              <text class="imp-missing-k">NON TROVATI ({{ result.missing.length }})</text>
+              <text class="imp-missing-k">Non trovati ({{ result.missing.length }})</text>
               <text v-for="m in result.missing.slice(0, 20)" :key="m" class="imp-missing-t" text-maxline="1">{{ m }}</text>
             </view>
           </scroll-view>
@@ -204,6 +204,9 @@ function play() {
 </template>
 
 <style>
+.imp-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 @keyframes imp-spin {
   0% { transform: rotate(0deg); }
   100% { transform: rotate(360deg); }
@@ -223,8 +226,10 @@ function play() {
   background-color: var(--accent);
 }
 .imp-title {
-  font-size: var(--fs-title-l);
-  font-weight: 800;
+  font-family: 'Deep Display';
+  font-size: var(--fs-headline-s);
+  font-weight: normal;
+  letter-spacing: 0.3px;
   color: var(--label);
 }
 .imp-sub {
@@ -240,8 +245,8 @@ function play() {
 }
 .imp-tab {
   flex: 1;
-  height: 38px;
-  border-radius: 19px;
+  height: 44px;
+  border-radius: 20px;
   align-items: center;
   justify-content: center;
 }
@@ -253,7 +258,7 @@ function play() {
 }
 .imp-tab-t {
   font-size: var(--fs-body-m);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--label-2);
 }
 .imp-form {
@@ -275,7 +280,7 @@ function play() {
   margin-top: 10px;
   font-size: var(--fs-body-s);
   line-height: 18px;
-  color: var(--label-3);
+  color: var(--label-2);
 }
 .imp-busy {
   margin-top: 16px;
@@ -303,8 +308,8 @@ function play() {
 }
 .imp-go {
   margin-top: 18px;
-  height: 52px;
-  border-radius: 26px;
+  height: 56px;
+  border-radius: 28px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -406,8 +411,8 @@ function play() {
 }
 .imp-round {
   width: 52px;
-  height: 52px;
-  border-radius: 26px;
+  height: 56px;
+  border-radius: 28px;
   margin-left: 10px;
   align-items: center;
   justify-content: center;

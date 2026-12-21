@@ -9,7 +9,7 @@ import PageHeader from '../components/PageHeader.vue'
 import { useOfflineStore } from '../stores/offline'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
-import { artistNames, hiRes, relativeTime } from '../utils/format'
+import { artistNames, hiRes, relativeTime, nTracks } from '../utils/format'
 import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'StoragePage' })
@@ -42,7 +42,7 @@ const ratio = computed(() => {
   return cap ? Math.min(1, used.value / cap) : 0
 })
 const summary = computed(() => {
-  const parts = [`${offline.list.tracks.length} brani`]
+  const parts = [`${nTracks(offline.list.tracks.length)}`]
   if (limitMb.value) parts.push(`limite ${size(limitMb.value * MB)}`)
   if (free.value != null) parts.push(`${size(free.value)} liberi sul telefono`)
   return parts.join(' · ')
@@ -151,7 +151,7 @@ async function removeOne(id: string) {
         <text class="sp-more-t" :style="{ color: s.primary }">Mostra tutti ({{ rows.length }})</text>
       </view>
       <view v-if="!rows.length" class="sp-empty">
-        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">Nessun brano scaricato. Tocca ↓ in un album o in una playlist per ascoltarlo senza rete.</text>
+        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">Nessun brano scaricato. Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete.</text>
       </view>
       <view class="sp-end" />
     </view>
@@ -160,7 +160,7 @@ async function removeOne(id: string) {
 
 <style>
 .sp-hero {
-  margin: 12px 16px 0 16px;
+  margin: 12px 20px 0 20px;
   padding: 20px;
   border-radius: var(--shape-card);
 }
@@ -184,11 +184,11 @@ async function removeOne(id: string) {
 }
 .sp-label {
   font-size: var(--fs-label-l);
-  font-weight: 600;
-  margin: 24px 20px 8px 20px;
+  font-weight: 500;
+  margin: 28px 36px 8px 36px;
 }
 .sp-card {
-  margin: 0 16px 8px 16px;
+  margin: 0 20px 8px 20px;
   padding: 16px;
   border-radius: var(--shape-card);
 }
@@ -218,8 +218,8 @@ async function removeOne(id: string) {
   margin-top: 2px;
 }
 .sp-del {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   align-items: center;
   justify-content: center;
 }

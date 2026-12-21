@@ -1,11 +1,31 @@
 <script setup lang="ts">
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
+import { computed } from 'vue-lynx'
+import { openSheets } from '../composables/sheetDrag'
+import { isDesktop, keyboard, safeAreaBottom, safeAreaTop } from '../config'
+import { usePlayerStore } from '../stores/player'
 import Icon from './Icon.vue'
 
 /** Snackbar M3: testo, icona facoltativa e un'azione (es. «Annulla»). */
 const ui = useUiStore()
 const prefs = usePrefsStore()
+const player = usePlayerStore()
+
+/** barra di navigazione (64) e mini player (68), come in App.vue */
+const TAB_H = 64
+const MINI_H = 68
+/**
+ * Sempre a 12px da quello che c'è sotto. Nel player e sopra i fogli sta in
+ * alto: in basso coprirebbe i comandi.
+ */
+const onTop = computed(() => ui.nowPlayingOpen || openSheets.value > 0)
+const place = computed(() => {
+  if (isDesktop()) return { bottom: '176px' }
+  if (onTop.value) return { top: `${safeAreaTop() + 62}px` }
+  if (keyboard.h) return { bottom: `${keyboard.h + 12}px` }
+  return { bottom: `${safeAreaBottom() + TAB_H + (player.current ? MINI_H : 0) + 12}px` }
+})
 
 function act() {
   const a = ui.toast?.action
@@ -16,7 +36,7 @@ function act() {
 
 <template>
   <Transition name="toast" :duration="270">
-    <view v-if="ui.toast" :key="ui.toast.id" class="row toast">
+    <view v-if="ui.toast" :key="ui.toast.id" class="row toast" :style="place">
       <Icon v-if="ui.toast.icon" class="toast-icon" :name="ui.toast.icon" :size="20" :color="prefs.scheme.inverseOnSurface" />
       <text class="fill toast-text">{{ ui.toast.text }}</text>
       <view v-if="ui.toast.action" class="toast-act" @tap="act">
@@ -29,12 +49,11 @@ function act() {
 <style>
 .toast {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 176px;
+  left: 20px;
+  right: 20px;
   z-index: 90;
   min-height: 48px;
-  padding: 6px 8px 6px 16px;
+  padding: 4px 8px 4px 16px;
   border-radius: var(--shape-l);
   /* snackbar M3: superficie inversa (chiara su tema scuro) */
   background-color: var(--md-inverse-surface);
@@ -47,14 +66,15 @@ function act() {
 .toast-text {
   padding: 8px 0;
   font-size: var(--fs-body-m);
+  line-height: 20px;
   font-weight: 500;
   color: var(--md-inverse-on-surface);
 }
 .toast-act {
-  height: 40px;
+  height: 48px;
   padding: 0 12px;
   margin-left: 8px;
-  border-radius: 20px;
+  border-radius: 24px;
   justify-content: center;
 }
 .toast-act-t {

@@ -92,9 +92,9 @@ function listen() {
             <text class="dd-track-a" text-maxline="1">{{ info.artist }}</text>
           </view>
         </view>
-        <text class="dd-label">IL TUO MESSAGGIO</text>
+        <text class="dd-label">Il tuo messaggio</text>
         <input class="dd-input" :value="msg" placeholder="Es. Questa mi fa pensare a te" :maxlength="140" @input="(e: any) => (msg = e.detail.value)" />
-        <text class="dd-label">FIRMA</text>
+        <text class="dd-label">Firma</text>
         <input class="dd-input" :value="from" placeholder="Il tuo nome" :maxlength="24" @input="(e: any) => (from = e.detail.value)" />
         <text class="dk-sub dd-note">Chi apre il link vede la dedica e il brano parte da solo.</text>
         <view class="dk-actions">
@@ -107,7 +107,7 @@ function listen() {
       <!-- dedica ricevuta -->
       <template v-else>
         <view class="dd-card" :style="cardStyle">
-          <text class="dd-kicker">{{ d.from ? `UNA DEDICA DA ${d.from.toUpperCase()}` : 'UNA DEDICA PER TE' }}</text>
+          <text class="dd-kicker">{{ d.from ? `Una dedica da ${d.from}` : 'Una dedica per te' }}</text>
           <text v-if="d.msg" class="dd-msg">«{{ d.msg }}»</text>
           <view class="row dd-card-track">
             <Artwork :src="info.art" :size="64" :seed="info.id" :radius="12" />
@@ -128,6 +128,9 @@ function listen() {
 </template>
 
 <style>
+.dd-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .dd-title {
   margin-top: 0;
   font-size: var(--fs-headline-s);
@@ -153,13 +156,12 @@ function listen() {
 .dd-label {
   margin-top: 16px;
   margin-bottom: 8px;
-  font-size: var(--fs-label-m);
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
   color: var(--md-on-surface-variant);
 }
 .dd-input {
-  height: 50px;
+  height: 52px;
   padding: 0 16px;
   border-radius: var(--shape-l);
   font-size: var(--fs-body-l);
@@ -175,9 +177,8 @@ function listen() {
   border-radius: var(--shape-card);
 }
 .dd-kicker {
-  font-size: var(--fs-label-m);
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
   color: var(--md-on-surface-variant);
 }
 .dd-msg {

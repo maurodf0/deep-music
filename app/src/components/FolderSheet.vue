@@ -72,6 +72,9 @@ function remove() {
 </template>
 
 <style>
+.fs-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .fs-head {
   align-items: center;
   margin-bottom: 18px;

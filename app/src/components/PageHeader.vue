@@ -29,7 +29,7 @@ const top = safeAreaTop()
 
 <style>
 .ph {
-  padding: 0 16px 8px 16px;
+  padding: 0 20px 8px 20px;
 }
 .ph-row {
   align-items: center;
@@ -39,8 +39,7 @@ const top = safeAreaTop()
   width: 48px;
   height: 48px;
   border-radius: 24px;
-  margin-left: -4px;
-  margin-right: 8px;
+  margin-right: 12px;
   align-items: center;
   justify-content: center;
   background-color: var(--surface-2);
@@ -57,9 +56,9 @@ const top = safeAreaTop()
   margin-left: 8px;
 }
 .ph-sub {
-  margin: 8px 0 0 48px;
+  margin: 8px 0 0 60px;
   font-size: var(--fs-body-l);
-  line-height: 19px;
+  line-height: 22px;
   color: var(--label-2);
 }
 </style>

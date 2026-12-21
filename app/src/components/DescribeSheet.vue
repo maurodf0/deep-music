@@ -12,7 +12,7 @@ import { usePrefsStore } from '../stores/prefs'
 import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
 import { DESCRIBE_EXAMPLES, describe, type Description } from '../utils/describe'
-import { artistNames } from '../utils/format'
+import { artistNames, nTracks } from '../utils/format'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
@@ -224,7 +224,7 @@ function save() {
 
     <!-- anteprima -->
     <template v-if="tracks.length">
-      <text class="ds-count">{{ tracks.length }} brani</text>
+      <text class="ds-count">{{ nTracks(tracks.length) }}</text>
       <scroll-view class="ds-list" scroll-orientation="vertical">
         <view v-for="t in tracks" :key="t.id" class="row ds-track">
           <Artwork :src="t.artwork" :size="44" :seed="t.id" :radius="8" />

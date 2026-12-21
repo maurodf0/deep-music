@@ -75,6 +75,9 @@ export function fitFont(text: string, base: number, min: number, chars: number):
   return `${size}px`
 }
 
+/** "1 brano" / "3 brani" */
+export const nTracks = (n: number) => `${n} ${n === 1 ? 'brano' : 'brani'}`
+
 /** "1 ascolto" / "3 ascolti" */
 export const nPlays = (n: number) => `${n} ${n === 1 ? 'ascolto' : 'ascolti'}`
 

@@ -175,6 +175,9 @@ function save() {
 </template>
 
 <style>
+.pe-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .pe-title {
   margin-top: 0;
 }

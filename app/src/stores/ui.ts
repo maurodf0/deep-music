@@ -242,7 +242,7 @@ export const useUiStore = defineStore('ui', () => {
   function showToast(text: string, opts: { icon?: IconName; action?: { label: string; run: () => void } } = {}) {
     toast.value = { id: Date.now(), text, ...opts }
     if (toastTimer) clearTimeout(toastTimer)
-    toastTimer = setTimeout(() => (toast.value = null), opts.action ? 4500 : 2400)
+    toastTimer = setTimeout(() => (toast.value = null), opts.action ? 5000 : 3000)
   }
   function hideToast() {
     if (toastTimer) clearTimeout(toastTimer)

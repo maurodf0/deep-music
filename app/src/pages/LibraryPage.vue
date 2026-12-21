@@ -24,8 +24,10 @@ import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { useFriendsStore } from '../stores/friends'
 import { playContext, usePlayerStore } from '../stores/player'
-import { artistNames, formatTime } from '../utils/format'
+import { artistNames, formatTime, nTracks } from '../utils/format'
 import { tileGradient } from '../utils/color'
+import { onPageHide } from '../composables/pageActive'
+import { blurInput } from '../utils/blur'
 import { iconLabel } from '../utils/a11y'
 import { compareFolded, fold } from '../utils/fold'
 
@@ -177,6 +179,8 @@ function removeBookmark(id: string) {
 const GRID_ART = Math.min(200, Math.floor((screenWidth() - 40 - 12) / 2))
 const grid = computed(() => prefs.state.libraryView === 'grid')
 const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as const
+
+onPageHide(() => blurInput('lib-search-input'))
 </script>
 
 <template>
@@ -190,7 +194,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 
       <view v-if="searchOpen" class="lib-search">
         <Icon name="search" :size="20" :color="ink.secondary" />
-        <input class="lib-search-input" :value="query" placeholder="Cerca tra brani, playlist e artisti salvati" :focus="true" confirm-type="search" @input="onQuery" />
+        <input id="lib-search-input" class="lib-search-input" :value="query" placeholder="Cerca tra brani, playlist e artisti salvati" :focus="true" confirm-type="search" @input="onQuery" />
         <view v-if="query" class="lib-search-x" @tap="query = ''" :accessibility-element="true" :accessibility-label="iconLabel('close')">
           <Icon name="close" :size="18" :color="ink.secondary" />
         </view>
@@ -202,7 +206,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <PlaylistCover :pl="pl" :size="52" :radius="8" />
           <view class="lib-text">
             <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
-            <text class="t-sub">Playlist · {{ pl.tracks.length }} brani · tua</text>
+            <text class="t-sub">Playlist · {{ nTracks(pl.tracks.length) }} · tua</text>
           </view>
         </view>
         <view v-for="c in results.collections" :key="c.id" class="lib-row" @tap="nav.openCollection(c)">
@@ -271,7 +275,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
                 <view class="lib-smart-dot" :style="{ backgroundColor: p.color }" />
                 <text class="lib-smart-name" text-maxline="2">{{ p.title }}</text>
               </view>
-              <text class="lib-smart-sub" text-maxline="1">{{ p.tracks.length }} brani</text>
+              <text class="lib-smart-sub" text-maxline="1">{{ nTracks(p.tracks.length) }}</text>
             </view>
           </view>
         </scroll-view>
@@ -317,11 +321,11 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <!-- scaricati -->
         <view v-if="filter === 'all' && (offline.list.tracks.length || offline.list.pending.length)" class="lib-row" @tap="router.push('/offline')">
           <view class="lib-cover" :style="tileGradient(status.success)">
-            <Icon name="download" :size="26" />
+            <Icon name="download" :size="26" :color="ink.onLight" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Scaricati</text>
-            <text class="t-sub">{{ offline.list.tracks.length }} brani · {{ offline.sizeLabel }}{{ offline.list.pending.length ? ` · ${offline.list.pending.length} in download` : '' }}</text>
+            <text class="t-sub">{{ nTracks(offline.list.tracks.length) }} · {{ offline.sizeLabel }}{{ offline.list.pending.length ? ` · ${offline.list.pending.length} in download` : '' }}</text>
           </view>
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
@@ -329,11 +333,11 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <!-- brani preferiti -->
         <view v-if="filter === 'all'" class="lib-row" @tap="router.push('/liked')">
           <view class="lib-cover" :style="prefs.accentGradient">
-            <Icon name="heartFill" :size="26" />
+            <Icon name="heartFill" :size="26" :color="prefs.onAccent" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Brani che ti piacciono</text>
-            <text class="t-sub">Playlist · {{ library.state.liked.length }} brani</text>
+            <text class="t-sub">Playlist · {{ nTracks(library.state.liked.length) }}</text>
           </view>
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
@@ -341,7 +345,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <!-- mix con un amico -->
         <view v-if="filter === 'all'" class="lib-row" @tap="ui.blendOpen = true">
           <view class="lib-cover" :style="tileGradient(prefs.accent.colors[1] ?? prefs.accent.colors[0])">
-            <Icon name="together" :size="26" />
+            <Icon name="together" :size="26" :color="prefs.onAccent" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Mix con un amico</text>
@@ -353,7 +357,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
         <!-- cosa ascoltano gli amici -->
         <view v-if="filter === 'all'" class="lib-row" @tap="ui.friendsOpen = true">
           <view class="lib-cover" :style="tileGradient(prefs.accent.colors[2] ?? prefs.accent.colors[0])">
-            <Icon name="user" :size="26" />
+            <Icon name="user" :size="26" :color="prefs.onAccent" />
           </view>
           <view class="lib-text">
             <text class="lib-title">Cosa ascoltano gli amici</text>
@@ -383,7 +387,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
                 <PlaylistCover :pl="pl" :size="52" :radius="8" />
                 <view class="lib-text">
                   <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
-                  <text class="t-sub">{{ pl.tracks.length }} brani</text>
+                  <text class="t-sub">{{ nTracks(pl.tracks.length) }}</text>
                 </view>
                 <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
               </view>
@@ -394,7 +398,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
             <PlaylistCover :pl="pl" :size="64" :radius="10" />
             <view class="lib-text">
               <text class="lib-title" text-maxline="1">{{ pl.name }}</text>
-              <text class="t-sub">Playlist · {{ pl.tracks.length }} brani · tua</text>
+              <text class="t-sub">Playlist · {{ nTracks(pl.tracks.length) }} · tua</text>
             </view>
             <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
           </view>
@@ -415,7 +419,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
           <view v-for="pl in showLocal ? localSorted : []" :key="pl.id" class="lib-gcard" :style="{ width: `${GRID_ART}px` }" @tap="router.push(`/local/${pl.id}`)">
             <PlaylistCover :pl="pl" :size="GRID_ART" :radius="14" />
             <text class="lib-gtitle" text-maxline="1">{{ pl.name }}</text>
-            <text class="t-sub" text-maxline="1">Playlist · {{ pl.tracks.length }} brani</text>
+            <text class="t-sub" text-maxline="1">Playlist · {{ nTracks(pl.tracks.length) }}</text>
           </view>
           <view v-for="c in savedSorted" :key="c.id" class="lib-gcard" :style="{ width: `${GRID_ART}px` }" @tap="nav.openCollection(c)">
             <Artwork :src="c.artwork" :size="GRID_ART" :seed="c.id" :radius="c.kind === 'artist' ? GRID_ART / 2 : 14" :round="c.kind === 'artist'" />
@@ -457,7 +461,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
       </view>
     </view>
     <view class="row lib-new" @tap="pickNew('folder')">
-      <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="folder" :size="22" color="#ffffff" /></view>
+      <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="folder" :size="22" :color="prefs.accent.colors[0]" /></view>
       <view class="fill">
         <text class="lib-new-t">Nuova cartella</text>
         <text class="lib-new-s">Per raggruppare le tue playlist</text>
@@ -479,7 +483,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   flex-direction: row;
   align-items: center;
   height: 52px;
-  margin: 4px 16px 8px 16px;
+  margin: 4px 20px 8px 20px;
   padding: 0 8px 0 18px;
   border-radius: 26px;
   background-color: var(--md-surface-container-high);
@@ -492,6 +496,9 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   color: var(--label);
   caret-color: var(--accent);
 }
+.lib-search-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .lib-search-x {
   width: 40px;
   height: 40px;
@@ -502,12 +509,12 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
   font-size: var(--fs-title-m);
   font-weight: 600;
   color: var(--label);
-  margin: 18px 16px 6px 16px;
+  margin: 20px 20px 8px 20px;
 }
 .lib-res-empty {
   font-size: var(--fs-body-m);
   color: var(--label-2);
-  margin: 24px 16px;
+  margin: 24px 20px;
 }
 .lib-sort-chip {
   flex-direction: row;
@@ -560,7 +567,7 @@ const kindLabel = { album: 'Album', playlist: 'Playlist', artist: 'Artista' } as
 }
 .lib-import-t {
   font-size: var(--fs-body-l);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--label);
 }
 .lib-import-s {

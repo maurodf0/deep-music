@@ -116,6 +116,9 @@ async function send() {
 </template>
 
 <style>
+.sv-input::placeholder {
+  color: var(--md-on-surface-variant);
+}
 .sv-body {
   margin-top: 14px;
 }

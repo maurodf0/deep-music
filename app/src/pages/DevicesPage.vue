@@ -115,21 +115,21 @@ function deviceSub(d: SyncDevice) {
           </view>
 
           <text class="set-label">Nome di questo dispositivo</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <input class="set-input" :value="name" placeholder="Es. Telefono di Mauro" :maxlength="40" @input="(e: any) => (name = e.detail.value)" />
           </view>
 
           <!-- computer: il modo più semplice è il QR inquadrato dal telefono -->
           <template v-if="platform === 'web'">
             <text class="set-label">Con il telefono</text>
-            <view class="set-card">
+            <view class="set-card set-card--pad">
               <text class="set-help dv-help-top">Hai Deep sul telefono? Inquadra un codice con la fotocamera e tocca «Consenti»: arrivano il tuo account e la tua musica.</text>
               <M3Button label="Collega con il telefono" icon="qr" size="md" block @tap="account.login()" />
             </view>
           </template>
 
           <text class="set-label">Con il tuo account Google</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <template v-if="joinReq?.state === 'waiting'">
               <text class="set-row-title">Conferma sull'altro dispositivo</text>
               <text class="set-help">Apri Deep su un dispositivo già collegato con lo stesso account Google e tocca «Consenti». Controlla che il codice sia questo:</text>
@@ -150,14 +150,14 @@ function deviceSub(d: SyncDevice) {
           </view>
 
           <text class="set-label">Oppure con un codice</text>
-          <view class="set-card">
-            <text class="set-help dv-help-top">Lì apri Impostazioni → Dispositivi → «Collega un dispositivo» e scrivi qui il codice che compare.</text>
+          <view class="set-card set-card--pad">
+            <text class="set-help dv-help-top">Sull'altro dispositivo apri Impostazioni, Dispositivi, «Collega un dispositivo». Poi scrivi qui il codice che compare.</text>
             <input class="set-input dv-code-in" :value="code" placeholder="ABCDE-FGHJK" :maxlength="11" @input="(e: any) => (code = e.detail.value)" @confirm="join" />
             <M3Button class="dv-mt" :label="sync.busy ? 'Collego… (fino a 40 secondi)' : 'Collega'" size="md" block :disabled="sync.busy" @tap="join" />
           </view>
 
           <text class="set-label">Oppure è il primo dispositivo</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <text class="set-help dv-help-top">
               I dati si salvano in un Gist segreto sul tuo account GitHub, cifrati. Crea un token con il permesso «gist» (si apre già compilato), copialo e incollalo qui.
             </text>
@@ -175,7 +175,7 @@ function deviceSub(d: SyncDevice) {
         <!-- ------------------------------------------------ attiva -->
         <template v-else>
           <text class="set-label">Questo dispositivo</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <view class="row dv-me">
               <view class="dv-dev-icon"><Icon :name="platformIcon(sync.status.device?.platform)" :size="22" :color="accent" /></view>
               <input class="set-input fill" :value="name" :maxlength="40" @input="(e: any) => (name = e.detail.value)" @blur="saveName" @confirm="saveName" />
@@ -190,7 +190,7 @@ function deviceSub(d: SyncDevice) {
           </view>
 
           <text class="set-label">I tuoi dispositivi</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <text v-if="!sync.devices.length" class="set-help dv-help-top">Nessun altro dispositivo ancora: collegane uno con il codice qui sotto.</text>
             <view v-for="(d, i) in sync.devices" :key="d.id" class="dv-dev" :class="{ 'hairline-top': i > 0 }">
               <view class="row dv-dev-head">
@@ -216,12 +216,12 @@ function deviceSub(d: SyncDevice) {
           </view>
 
           <text class="set-label">Collega un dispositivo</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <template v-if="sync.pairCode">
               <view class="dv-code-card" @tap="copyCode">
                 <text class="dv-code">{{ prettyCode(sync.pairCode) }}</text>
               </view>
-              <text class="set-help">Sull'altro dispositivo: Impostazioni → Dispositivi → scrivi questo codice. Vale 10 minuti, tieni aperta questa pagina.</text>
+              <text class="set-help">Sull'altro dispositivo: apri Impostazioni, poi Dispositivi, e scrivi questo codice. Vale 10 minuti, tieni aperta questa pagina.</text>
             </template>
             <template v-else>
               <text class="set-help dv-help-top">Su un computer basta toccare «Collega con il telefono» e inquadrare il codice che compare. Per un altro telefono usa il codice qui sotto.</text>
@@ -256,8 +256,8 @@ function deviceSub(d: SyncDevice) {
 
 <style>
 .dv-hero {
-  margin: 4px 16px 0 16px;
-  padding: 22px 20px;
+  margin: 12px 20px 0 20px;
+  padding: 20px 16px;
   border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
 }
@@ -329,7 +329,7 @@ function deviceSub(d: SyncDevice) {
   font-weight: 500;
 }
 .dv-err {
-  margin: 12px 28px 0 28px;
+  margin: 12px 36px 0 36px;
   font-size: var(--fs-body-s);
   color: var(--md-error);
 }
@@ -347,7 +347,7 @@ function deviceSub(d: SyncDevice) {
   align-items: center;
 }
 .dv-dev {
-  padding: 10px 0;
+  padding: 12px 0;
 }
 .dv-dev-head {
   align-items: center;

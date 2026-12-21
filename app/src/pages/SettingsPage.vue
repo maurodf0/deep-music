@@ -62,7 +62,7 @@ const rows = computed<Row[]>(() => {
       title: 'Dispositivi',
       sub: sync.configured
         ? `${sync.status.device?.name ?? 'Questo dispositivo'} · ${sync.devices.length ? `altri ${sync.devices.length}` : 'nessun altro collegato'}`
-        : 'Stessa libreria e statistiche ovunque, riprendi da un altro dispositivo',
+        : 'Stessa libreria ovunque, riprendi da un altro dispositivo',
       icon: 'devices',
       shape: 'sun',
       tone: 'secondary',
@@ -87,7 +87,7 @@ const rows = computed<Row[]>(() => {
           prefs.state.crossfade ? `dissolvenza ${prefs.state.crossfade} s` : '',
           prefs.state.eq !== 'flat' ? `equalizzatore ${EQ_LABEL[prefs.state.eq]}` : '',
           prefs.state.normalize ? 'volume uniforme' : '',
-          offline.list.tracks.length ? `${offline.list.tracks.length} brani scaricati` : '',
+          offline.list.tracks.length ? `${offline.list.tracks.length === 1 ? '1 brano scaricato' : `${offline.list.tracks.length} brani scaricati`}` : '',
         ],
         'Qualità, equalizzatore e download',
       ),
@@ -136,7 +136,7 @@ function go(path: string) {
           </view>
           <view class="fill set-account-text">
             <text class="set-acc-name" text-maxline="1">{{ account.loggedIn ? account.info.name : 'Ospite' }}</text>
-            <text class="set-row-sub" text-maxline="1">{{ account.loggedIn ? account.info.email || 'Account Google collegato' : 'Accedi con Google per sincronizzare la tua musica' }}</text>
+            <text class="set-row-sub" text-maxline="2">{{ account.loggedIn ? account.info.email || 'Account Google collegato' : 'Accedi con Google per sincronizzare la tua musica' }}</text>
           </view>
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
@@ -155,7 +155,7 @@ function go(path: string) {
             </view>
             <view class="fill set-nav-text">
               <text class="set-row-title">{{ r.title }}</text>
-              <text class="set-row-sub" text-maxline="1">{{ r.sub }}</text>
+              <text class="set-row-sub" text-maxline="2">{{ r.sub }}</text>
             </view>
             <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
           </view>
@@ -173,17 +173,21 @@ function go(path: string) {
   padding: 0 20px;
 }
 .set-label {
-  margin: 28px 28px 8px 28px;
+  margin: 28px 36px 8px 36px;
   font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
   color: var(--md-primary);
 }
 .set-card {
-  margin: 0 16px;
-  padding: 16px 16px;
+  margin: 0 20px;
+  padding: 4px 16px;
   border-radius: var(--shape-card);
   background-color: var(--md-surface-container);
+}
+/* scheda con testo, campi o pulsanti al posto delle righe (le righe hanno già il loro spazio) */
+.set-card--pad {
+  padding: 16px;
 }
 .set-field-label {
   font-size: var(--fs-body-s);
@@ -231,20 +235,23 @@ function go(path: string) {
 }
 .set-row {
   min-height: 56px;
-  padding: 8px 0;
+  padding: 12px 0;
 }
 .set-row-title {
   font-size: var(--fs-body-l);
+  font-weight: 500;
   color: var(--md-on-surface);
 }
 .set-row-sub {
   margin-top: 2px;
   font-size: var(--fs-body-m);
+  line-height: 20px;
   color: var(--md-on-surface-variant);
 }
 .set-badge {
+  margin-left: 16px;
   font-size: var(--fs-body-s);
-  font-weight: 700;
+  font-weight: 500;
   color: var(--label-2);
   padding: 4px 8px;
   border-radius: var(--shape-s);
@@ -270,6 +277,7 @@ function go(path: string) {
 }
 .set-bridge-row {
   margin-top: 12px;
+  margin-bottom: 12px;
 }
 .set-status {
   margin-left: 12px;
@@ -279,14 +287,15 @@ function go(path: string) {
 .set-help {
   margin-top: 12px;
   font-size: var(--fs-body-s);
-  line-height: 17px;
-  color: var(--label-3);
+  line-height: 18px;
+  color: var(--label-2);
 }
 .set-foot {
-  margin-top: 32px;
+  margin: 32px 36px 0 36px;
   text-align: center;
   font-size: var(--fs-body-s);
-  color: var(--label-3);
+  line-height: 18px;
+  color: var(--label-2);
 }
 .set-avatar {
   width: 46px;
@@ -312,23 +321,11 @@ function go(path: string) {
   flex-direction: row;
   align-items: center;
   justify-content: center;
-  height: 50px;
-  margin-top: 8px;
-  border-radius: 25px;
+  height: 56px;
+  margin-top: 4px;
+  margin-bottom: 12px;
+  border-radius: 28px;
   background-color: var(--label);
-}
-.set-google-g {
-  width: 24px;
-  height: 24px;
-  border-radius: 12px;
-  align-items: center;
-  justify-content: center;
-  background-image: linear-gradient(135deg, #4285f4 0%, #34a853 35%, #fbbc05 65%, #ea4335 100%);
-}
-.set-google-g-text {
-  font-size: var(--fs-body-l);
-  font-weight: 800;
-  color: var(--label);
 }
 .set-google-text {
   margin-left: 12px;
@@ -339,18 +336,19 @@ function go(path: string) {
 .set-chips {
   flex-wrap: wrap;
   margin-top: 12px;
+  margin-bottom: -8px;
 }
 .set-chip {
-  height: 34px;
+  height: 40px;
   padding: 0 16px;
   margin: 0 8px 8px 0;
-  border-radius: 17px;
+  border-radius: 20px;
   justify-content: center;
   background-color: var(--surface-2);
 }
 .set-chip-text {
-  font-size: var(--fs-body-l);
-  font-weight: 600;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
 }
 .set-input--gap {
   margin-top: 8px;
@@ -373,8 +371,8 @@ function go(path: string) {
   background-color: transparent;
 }
 .set-acc {
-  margin: 16px 16px 0 16px;
-  padding: 16px 16px;
+  margin: 16px 20px 0 20px;
+  padding: 16px;
   border-radius: var(--shape-sheet);
   background-color: var(--md-surface-container-high);
 }
@@ -410,10 +408,10 @@ function go(path: string) {
 }
 /* titolo di una sezione dentro le pagine-gruppo (Ascolto, Account, Aiuto e info) */
 .set-group {
-  margin: 40px 20px 0 20px;
+  margin: 40px 20px 12px 20px;
   font-size: var(--fs-title-l);
   color: var(--label);
-  font-weight: 700;
+  font-weight: 500;
 }
 .set-tile + .fill {
   margin-left: 16px;
@@ -452,18 +450,30 @@ function go(path: string) {
 .set-ok {
   color: #34d399;
 }
+.set-bl {
+  align-items: flex-start;
+  padding: 4px 0;
+}
+.set-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  margin-right: 12px;
+  border-radius: 3px;
+  background-color: var(--md-primary);
+}
 .set-bullet {
-  font-size: var(--fs-body-l);
+  flex: 1;
+  font-size: var(--fs-body-m);
   line-height: 20px;
   color: var(--label-2);
-  margin: 4px 0;
 }
 .set-faq {
   padding: 16px 0;
 }
 .set-faq-a {
   margin-top: 8px;
-  font-size: var(--fs-body-l);
+  font-size: var(--fs-body-m);
   line-height: 20px;
   color: var(--label-2);
 }
@@ -471,13 +481,13 @@ function go(path: string) {
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin: 16px 16px 0 16px;
-  padding: 20px;
+  margin: 16px 20px 0 20px;
+  padding: 16px;
   border-radius: var(--shape-card);
 }
 .set-guide-t {
   font-size: var(--fs-title-m);
-  font-weight: 800;
+  font-weight: 600;
   color: var(--label);
 }
 .set-guide-s {
@@ -507,6 +517,6 @@ function go(path: string) {
 .set-about-ver {
   margin-top: 4px;
   font-size: var(--fs-body-s);
-  color: var(--label-3);
+  color: var(--label-2);
 }
 </style>

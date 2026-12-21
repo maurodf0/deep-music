@@ -31,7 +31,7 @@ import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { CHRISTMAS_RED, christmasPalette, isChristmasCollection, useChristmas } from '../services/christmas'
 import { fetchPalette, prefetchPalette, rememberPalette } from '../services/palettes'
-import { artistNames, formatDuration, formatTime, fitFont } from '../utils/format'
+import { artistNames, formatDuration, formatTime, fitFont, nTracks } from '../utils/format'
 import { iconLabel } from '../utils/a11y'
 
 defineOptions({ name: 'CollectionPage' })
@@ -90,7 +90,7 @@ const view = computed(() => {
     return {
       title: isOff ? 'Scaricati' : sp!.title,
       kicker: isOff ? `Sul telefono · ${offline.sizeLabel}` : 'Creata per te da Deep',
-      footer: `${tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      footer: `${nTracks(tracks.length)}${secs ? ' · ' + formatDuration(secs) : ''}`,
       images: imgs.length >= 4 ? imgs : imgs.slice(0, 1),
       fallbackColor: color,
       tracks,
@@ -106,7 +106,7 @@ const view = computed(() => {
     return {
       title: 'Brani che ti piacciono',
       kicker: 'Playlist · Tua',
-      footer: `${tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      footer: `${nTracks(tracks.length)}${secs ? ' · ' + formatDuration(secs) : ''}`,
       images: [] as string[],
       fallbackColor: a,
       tracks,
@@ -125,7 +125,7 @@ const view = computed(() => {
     return {
       title: pl.name,
       kicker: 'Playlist · Tua',
-      footer: `${pl.tracks.length} brani${secs ? ' · ' + formatDuration(secs) : ''}`,
+      footer: `${nTracks(pl.tracks.length)}${secs ? ' · ' + formatDuration(secs) : ''}`,
       images: imgs,
       fallbackColor: c?.kind === 'design' ? c.color : pl.color,
       shape: c?.kind === 'design' ? c.shape : undefined,
@@ -146,7 +146,8 @@ const view = computed(() => {
     tracks: d.tracks,
     // playlist di Natale: rossa come il resto dell'app mentre la ascolti
     palette: xmasPage.value ? christmasPalette(d.palette ?? neutralPalette) : (d.palette ?? neutralPalette),
-    artists: d.artists,
+    // YouTube Music mette «N/A» quando la playlist non ha un autore
+    artists: d.artists.filter((a) => a.name && a.name !== 'N/A'),
     description: d.description,
   }
 })
@@ -207,7 +208,7 @@ async function toggleDownload() {
     ui.showToast('Download rimossi')
   } else {
     const n = await offline.download(tracks)
-    ui.showToast(n ? `Scarico ${n} brani…` : 'Già in download')
+    ui.showToast(n ? `Scarico ${nTracks(n)}…` : 'Già in download')
   }
 }
 
@@ -428,12 +429,12 @@ function openShare() {
 
           <view v-if="view.description" class="cp-desc" @tap="descOpen = !descOpen">
             <text class="cp-desc-text" :text-maxline="descOpen ? undefined : '2'" :style="{ color: surface.text2 }">{{ view.description }}</text>
-            <text v-if="!descOpen" class="cp-desc-more" :style="{ color: surface.text1 }">ALTRO</text>
+            <text v-if="!descOpen" class="cp-desc-more" :style="{ color: surface.text1 }">Altro</text>
           </view>
 
           <!-- segnalibri del programma -->
           <view v-if="showBookmarks.length" class="cp-bm">
-            <text class="cp-bm-h" :style="{ color: surface.text2 }">I TUOI SEGNALIBRI</text>
+            <text class="cp-bm-h" :style="{ color: surface.text2 }">I tuoi segnalibri</text>
             <view v-for="b in showBookmarks" :key="b.id" class="row cp-bm-row" @tap="player.playFrom(b.track, b.pos)">
               <view class="cp-bm-time" :style="{ backgroundColor: surface.chipBg }">
                 <Icon name="bookmarkFill" :size="14" :color="surface.chipText" />
@@ -450,7 +451,7 @@ function openShare() {
               v-if="!view.tracks.length"
               kind="empty"
               :title="kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
-              :message="kind === 'offline' ? 'Tocca ↓ su un album o una playlist per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
+              :message="kind === 'offline' ? 'Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
             />
             <TrackRow
               v-for="(t, i) in view.tracks"
@@ -479,7 +480,7 @@ function openShare() {
 <style>
 .cp-shared {
   align-items: center;
-  margin: 4px 16px 10px 16px;
+  margin: 4px 20px 12px 20px;
   padding: 12px 16px;
   border-radius: var(--shape-card);
 }
@@ -547,16 +548,16 @@ function openShare() {
   min-width: 148px;
 }
 .cp-desc {
-  padding: 20px 24px 0 24px;
+  padding: 20px 20px 0 20px;
 }
 .cp-desc-text {
   font-size: var(--fs-body-s);
-  line-height: 19px;
+  line-height: 18px;
 }
 .cp-desc-more {
   margin-top: 2px;
   font-size: var(--fs-body-s);
-  font-weight: 800;
+  font-weight: 600;
 }
 .cp-tracks {
   margin-top: 16px;
@@ -565,7 +566,7 @@ function openShare() {
   border-top-style: solid;
 }
 .cp-footer {
-  padding: 16px 24px 0 24px;
+  padding: 16px 20px 0 20px;
   font-size: var(--fs-body-s);
 }
 .cp-edit {
@@ -581,6 +582,9 @@ function openShare() {
   border-radius: var(--shape-m);
   font-size: var(--fs-title-m);
   font-weight: 700;
+}
+.cp-input::placeholder {
+  color: var(--md-on-surface-variant);
 }
 .cp-edit-ok {
   width: 44px;
@@ -612,9 +616,8 @@ function openShare() {
 }
 .cp-bm-h {
   margin-bottom: 6px;
-  font-size: var(--fs-label-m);
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
 }
 .cp-bm-row {
   align-items: center;

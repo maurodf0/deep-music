@@ -633,7 +633,7 @@ const blobs = computed(() => {
     </view>
 
     <!-- barra superiore -->
-    <view class="np-top" :style="{ paddingTop: `${top}px` }">
+    <view class="np-top" :style="{ paddingTop: `${top + 6}px` }">
       <view class="np-circle np-circle--sm np-top-btn" :style="topChip" @tap="ui.closeNowPlaying()" :accessibility-element="true" :accessibility-label="iconLabel('chevronDown')">
         <Icon name="chevronDown" :size="24" :color="topIcon" />
       </view>
@@ -739,7 +739,7 @@ const blobs = computed(() => {
               <text v-else-if="prefs.state.lyricsTranslate && sameLanguage" class="np-tr-status" :style="{ color: tone.text3 }">Il testo è già in {{ langLabel.toLowerCase() }}</text>
               <text v-else-if="prefs.state.lyricsTranslate && translation.error.value" class="np-tr-status" :style="{ color: tone.text3 }">Traduzione non disponibile</text>
 
-              <LyricsSkeleton v-if="lyrics.loading.value" :color="rgba(tone.text1, 0.14)" />
+              <LyricsSkeleton v-if="lyrics.loading.value" class="np-lsk" :color="rgba(tone.text1, 0.14)" />
               <view v-else-if="lines.length" class="np-lyrics">
                 <view
                   v-for="(l, i) in lines"
@@ -1395,7 +1395,7 @@ const blobs = computed(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 20px 20px 12px 24px;
+  padding: 20px 20px 12px 20px;
 }
 .np-compact-text {
   flex: 1;
@@ -1447,7 +1447,10 @@ const blobs = computed(() => {
   text-align: center;
 }
 .np-lyrics {
-  padding: 8px 24px;
+  padding: 8px 20px;
+}
+.np-lsk {
+  padding: 0 20px;
 }
 .np-line {
   margin-bottom: 12px;
@@ -1475,7 +1478,7 @@ const blobs = computed(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 0 20px 12px 24px;
+  padding: 0 20px 12px 20px;
 }
 .np-tr-toggle {
   display: flex;
@@ -1563,25 +1566,25 @@ const blobs = computed(() => {
 .np-au-label {
   margin-left: 8px;
   font-size: var(--fs-body-s);
-  font-weight: 700;
-  letter-spacing: 0.4px;
+  font-weight: 500;
 }
 .np-chips {
   flex-wrap: wrap;
   margin-top: 12px;
 }
 .np-chip {
-  height: 38px;
+  height: 40px;
   padding: 0 16px;
   margin: 0 8px 8px 0;
-  border-radius: 19px;
+  border-radius: 20px;
   border-width: 1px;
   border-style: solid;
+  border-color: transparent;
   justify-content: center;
 }
 .np-chip-text {
-  font-size: var(--fs-body-l);
-  font-weight: 600;
+  font-size: var(--fs-body-m);
+  font-weight: 500;
 }
 .np-pop-dim {
   position: absolute;
@@ -1610,8 +1613,10 @@ const blobs = computed(() => {
   margin-bottom: 16px;
 }
 .np-pop-title {
-  font-size: var(--fs-title-l);
-  font-weight: 700;
+  font-family: 'Deep Display';
+  font-size: var(--fs-headline-s);
+  font-weight: normal;
+  letter-spacing: 0.3px;
 }
 .np-pop-sub {
   margin-top: 4px;
@@ -1732,7 +1737,7 @@ const blobs = computed(() => {
   border-style: solid;
 }
 .np-card--bare {
-  margin: 0 16px 0 24px;
+  margin: 0 20px;
   padding: 0;
   border-width: 0;
 }

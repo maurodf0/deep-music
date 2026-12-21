@@ -52,7 +52,7 @@ const titleStyle = computed(() => {
   flex-direction: row;
   align-items: flex-end;
   padding-left: 20px;
-  padding-right: 16px;
+  padding-right: 20px;
   padding-bottom: 8px;
 }
 .lh-actions {

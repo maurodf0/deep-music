@@ -22,7 +22,7 @@ import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
 import { useUpdateStore } from '../stores/update'
 import { mix, rgba } from '../utils/color'
-import { nPlays } from '../utils/format'
+import { nPlays, nTracks } from '../utils/format'
 import { isCreator, refreshCreator, surveyOpen } from '../services/usage'
 import { errorText } from '../utils/errors'
 import { iconLabel } from '../utils/a11y'
@@ -40,6 +40,9 @@ const GROUPS: Record<SettingsGroup, SettingsSection[]> = {
   help: ['help', 'data', 'about'],
 }
 const has = (s: SettingsSection) => GROUPS[props.section].includes(s)
+
+/** «G» ufficiale di Google, nei suoi quattro colori */
+const GOOGLE_G = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>'
 
 const prefs = usePrefsStore()
 const library = useLibraryStore()
@@ -150,7 +153,7 @@ const engineLabel = computed(() =>
 )
 
 /* ----------------------------------------------------------- offline */
-const offlineSummary = computed(() => `${offline.list.tracks.length} brani · ${offline.sizeLabel}`)
+const offlineSummary = computed(() => `${nTracks(offline.list.tracks.length)} · ${offline.sizeLabel}`)
 const spaceSummary = computed(() => {
   const st = offline.list.settings
   const rules = [st?.limitMb ? `massimo ${st.limitMb >= 1024 ? st.limitMb / 1024 + ' GB' : st.limitMb + ' MB'}` : '', st?.cleanDays ? `pulizia dopo ${st.cleanDays} giorni` : '']
@@ -251,7 +254,7 @@ const FAQ = [
   },
   {
     q: 'Posso ascoltare senza connessione?',
-    a: 'Sì: tocca ↓ in un album o in una playlist, oppure «Scarica» dal menu ⋯ di un brano. I brani scaricati sono in Libreria → Scaricati e funzionano anche in Android Auto.',
+    a: 'Sì: apri un album o una playlist e tocca il pulsante per scaricare, oppure scegli «Scarica» dal menu ⋯ di un brano. I brani scaricati sono in Libreria, alla voce Scaricati, e funzionano anche in Android Auto.',
   },
   {
     q: 'Come uso Android Auto?',
@@ -267,7 +270,7 @@ const FAQ = [
   },
   {
     q: 'Come cambio i colori?',
-    a: 'In Impostazioni → Aspetto: accento fisso, personalizzato o preso dalla copertina in riproduzione, pagine colorate o scure, stile del player.',
+    a: 'In Impostazioni, poi Aspetto: accento fisso, personalizzato o preso dalla copertina in riproduzione, pagine colorate o scure, stile del player.',
   },
   {
     q: 'Come personalizzo la Home?',
@@ -417,24 +420,24 @@ const SERVICES = [
                 </view>
               </view>
               <view v-if="account.available()" class="set-google" @tap="login">
-                <view class="set-google-g"><text class="set-google-g-text">G</text></view>
+                <svg :content="GOOGLE_G" style="width: 20px; height: 20px" />
                 <text class="set-google-text">{{ account.busy ? 'Accesso in corso…' : 'Accedi con Google' }}</text>
               </view>
             </template>
           </view>
           <text class="set-label">Cosa cambia con l'account</text>
-          <view class="set-card">
-            <text class="set-bullet">• Home e consigli personalizzati da YouTube Music</text>
-            <text class="set-bullet">• La cronologia di YouTube Music entra nelle statistiche</text>
-            <text class="set-bullet">• I «Mi piace» e le playlist si sincronizzano in entrambe le direzioni</text>
-            <text class="set-bullet">• La password resta su Google: Deep riceve solo il permesso di accesso</text>
+          <view class="set-card set-card--pad">
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Home e consigli personalizzati da YouTube Music</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">La cronologia di YouTube Music entra nelle statistiche</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">I «Mi piace» e le playlist si sincronizzano in entrambe le direzioni</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">La password resta su Google: Deep riceve solo il permesso di accesso</text></view>
           </view>
         </template>
 
         <!-- ============================================ riproduzione -->
         <template v-if="has('playback')">
           <text class="set-label set-label--first">Dissolvenza tra i brani</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <text class="set-row-sub">Il brano successivo entra mentre quello attuale sfuma. Non si applica con «Ripeti brano» e con il Chromecast.</text>
             <view class="row set-chips">
               <view v-for="c in CROSSFADE" :key="c" class="set-chip" :style="prefs.state.crossfade === c ? chipOn : undefined" @tap="setCrossfade(c)">
@@ -459,7 +462,7 @@ const SERVICES = [
             <view class="row set-row" @tap="prefs.state.endlessPlay = !prefs.state.endlessPlay">
               <view class="fill">
                 <text class="set-row-title">Continua con brani simili</text>
-                <text class="set-row-sub">Finita una playlist o un album la musica non si ferma: Deep prosegue con brani simili. Con 👍 e 👎 nel player scegli cosa arriva dopo.</text>
+                <text class="set-row-sub">Finita una playlist o un album la musica non si ferma: Deep prosegue con brani simili. Con i pollici nel player scegli cosa arriva dopo.</text>
               </view>
               <M3Switch :on="prefs.state.endlessPlay" />
             </view>
@@ -550,8 +553,8 @@ const SERVICES = [
           </template>
 
           <text class="set-label">Timer di spegnimento</text>
-          <view class="set-card">
-            <text class="set-row-sub">Si imposta dal player: pulsante con i cursori → Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>
+          <view class="set-card set-card--pad">
+            <text class="set-row-sub">Si imposta dal player: tocca il pulsante con i cursori e scegli il Timer. Negli ultimi secondi il volume scende piano prima della pausa.</text>
           </view>
 
           <text class="set-label">Qualità e motore</text>
@@ -578,7 +581,7 @@ const SERVICES = [
 
         <template v-if="has('playback')">
           <text class="set-label">Non propormi</text>
-          <view class="set-card">
+          <view class="set-card set-card--pad">
             <text v-if="!library.state.hiddenTracks.length && !library.state.hiddenArtists.length" class="set-row-sub">Nessun brano o artista nascosto. Dal menu ⋯ di un brano scegli «Non propormi…»: non comparirà più in radio, mix e riproduzione casuale.</text>
             <view v-for="(h, i) in library.state.hiddenArtists" :key="'a' + h.id" class="row set-row" :class="{ 'hairline-top': i > 0 }">
               <view class="set-hid-icon"><Icon name="user" :size="20" :color="ink.secondary" /></view>
@@ -602,7 +605,7 @@ const SERVICES = [
         <!-- =============================================== offline -->
         <template v-if="has('offline')">
           <text class="set-group">Download</text>
-          <view class="set-card set-card--first">
+          <view class="set-card">
             <view class="row set-row" @tap="openDownloads">
               <view class="set-tile">
                 <M3Shape class="set-tile-shape" name="clover" :size="44" :color="prefs.scheme.tertiaryContainer" />
@@ -626,11 +629,11 @@ const SERVICES = [
             </view>
           </view>
           <text class="set-label">Come funziona</text>
-          <view class="set-card">
-            <text class="set-bullet">• Tocca ↓ in un album o in una playlist, oppure «Scarica» dal menu ⋯ di un brano</text>
-            <text class="set-bullet">• Un brano occupa circa 3–4 MB</text>
-            <text class="set-bullet">• I brani scaricati suonano senza rete, anche in Android Auto e con il Chromecast</text>
-            <text class="set-bullet">• Se un download non riesce, Deep riprova da solo fino a tre volte</text>
+          <view class="set-card set-card--pad">
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Apri un album o una playlist e tocca il pulsante per scaricare, oppure scegli «Scarica» dal menu ⋯ di un brano</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Un brano occupa circa 3–4 MB</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">I brani scaricati suonano senza rete, anche in Android Auto e con il Chromecast</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Se un download non riesce, Deep riprova da solo fino a tre volte</text></view>
           </view>
         </template>
 
@@ -657,7 +660,7 @@ const SERVICES = [
 
         <template v-if="has('lastfm')">
           <text class="set-group">Last.fm</text>
-          <view class="set-card set-card--first">
+          <view class="set-card" :class="{ 'set-card--pad': !lfm.user }">
             <view v-if="lfm.user" class="row set-row">
               <view class="set-avatar" :style="{ backgroundColor: '#d51007' }"><Icon name="scrobble" :size="22" :color="ink.primary" /></view>
               <view class="fill set-account-text">
@@ -681,18 +684,18 @@ const SERVICES = [
             </template>
           </view>
           <text class="set-label">Cos'è lo scrobbling</text>
-          <view class="set-card">
-            <text class="set-bullet">• Ogni brano ascoltato per almeno metà (o 4 minuti) finisce sul tuo profilo Last.fm</text>
-            <text class="set-bullet">• Statistiche a vita su tutte le app e i dispositivi, consigli e classifiche con gli amici</text>
-            <text class="set-bullet">• Senza connessione gli scrobble restano in coda e partono appena torna la rete</text>
-            <text class="set-bullet">• La chiave API si crea una volta sola, gratis; puoi condividerla con i tuoi amici</text>
+          <view class="set-card set-card--pad">
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Ogni brano ascoltato per almeno metà (o 4 minuti) finisce sul tuo profilo Last.fm</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Statistiche a vita su tutte le app e i dispositivi, consigli e classifiche con gli amici</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Senza connessione gli scrobble restano in coda e partono appena torna la rete</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">La chiave API si crea una volta sola, gratis; puoi condividerla con i tuoi amici</text></view>
           </view>
         </template>
 
         <!-- «Che brano è?»: chiave facoltativa del servizio di riconoscimento -->
         <template v-if="has('lastfm') && platform === 'Android'">
           <text class="set-group">Che brano è?</text>
-          <view class="set-card set-card--first">
+          <view class="set-card">
             <view class="row set-row">
               <view class="fill">
                 <text class="set-row-title">Riconoscimento dei brani</text>
@@ -753,11 +756,11 @@ const SERVICES = [
         <template v-if="has('data')">
           <text class="set-group">Privacy e dati</text>
           <text class="set-label set-label--first">Cosa salva Deep</text>
-          <view class="set-card">
-            <text class="set-bullet">• Cronologia degli ascolti ({{ nPlays(playCount) }}), libreria, playlist e preferenze</text>
-            <text class="set-bullet">• Tutto resta nella memoria privata dell'app su questo telefono</text>
-            <text class="set-bullet">• Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text>
-            <text class="set-bullet">• Con l'account Google, il permesso di accesso resta solo sul telefono</text>
+          <view class="set-card set-card--pad">
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Cronologia degli ascolti ({{ nPlays(playCount) }}), libreria, playlist e preferenze</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Tutto resta nella memoria privata dell'app su questo telefono</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Con l'account Google, il permesso di accesso resta solo sul telefono</text></view>
           </view>
           <text class="set-label">Statistiche d'uso anonime</text>
           <view class="set-card">
@@ -773,10 +776,10 @@ const SERVICES = [
               <Icon :name="usageMore ? 'chevronUp' : 'chevronDown'" :size="16" :color="prefs.accent.colors[0]" />
             </view>
             <template v-if="usageMore">
-              <text class="set-bullet">• Una volta al giorno: quali funzioni e pagine hai usato e quante volte</text>
-              <text class="set-bullet">• Piattaforma, versione e quali impostazioni hai cambiato (solo sì o no)</text>
-              <text class="set-bullet">• Mai brani, ricerche, nomi, account o posizione</text>
-              <text class="set-bullet">• Cifrato sul telefono: lo legge solo chi ha creato l'app</text>
+              <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Una volta al giorno: quali funzioni e pagine hai usato e quante volte</text></view>
+              <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Piattaforma, versione e quali impostazioni hai cambiato (solo sì o no)</text></view>
+              <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Mai brani, ricerche, nomi, account o posizione</text></view>
+              <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Cifrato sul telefono: lo legge solo chi ha creato l'app</text></view>
             </template>
           </view>
           <view class="set-card set-card--gap">
@@ -821,7 +824,7 @@ const SERVICES = [
           </template>
           <template v-else-if="creatorForm">
             <text class="set-label">Chiave del creatore</text>
-            <view class="set-card">
+            <view class="set-card set-card--pad">
               <text class="set-field-label">Incolla la chiave privata delle statistiche (43 caratteri). Resta cifrata su questo dispositivo.</text>
               <input class="set-input" :value="creatorDraft" placeholder="Chiave" type="password" @input="(e: any) => (creatorDraft = e.detail.value)" @confirm="saveCreator" />
               <view class="row set-bridge-row">
@@ -865,15 +868,15 @@ const SERVICES = [
             </view>
           </view>
           <text class="set-label">Motore</text>
-          <view class="set-card">
-            <text class="set-bullet">• Interfaccia: Vue Lynx</text>
-            <text class="set-bullet">• Motore YouTube Music integrato nell'app (nessun server esterno)</text>
-            <text class="set-bullet">• Audio: Media3 / ExoPlayer, Android Auto, Chromecast</text>
+          <view class="set-card set-card--pad">
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Interfaccia: Vue Lynx</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Motore YouTube Music integrato nell'app (nessun server esterno)</text></view>
+            <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Audio: Media3 / ExoPlayer, Android Auto, Chromecast</text></view>
           </view>
 
           <template v-if="!standalone">
             <text class="set-label">Server bridge (sviluppo)</text>
-            <view class="set-card">
+            <view class="set-card set-card--pad">
               <text class="set-field-label">Indirizzo del bridge YouTube Music</text>
               <input class="set-input" :value="bridgeDraft" placeholder="http://192.168.1.10:8787" @input="(e: any) => (bridgeDraft = e.detail.value)" @confirm="testBridge" />
               <view class="row set-bridge-row">

@@ -6,6 +6,7 @@
  * quel colore) e le copertine in bianco e nero danno uno schema grigio, mai
  * una tinta inventata. Per ora solo tema scuro.
  */
+import { contrast } from './color'
 import { argbFromHex, hexFromArgb, Hct, SchemeContent, TonalPalette } from '@material/material-color-utilities'
 
 export interface M3Scheme {
@@ -90,6 +91,32 @@ export const NEUTRAL_SEED = '#808080'
  */
 export type ColorStyle = 'material' | 'vivid'
 
+/** testo e contenitore su cui sta: contrasto minimo garantito */
+const ON_CONTAINER = [
+  ['onPrimaryContainer', 'primaryContainer'],
+  ['onSecondaryContainer', 'secondaryContainer'],
+  ['onTertiaryContainer', 'tertiaryContainer'],
+  ['onPrimary', 'primary'],
+] as const satisfies readonly (readonly [keyof M3Scheme, keyof M3Scheme])[]
+const MIN_CONTRAST = 6
+
+/** Stessa tinta, schiarita o scurita finché si legge bene sul fondo dato. */
+function readableOn(fg: string, bg: string): string {
+  if (contrast(fg, bg) >= MIN_CONTRAST) return fg
+  const c = Hct.fromInt(argbFromHex(fg))
+  const palette = TonalPalette.fromHueAndChroma(c.hue, c.chroma)
+  const from = Math.round(c.tone)
+  let best = fg
+  for (const step of contrast('#ffffff', bg) >= contrast('#000000', bg) ? [2, -2] : [-2, 2]) {
+    for (let t = from; t >= 0 && t <= 100; t += step) {
+      const hex = hexFromArgb(palette.tone(t))
+      if (contrast(hex, bg) > contrast(best, bg)) best = hex
+      if (contrast(hex, bg) >= MIN_CONTRAST) return hex
+    }
+  }
+  return best
+}
+
 const cache = new Map<string, M3Scheme>()
 
 /** Schema scuro dal colore della copertina (memorizzato: si ricalcola solo per colori nuovi). */
@@ -102,6 +129,8 @@ export function m3Scheme(seed: string | undefined | null, style: ColorStyle = 'm
   const out = { seed: hex } as M3Scheme
   for (const r of ROLES) out[r] = hexFromArgb(s[r])
   if (style === 'vivid') vivify(out, hex)
+  // «Content» lascia i testi sui contenitori poco staccati: si portano a un contrasto comodo
+  for (const [fg, bg] of ON_CONTAINER) out[fg] = readableOn(out[fg], out[bg])
   if (cache.size > 300) cache.delete(cache.keys().next().value as string)
   cache.set(key, out)
   return out

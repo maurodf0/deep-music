@@ -259,9 +259,9 @@ const ORBIT_POS = [
       <view v-else-if="i === 1" class="ob-fill">
         <view class="row ob-constellation cascade">
           <view v-if="!constellation.length" class="row">
-            <M3Shape name="cookie9" :size="44" :color="m.surfaceContainerHighest" :spin="still ? 0 : 30" />
-            <M3Shape name="clover" :size="44" :color="m.surfaceContainerHigh" :spin="still ? 0 : 36" :reverse="true" />
-            <M3Shape name="pill" :size="44" :color="m.surfaceContainerHighest" />
+            <M3Shape name="cookie9" :size="44" :color="m.primaryContainer" :spin="still ? 0 : 30" />
+            <M3Shape name="clover" :size="44" :color="m.secondaryContainer" :spin="still ? 0 : 36" :reverse="true" />
+            <M3Shape name="pill" :size="44" :color="m.tertiaryContainer" />
           </view>
           <view v-for="(s, k) in constellation" :key="s.title" class="ob-star anim-pop" :style="{ marginLeft: k ? '-6px' : '0px' }">
             <M3Shape :name="s.shape" :size="48" :color="s.color" :spin="still || s.shape === 'pill' ? 0 : 20 + k * 4" :reverse="k % 2 === 1" />
@@ -288,6 +288,8 @@ const ORBIT_POS = [
             </view>
           </view>
         </scroll-view>
+        <!-- la lista sfuma sopra i pulsanti: si capisce che continua -->
+        <view class="ob-chips-fade" :style="{ backgroundImage: `linear-gradient(180deg, ${rgba(m.surface, 0)} 0%, ${m.surface} 100%)` }" :user-interaction-enabled="false" />
       </view>
 
       <!-- 2 · il colore segue la copertina -->
@@ -329,7 +331,7 @@ const ORBIT_POS = [
           <view class="ob-emblem-core">
             <M3Shape name="cookie9" :size="200" :color="m.primaryContainer" :spin="still ? 0 : 40" />
             <view class="ob-emblem-logo">
-              <DeepLogo :size="104" :plain="true" />
+              <DeepLogo :size="104" :plain="true" :color="m.onPrimaryContainer" />
             </view>
           </view>
           <view v-for="(s, k) in orbit" :key="s.title" class="ob-orbit anim-pop" :style="{ ...ORBIT_POS[k], animationDelay: `${200 + k * 90}ms` }">
@@ -486,7 +488,12 @@ const ORBIT_POS = [
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  padding-bottom: 12px;
+  padding-bottom: 40px;
+}
+.ob-chips-fade {
+  height: 40px;
+  margin-top: -40px;
+  pointer-events: none;
 }
 .ob-chip {
   height: 44px;

@@ -589,7 +589,7 @@ function openMood(m: MoodChip) {
 .hero2-text {
   position: absolute;
   left: 20px;
-  right: 88px;
+  right: 108px;
   bottom: 20px;
 }
 .hero2-badge {
@@ -683,7 +683,7 @@ function openMood(m: MoodChip) {
   margin-bottom: 16px;
 }
 .resume {
-  margin: 4px 16px 14px 16px;
+  margin: 4px 20px 16px 20px;
   padding: 10px;
   border-radius: var(--shape-card);
   align-items: center;
@@ -717,8 +717,8 @@ function openMood(m: MoodChip) {
   justify-content: center;
 }
 .tip {
-  margin: 4px 16px 14px 16px;
-  padding: 16px 16px 10px 16px;
+  margin: 4px 20px 16px 20px;
+  padding: 16px 16px 12px 16px;
   border-radius: var(--shape-card);
 }
 .tip-head {

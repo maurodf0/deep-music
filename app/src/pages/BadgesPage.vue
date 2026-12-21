@@ -107,7 +107,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
 
 <style>
 .bg-hero {
-  margin: 12px 16px 0 16px;
+  margin: 12px 20px 0 20px;
   padding: 18px;
   border-radius: var(--shape-card);
   align-items: center;
@@ -158,7 +158,7 @@ const pct = (p: number) => `${Math.round(p * 100)}%`
   border-radius: 5px;
 }
 .bg-next {
-  margin: 12px 16px 0 16px;
+  margin: 12px 20px 0 20px;
   padding: 18px;
   border-radius: var(--shape-card);
 }

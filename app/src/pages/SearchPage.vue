@@ -22,6 +22,8 @@ import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { mix, moodColor } from '../utils/color'
 import { artistNames } from '../utils/format'
+import { onPageHide } from '../composables/pageActive'
+import { blurInput } from '../utils/blur'
 import { iconLabel } from '../utils/a11y'
 import { hasVoice, listenVoice } from '../services/voice'
 import { useUiStore } from '../stores/ui'
@@ -84,7 +86,11 @@ watch(input, (q) => {
   }, 220)
 })
 
+/* lasciando la pagina (o scelta una voce) la tastiera si chiude: altrimenti resta sopra la pagina nuova */
+onPageHide(() => blurInput('search-input'))
+
 function submit(q = input.value) {
+  blurInput('search-input')
   const v = q.trim()
   if (!v) return
   input.value = v
@@ -137,6 +143,7 @@ const scheme = useScheme()
       <view class="search-box">
         <Icon name="search" :size="22" :color="ink.secondary" />
         <input
+          id="search-input"
           class="search-input"
           :value="input"
           placeholder="Artisti, brani, album, playlist"
@@ -155,7 +162,7 @@ const scheme = useScheme()
       <!-- suggerimenti mentre si digita -->
       <view v-if="typing" class="suggest">
         <view v-for="q in suggestions.queries" :key="q" class="suggest-row" @tap="submit(q)">
-          <Icon name="search" :size="16" :color="ink.tertiary" />
+          <view class="suggest-ic"><Icon name="search" :size="20" :color="ink.secondary" /></view>
           <text class="suggest-text" text-maxline="1">{{ q }}</text>
         </view>
         <view
@@ -310,7 +317,7 @@ const scheme = useScheme()
   flex-direction: row;
   align-items: center;
   height: 56px;
-  margin: 12px 16px 0 16px;
+  margin: 12px 20px 0 20px;
   padding: 0 12px 0 20px;
   border-radius: 28px;
   background-color: var(--md-surface-container-high);
@@ -324,11 +331,11 @@ const scheme = useScheme()
   caret-color: var(--accent);
 }
 .search-input::placeholder {
-  color: rgba(235, 235, 245, 0.5);
+  color: var(--md-on-surface-variant);
 }
 .search-hear {
   align-items: center;
-  margin: 16px 16px 0 16px;
+  margin: 16px 20px 0 20px;
   padding: 14px 16px;
   border-radius: var(--shape-card);
 }
@@ -366,9 +373,16 @@ const scheme = useScheme()
   min-height: 48px;
   padding: 8px 20px;
 }
+.suggest-ic {
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+}
 .suggest-text {
-  margin-left: 16px;
-  font-size: var(--fs-title-m);
+  flex: 1;
+  margin-left: 12px;
+  font-size: var(--fs-body-l);
 }
 .suggest-item-text {
   flex: 1;
@@ -397,7 +411,7 @@ const scheme = useScheme()
   display: flex;
   flex-direction: row;
   align-items: center;
-  margin: 20px 16px 0 16px;
+  margin: 20px 20px 0 20px;
   padding: 12px 16px 12px 12px;
   border-radius: var(--shape-sheet);
   transition: transform 0.25s cubic-bezier(0.2, 0, 0, 1);

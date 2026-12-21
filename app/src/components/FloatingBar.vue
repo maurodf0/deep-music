@@ -52,8 +52,8 @@ const barStyle = computed(() => ({
   top: 0;
   right: 0;
   z-index: 20;
-  padding-left: 16px;
-  padding-right: 16px;
+  padding-left: 20px;
+  padding-right: 20px;
   display: flex;
   flex-direction: row;
   align-items: center;

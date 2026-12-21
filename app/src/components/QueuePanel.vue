@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue-lynx'
 
 import { usePlayerStore } from '../stores/player'
 import { useUiStore } from '../stores/ui'
-import { artistNames } from '../utils/format'
+import { artistNames, nTracks } from '../utils/format'
 import Artwork from './Artwork.vue'
 import Icon from './Icon.vue'
 import M3Button from './m3/M3Button.vue'
@@ -161,7 +161,7 @@ const endNote = computed(() => {
 
       <view v-if="!rows.length" class="q-empty">
         <text class="q-empty-title">Nessun brano in coda</text>
-        <text class="q-empty-sub" :style="{ color: props.text2 }">{{ endNote }}. Usa "Riproduci dopo" o "Aggiungi in coda" dal menu ⋯ di un brano.</text>
+        <text class="q-empty-sub" :style="{ color: props.text2 }">{{ endNote }}. Usa «Riproduci dopo» o «Aggiungi alla coda» dal menu ⋯ di un brano.</text>
       </view>
 
       <view class="q-list" :style="{ height: `${rows.length * ROW}px` }">
@@ -200,7 +200,7 @@ const endNote = computed(() => {
           </view>
         </view>
       </view>
-      <text v-if="more" class="q-more" :style="{ color: props.text3 }">e altri {{ more }} brani</text>
+      <text v-if="more" class="q-more" :style="{ color: props.text3 }">e altri {{ nTracks(more) }}</text>
       <text v-if="rows.length" class="q-end" :style="{ color: props.text3 }">{{ endNote }}</text>
     </view>
   </scroll-view>
@@ -212,13 +212,12 @@ const endNote = computed(() => {
   width: 100%;
 }
 .q-inner {
-  padding: 4px 16px 24px 16px;
+  padding: 4px 20px 24px 20px;
 }
 .q-label {
   font-size: var(--fs-body-m);
   font-weight: 500;
   letter-spacing: 0.1px;
-  padding: 0 4px;
   color: var(--md-primary);
 }
 .q-label--head {
@@ -226,7 +225,7 @@ const endNote = computed(() => {
 }
 .q-from {
   font-size: var(--fs-body-s);
-  padding: 0 4px 4px 4px;
+  padding: 0 0 4px 0;
 }
 .q-gap {
   width: 8px;
@@ -256,7 +255,7 @@ const endNote = computed(() => {
 .q-row {
   position: absolute;
   left: 0;
-  right: 0;
+  right: -12px;
   height: 64px;
   display: flex;
   flex-direction: row;
@@ -272,7 +271,6 @@ const endNote = computed(() => {
   display: flex;
   flex-direction: row;
   align-items: center;
-  padding: 0 4px;
 }
 .q-text {
   flex: 1;
@@ -288,13 +286,13 @@ const endNote = computed(() => {
   font-size: var(--fs-body-m);
 }
 .q-btn {
-  width: 40px;
+  width: 44px;
   height: 64px;
   align-items: center;
   justify-content: center;
 }
 .q-handle {
-  width: 44px;
+  width: 48px;
 }
 .q-empty {
   padding: 24px 8px;
@@ -306,7 +304,8 @@ const endNote = computed(() => {
 }
 .q-empty-sub {
   margin-top: 8px;
-  font-size: var(--fs-body-l);
+  font-size: var(--fs-body-m);
+  line-height: 20px;
   text-align: center;
 }
 .q-more,
