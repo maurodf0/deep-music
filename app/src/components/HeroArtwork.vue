@@ -62,6 +62,27 @@ function onError(i: number) {
   srcs.value = next
 }
 
+/* la foto di prima resta sotto finché la nuova non è arrivata: niente vuoto */
+const under = ref('')
+const ready = ref(true)
+let underTimer: ReturnType<typeof setTimeout> | null = null
+watch(
+  () => srcs.value[0],
+  (_now, before) => {
+    if (!before) return
+    // se la precedente non era ancora arrivata, sotto resta quella già visibile
+    if (ready.value) under.value = before
+    ready.value = false
+    if (underTimer) clearTimeout(underTimer)
+    underTimer = setTimeout(onLoad, 6000)
+  },
+)
+function onLoad() {
+  ready.value = true
+  if (underTimer) clearTimeout(underTimer)
+  underTimer = setTimeout(() => (under.value = ''), 500)
+}
+
 /** extra di foto sopra il bordo: la foto scende fino a coprirlo, senza mai lasciare un vuoto */
 const EXTRA = computed(() => (props.parallax == null ? 0 : Math.round(H.value * 0.22)))
 const imgStyle = computed(() => {
@@ -88,14 +109,18 @@ const tile = computed(() => Math.round(W / 2))
         @error="onError(i)"
       />
     </view>
-    <image
-      v-else-if="srcs.length"
-      class="hart-img"
-      :src="srcs[0]"
-      mode="aspectFill"
-      :style="imgStyle"
-      @error="onError(0)"
-    />
+    <template v-else-if="srcs.length">
+      <image v-if="under" key="under" class="hart-img" :src="under" mode="aspectFill" :style="imgStyle" />
+      <image
+        :key="srcs[0]"
+        class="hart-img hart-next"
+        :src="srcs[0]"
+        mode="aspectFill"
+        :style="{ ...imgStyle, opacity: ready ? 1 : 0 }"
+        @load="onLoad"
+        @error="onError(0)"
+      />
+    </template>
     <view v-else class="hart-img hart-empty" :style="{ width: `${W}px`, height: `${H}px`, ...tileGradient(fallbackColor, 155) }">
       <view v-if="shape" class="hart-shape" :style="{ right: `${-Math.round(W * 0.16)}px`, top: `${-Math.round(W * 0.06)}px` }">
         <M3Shape :name="shape" :size="Math.round(W * 0.95)" :color="mix(fallbackColor, '#ffffff', 0.32)" />
@@ -120,6 +145,9 @@ const tile = computed(() => Math.round(W / 2))
   position: absolute;
   left: 0;
   top: 0;
+}
+.hart-next {
+  transition: opacity 0.35s ease;
 }
 .hart-mosaic {
   position: absolute;

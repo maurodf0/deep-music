@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, watch } from 'vue-lynx'
 import { animateById } from './utils/measure'
 import { useRouter } from 'vue-router'
 
+import Preload from './components/Preload.vue'
 import TrackChange from './components/TrackChange.vue'
 import CoverFlight from './components/CoverFlight.vue'
 import DesktopBar from './components/DesktopBar.vue'
@@ -394,6 +395,7 @@ onMounted(async () => {
     <view class="route-shell" :class="behindClass" :flatten="false">
       <!-- pagine: ognuna creata una volta nel suo contenitore e mai spostata; cambiare
            pagina vuol dire mostrarne una e nasconderne un'altra (vedi PageStack) -->
+      <Preload />
       <PageStack />
     </view>
 

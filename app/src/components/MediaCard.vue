@@ -4,6 +4,7 @@ import { useUiStore } from '../stores/ui'
 
 import type { CollectionCard, Track } from '../../../shared/music'
 import { prefetchPalette } from '../services/palettes'
+import { prefetchCollection } from '../services/prefetch'
 import { usePrefsStore } from '../stores/prefs'
 import { artistNames } from '../utils/format'
 import Artwork from './Artwork.vue'
@@ -38,7 +39,20 @@ const prefs = usePrefsStore()
 const ui = useUiStore()
 /** id per la transizione condivisa: ripulito, e legato alla scheda */
 const artId = computed(() => `mc-${(props.collection?.id ?? '').replace(/[^A-Za-z0-9_-]/g, '_')}`)
+/* al tocco si prepara la pagina; se è uno scorrimento (il dito si muove) si lascia stare */
+let pressTimer: ReturnType<typeof setTimeout> | null = null
+function press() {
+  if (props.track) return prefetchPalette(props.track.artwork, true)
+  cancelPress()
+  pressTimer = setTimeout(() => props.collection && prefetchCollection(props.collection), 90)
+}
+function cancelPress() {
+  if (pressTimer) clearTimeout(pressTimer)
+  pressTimer = null
+}
 async function tap() {
+  cancelPress()
+  if (props.collection) prefetchCollection(props.collection)
   const c = props.collection
   // album e playlist: la copertina si allarga fino alla pagina (se l'opzione è accesa)
   if (c && c.kind !== 'artist' && !props.wide) await ui.flyCover(artId.value, 10, c.artwork)
@@ -56,7 +70,8 @@ const wideStyle = computed(() => ({
   <view
     class="media-card pressable"
     :style="{ width: `${size}px` }"
-    @touchstart="track && prefetchPalette(track.artwork, true)"
+    @touchstart="press"
+    @touchmove="cancelPress"
     @tap="tap"
   >
     <view v-if="wide" class="media-wide" :style="wideStyle">

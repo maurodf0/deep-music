@@ -12,6 +12,36 @@ const cache = new Map<string, CacheEntry>()
 /** nome della copia salvata (il motore accetta solo lettere, cifre, . _ -) */
 const storeKey = (k: string) => `res-${k.replace(/[^a-z0-9._-]/gi, '_')}`.slice(0, 64)
 
+/** richieste in corso: la pagina si aggancia a quella partita al tocco */
+const inflight = new Map<string, Promise<unknown>>()
+function request<T>(k: string, loader: () => Promise<T>): Promise<T> {
+  let req = inflight.get(k) as Promise<T> | undefined
+  if (!req) {
+    req = loader().then(
+      (value) => {
+        inflight.delete(k)
+        cache.set(k, { data: value, at: Date.now() })
+        return value
+      },
+      (e) => {
+        inflight.delete(k)
+        throw e
+      },
+    )
+    inflight.set(k, req)
+  }
+  return req
+}
+
+/** Prepara in anticipo i dati di una pagina (se non ci sono già, freschi). */
+export function prefetchResource<T>(k: string, loader: () => Promise<T>, staleMs: number) {
+  const hit = cache.get(k)
+  if (hit && Date.now() - hit.at < staleMs) return
+  request(k, loader).catch(() => {
+    // ci riprova la pagina, che mostra l'errore
+  })
+}
+
 export interface Resource<T> {
   data: ShallowRef<T | undefined>
   loading: Ref<boolean>
@@ -55,8 +85,7 @@ export function useResource<T>(
     loading.value = !hit
     error.value = ''
     try {
-      const value = await loader(k)
-      cache.set(k, { data: value, at: Date.now() })
+      const value = await request(k, () => loader(k))
       if (opts.persist) saveState(storeKey(k), value, 2500)
       if (my === token && !disposed) data.value = value
     } catch (e) {
