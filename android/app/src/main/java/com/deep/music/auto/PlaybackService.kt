@@ -117,6 +117,21 @@ class PlaybackService : MediaLibraryService() {
         private fun forCast(items: List<MediaItem>): List<MediaItem> =
             if (CastHub.isCasting) items.map { CastHub.castable(it) } else items
 
+        /**
+         * La coda in riproduzione usa l'indirizzo web della copertina (come quando il
+         * brano parte dall'app): il content:// serve solo a sfogliare in Android Auto.
+         * Senza copertina nel brano si ripiega sulla miniatura del video.
+         */
+        private fun withPlayingArt(items: List<MediaItem>): List<MediaItem> = items.map { m ->
+            val raw = m.mediaMetadata.extras?.getString("art")?.takeIf { it.isNotBlank() }
+                ?: m.mediaMetadata.artworkUri?.takeIf { it.scheme?.startsWith("http") == true }?.toString()
+                ?: AutoTree.videoId(m.mediaId).takeIf { it.isNotBlank() && m.localConfiguration != null }
+                    ?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+            if (raw == null) m else m.buildUpon()
+                .setMediaMetadata(m.mediaMetadata.buildUpon().setArtworkUri(android.net.Uri.parse(raw)).build())
+                .build()
+        }
+
         /** Scelta di un elemento in auto o richiesta vocale: costruisce la coda nativa. */
         override fun onSetMediaItems(
             mediaSession: MediaSession, controller: MediaSession.ControllerInfo,
@@ -130,7 +145,7 @@ class PlaybackService : MediaLibraryService() {
                 else -> AutoTree.queueFor(first.mediaId)
             }
             PlayerHub.markNative()
-            MediaSession.MediaItemsWithStartPosition(forCast(items), idx, 0)
+            MediaSession.MediaItemsWithStartPosition(forCast(withPlayingArt(items)), idx, 0)
         }
 
         override fun onAddMediaItems(
@@ -138,7 +153,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MutableList<MediaItem>> = bg.submit<MutableList<MediaItem>> {
             mediaItems.flatMap { m ->
                 if (m.localConfiguration != null) listOf(m) else AutoTree.queueFor(m.mediaId).first.take(1)
-            }.let { forCast(it) }.toMutableList()
+            }.let { forCast(withPlayingArt(it)) }.toMutableList()
         }
 
         /** "Riprendi" da Android Auto / scheda multimediale di sistema. */
@@ -147,7 +162,7 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = bg.submit<MediaSession.MediaItemsWithStartPosition> {
             val (items, idx) = AutoTree.queueForSearch("")
             PlayerHub.markNative()
-            MediaSession.MediaItemsWithStartPosition(forCast(items), idx, 0)
+            MediaSession.MediaItemsWithStartPosition(forCast(withPlayingArt(items)), idx, 0)
         }
     }
 }
