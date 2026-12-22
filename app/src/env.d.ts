@@ -44,6 +44,17 @@ declare global {
           fadeOutAndPause?(sec: number): void
           /** brani che seguono quello in corso (JSON), per proseguire se l'interfaccia viene chiusa */
           setUpcoming?(tracks: string, radio: boolean): void
+          /** brano successivo già in fila (passaggio senza pause); meta vuoto = nessuno */
+          setNext?(url: string, meta: string): void
+          /** segue l'uscita audio (evento «deepOutput») */
+          watchOutput?(): void
+        }
+        /** File scelti con il selettore di sistema */
+        DeepFiles?: {
+          pick(cb: (name: string) => void): void
+          save(name: string, cb: (result: string) => void): void
+          /** l'importazione continua anche ad app chiusa, con una notifica */
+          importInBackground?(): void
         }
         /** Chromecast: stato con l'evento globale "deepCast" */
         DeepCast?: {

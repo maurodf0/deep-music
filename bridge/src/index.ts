@@ -3,8 +3,9 @@ import { getConnInfo } from '@hono/node-server/conninfo'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { logger } from 'hono/logger'
-import { networkInterfaces } from 'node:os'
+import { networkInterfaces, tmpdir } from 'node:os'
 import { existsSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import type {
@@ -21,6 +22,10 @@ import type {
   TrackCredits,
 } from '../../shared/music.js'
 import { cached, clearCache, HOUR, MIN, persisted } from './cache.js'
+import { backupInfo, makeBackup, parseBackup, restoreBackup, type Backup } from './backup.js'
+import { dropImport, importResult, importStatus, resumeImport, startImport } from './importall.js'
+import { parseLibrary, type ForeignLibrary } from './libraryfile.js'
+import { clearRecent, recentInfo, setRecentLimit } from './audiocache.js'
 import { getCookie, getCookieInfo, setCookie } from './auth.js'
 import { cancelLogin, giveLogin, loginState, startLogin } from './loginlink.js'
 import { relayErrorText } from './relay.js'
@@ -35,7 +40,7 @@ import { artistGenres } from './genre.js'
 import { getPalette, loadPalette } from './palette.js'
 import { keepData } from './shrink.js'
 import { isValidKey, readState, writeState } from './store.js'
-import { getQuality, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
+import { getQuality, keptLoudness, prepareStream, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
 import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
@@ -43,7 +48,7 @@ import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, typ
 import * as lastfm from './lastfm.js'
 import { listCode, newListCode, pullOps, pushOps, type SharedOp } from './sharedlist.js'
 import { recognizeFile, recognizeStatus, setRecognizeToken } from './recognize.js'
-import { enforceLimits, enqueue, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
+import { enforceLimits, enqueue, isOffline, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
 import { getYT, resetYT } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
@@ -703,6 +708,75 @@ app.post('/api/import/text', async (c) => {
   }
 })
 
+/* ------------------------------------ file: libreria di altri servizi e copie */
+
+/**
+ * File scelto dall'utente. Su Android lo copia l'app nella cartella temporanea
+ * (?file=nome); su computer e iPhone la pagina manda direttamente i byte.
+ */
+const TMP = process.env.TMPDIR ?? tmpdir()
+let picked: { library?: ForeignLibrary; backup?: Backup } = {}
+app.post('/api/files/open', async (c) => {
+  const file = c.req.query('file')
+  const name = c.req.query('name') ?? file ?? ''
+  try {
+    let buf: Buffer
+    if (file) {
+      if (!/^import-[\w.-]+$/.test(file) || file.includes('..')) return c.json({ error: 'File non valido' }, 400)
+      const full = path.join(TMP, file)
+      buf = await readFile(full)
+      await rm(full, { force: true })
+    } else buf = Buffer.from(await c.req.arrayBuffer())
+    if (!buf.length) return c.json({ error: 'Il file è vuoto' }, 400)
+    const backup = buf[0] === 0x7b ? parseBackup(buf.toString('utf8')) : null
+    if (backup) {
+      picked = { backup }
+      return c.json({ kind: 'backup', ...backupInfo(backup) })
+    }
+    const library = parseLibrary(name, buf)
+    picked = { library }
+    return c.json({
+      kind: 'library',
+      playlists: library.playlists.length,
+      tracks: library.playlists.reduce((n, p) => n + p.tracks.length, 0),
+      liked: library.liked.length,
+      saved: library.albums.length + library.artists.length,
+    })
+  } catch (e) {
+    return c.json({ error: e instanceof Error ? e.message : 'File non leggibile' }, 400)
+  }
+})
+
+app.post('/api/import/library', (c) => {
+  if (!picked.library) return c.json({ error: 'Scegli prima il file' }, 400)
+  const st = startImport(picked.library)
+  picked = {}
+  return c.json(st)
+})
+app.get('/api/import/library', (c) => c.json(importStatus()))
+app.get('/api/import/library/result', (c) => c.json(importResult() ?? { error: 'non ancora pronta' }, importResult() ? 200 : 409))
+app.delete('/api/import/library', (c) => c.json(dropImport()))
+
+/** Copia di sicurezza: su Android un file da salvare dove vuoi, altrove si scarica. */
+app.post('/api/backup', async (c) => {
+  const b = await makeBackup()
+  // data del posto in cui sei, non UTC
+  const d = new Date()
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+  const name = `Deep-copia-${day}.json`
+  await mkdir(TMP, { recursive: true })
+  await writeFile(path.join(TMP, name), JSON.stringify(b))
+  return c.json({ name, ...backupInfo(b) })
+})
+app.get('/api/backup', async (c) => c.json(await makeBackup()))
+app.post('/api/backup/restore', async (c) => {
+  if (!picked.backup) return c.json({ error: 'Scegli prima il file' }, 400)
+  const b = picked.backup
+  picked = {}
+  await restoreBackup(b, async (k, v) => writeState(k, await beforeLocalWrite(k, v)))
+  return c.json({ ok: true })
+})
+
 /** Numero tra "•" e "ascoltatori" nel sottotitolo del risultato artista ("36,2 Mln"). */
 async function monthlyListeners(artistId: string, name: string): Promise<string | undefined> {
   try {
@@ -1026,6 +1100,8 @@ app.get('/api/stream/:videoId/loudness', async (c) => {
   const id = c.req.param('videoId')
   const off = offlineLoudness(id)
   if (off !== null) return c.json({ loudnessDb: off ?? null })
+  const mem = keptLoudness(id)
+  if (mem !== undefined) return c.json({ loudnessDb: mem })
   try {
     const s = await resolveStream(id)
     return c.json({ loudnessDb: s.loudnessDb ?? null })
@@ -1034,8 +1110,21 @@ app.get('/api/stream/:videoId/loudness', async (c) => {
   }
 })
 
+/** Memoria degli ultimi ascolti (audiocache.ts): spazio usato, limite, svuota. */
+app.get('/api/recent', (c) => c.json(recentInfo()))
+app.put('/api/recent', async (c) => c.json(setRecentLimit((await c.req.json<{ limitMb: number }>()).limitMb)))
+app.delete('/api/recent', (c) => c.json(clearRecent()))
+
+/** Il prossimo brano, o il primo di un album aperto: pronto prima del tocco. */
+app.post('/api/stream/:videoId/prepare', async (c) => {
+  const id = c.req.param('videoId')
+  if (isOffline(id)) return c.json({ ok: true })
+  return c.json({ ok: await prepareStream(id).then(() => true, () => false) })
+})
+
 /** Qualità audio del motore: standard | high | max (vale anche per Android Auto). */
 app.get('/api/quality', async (c) => {
+  // cambia con l'account: il login svuota la cache
   const available = await cached('quality:probe', 30 * MIN, probeQuality).catch(() => null)
   return c.json({ quality: getQuality(), available })
 })
@@ -1357,6 +1446,7 @@ app.post('/api/update/apply', async (c) => {
 /* -------------------------------------------------------------------- start */
 
 // Nelle app sempre 127.0.0.1, tranne Android con Chromecast (0.0.0.0, filtrato da guard.ts).
+resumeImport()
 serve({ fetch: app.fetch, port, hostname: process.env.HOST ?? (locked ? '127.0.0.1' : '0.0.0.0') }, () => {
   const lan = Object.values(networkInterfaces())
     .flat()

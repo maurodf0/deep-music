@@ -108,8 +108,98 @@ object PlayerHub {
                 if (gain != 1f) { gain = 1f; if (!fading && active === exo) exo.volume = userVolume }
                 emitExternal(item)
             }
+            if (mode == Mode.APP && item != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) advanced(item)
             DeepWidget.refresh(appContext)
         }
+    }
+
+    /* ------------------------------------------------ passaggi senza pause */
+    /**
+     * Il brano dopo è già nella fila del player: finito quello in corso parte
+     * senza vuoti (dischi dal vivo, album mixati). La coda resta dell'interfaccia:
+     * qui c'è al massimo un brano in più, e al passaggio la si avvisa.
+     */
+    private var nextGain = 1f
+
+    fun setNext(url: String, meta: JSONObject?) = main.post {
+        if (!ready || mode != Mode.APP || CastHub.isCasting || active !== exo) return@post
+        val at = exo.currentMediaItemIndex + 1
+        if (exo.mediaItemCount > at) exo.removeMediaItems(at, exo.mediaItemCount)
+        // con la dissolvenza il brano dopo entra dall'altro player
+        if (meta == null || crossfade > 0 || exo.mediaItemCount == 0 || exo.playbackState == Player.STATE_ENDED) return@post
+        nextGain = meta.optDouble("gain", 1.0).toFloat().coerceIn(0.1f, 1f)
+        exo.addMediaItem(itemFor(url, meta))
+    }
+
+    private fun advanced(item: MediaItem) {
+        if (active === exo) {
+            gain = nextGain
+            if (!fading) exo.volume = userVolume * gain
+            if (exo.currentMediaItemIndex > 0) exo.removeMediaItems(0, exo.currentMediaItemIndex)
+        }
+        fadeRequested = false
+        val id = AutoTree.videoId(item.mediaId)
+        if (JsEvents.isAlive) {
+            emit(JSONObject().put("type", "advanced").put("id", id))
+            return
+        }
+        // interfaccia chiusa: questo brano è già partito, la coda nativa continua dal seguente
+        runCatching {
+            val q = org.json.JSONArray(upcoming)
+            if (q.length() > 0 && q.getJSONObject(0).optString("id") == id) {
+                q.remove(0)
+                upcoming = q.toString()
+            }
+        }
+    }
+
+    /* ------------------------------------------------------ uscita audio */
+    private var outputs: android.media.AudioDeviceCallback? = null
+    private var lastOutput = ""
+
+    fun watchOutput() = main.post {
+        if (!ready) return@post
+        val am = appContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        lastOutput = ""
+        if (outputs == null) {
+            val cb = object : android.media.AudioDeviceCallback() {
+                // appena collegate le cuffie il sistema ci mette un attimo a spostare l'audio
+                override fun onAudioDevicesAdded(d: Array<out android.media.AudioDeviceInfo>?) { main.postDelayed({ emitOutput(am) }, 400) }
+                override fun onAudioDevicesRemoved(d: Array<out android.media.AudioDeviceInfo>?) { main.postDelayed({ emitOutput(am) }, 400) }
+            }
+            am.registerAudioDeviceCallback(cb, main)
+            outputs = cb
+        }
+        emitOutput(am)
+    }
+
+    private fun kindOf(type: Int): String = when (type) {
+        android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, android.media.AudioDeviceInfo.TYPE_HEARING_AID,
+        26 /* BLE_HEADSET */, 27 /* BLE_SPEAKER */, 30 /* BLE_BROADCAST */ -> "bluetooth"
+        android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES, android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET,
+        android.media.AudioDeviceInfo.TYPE_USB_HEADSET, android.media.AudioDeviceInfo.TYPE_USB_DEVICE,
+        android.media.AudioDeviceInfo.TYPE_LINE_ANALOG, android.media.AudioDeviceInfo.TYPE_LINE_DIGITAL,
+        android.media.AudioDeviceInfo.TYPE_AUX_LINE, android.media.AudioDeviceInfo.TYPE_DOCK -> "wired"
+        android.media.AudioDeviceInfo.TYPE_BUS, 25 /* REMOTE_SUBMIX: Android Auto */ -> "car"
+        else -> "speaker"
+    }
+
+    private fun emitOutput(am: AudioManager) {
+        val found = runCatching {
+            if (Build.VERSION.SDK_INT >= 33) {
+                val a = android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build()
+                am.getAudioDevicesForAttributes(a)
+            } else am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
+        }.getOrDefault(emptyList())
+        // prima di Android 13 il sistema elenca tutto: vince ciò che è collegato
+        val order = listOf("bluetooth", "wired", "car", "speaker")
+        val d = found.minByOrNull { order.indexOf(kindOf(it.type)) }
+        val kind = d?.let { kindOf(it.type) } ?: "speaker"
+        val name = if (kind == "bluetooth") d?.productName?.toString().orEmpty() else ""
+        if ("$kind|$name" == lastOutput) return
+        lastOutput = "$kind|$name"
+        JsEvents.send("deepOutput", JSONObject().put("kind", kind).put("name", name).toString())
     }
 
     private fun newExo(): ExoPlayer {

@@ -37,6 +37,11 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     @LynxMethod fun setPlayback(rate: Double, skipSilence: Boolean) = PlayerHub.setPlayback(rate.toFloat(), skipSilence)
     /** timer di spegnimento: sfuma e mette in pausa */
     @LynxMethod fun fadeOutAndPause(sec: Double) = PlayerHub.fadeOutAndPause(sec)
+    /** brano successivo già in fila, per passare senza pause; meta vuoto = nessuno */
+    @LynxMethod fun setNext(url: String, meta: String) =
+        PlayerHub.setNext(url, if (meta.isEmpty()) null else runCatching { JSONObject(meta) }.getOrNull())
+    /** avvisa quando cambia l'uscita audio (evento «deepOutput»), subito e poi a ogni cambio */
+    @LynxMethod fun watchOutput() = PlayerHub.watchOutput()
     /** brani che seguono quello in corso (JSON): servono se l'interfaccia viene chiusa */
     @LynxMethod fun setUpcoming(tracks: String, radio: Boolean) = PlayerHub.setUpcoming(tracks, radio)
 }

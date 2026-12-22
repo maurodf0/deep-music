@@ -201,6 +201,50 @@ class MainActivity : ComponentActivity() {
         runCatching { speech.launch(i) }.onFailure { JsEvents.send("deepVoice", "{\"error\":\"unavailable\"}") }
     }
 
+    /* ------------------------------------------------------------- file */
+    /** cartella temporanea del motore (TMPDIR in android/node/main.mjs) */
+    private val engineTmp get() = java.io.File(filesDir, "tmp").apply { mkdirs() }
+    private var picked: ((String) -> Unit)? = null
+    private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val done = picked ?: return@registerForActivityResult
+        picked = null
+        if (uri == null) return@registerForActivityResult done("")
+        Thread {
+            val out = java.io.File(engineTmp, "import-${System.currentTimeMillis()}")
+            val name = runCatching {
+                contentResolver.openInputStream(uri)!!.use { i -> out.outputStream().use { i.copyTo(it) } }
+                out.name
+            }.getOrElse { out.delete(); "" }
+            runOnUiThread { done(name) }
+        }.start()
+    }
+
+    fun pickFile(done: (String) -> Unit) {
+        picked?.invoke("")
+        picked = done
+        // i file scaricati dal browser arrivano con i tipi più vari
+        runCatching { picker.launch(arrayOf("*/*")) }.onFailure { picked = null; done("") }
+    }
+
+    private var saving: Pair<java.io.File, (String) -> Unit>? = null
+    private val saver = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        val (file, done) = saving ?: return@registerForActivityResult
+        saving = null
+        if (uri == null) { file.delete(); return@registerForActivityResult done("") }
+        Thread {
+            val ok = runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { o -> file.inputStream().use { it.copyTo(o) } } }.isSuccess
+            file.delete()
+            runOnUiThread { done(if (ok) "ok" else "") }
+        }.start()
+    }
+
+    fun saveFile(name: String, done: (String) -> Unit) {
+        val file = java.io.File(engineTmp, java.io.File(name).name)
+        if (!file.isFile) return done("")
+        saving = file to done
+        runCatching { saver.launch(file.name) }.onFailure { saving = null; done("") }
+    }
+
     private var hearSeconds = 8
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) SongEar.record(cacheDir, hearSeconds) else JsEvents.send("deepHeard", "{\"error\":\"permission\"}")

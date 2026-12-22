@@ -86,30 +86,30 @@ const MOTION: Record<Exclude<Motion, 'none'>, {
   tab: {
     in: [{ opacity: 0 }, { opacity: 1 }],
     out: [{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(0.97)' }],
-    inMs: 260,
-    outMs: 180,
+    inMs: 180,
+    outMs: 120,
   },
   // dentro una pagina (album, artista, impostazioni): la nuova arriva da destra,
   // quella sotto arretra un po' e si scurisce, come una carta posata sopra
   forward: {
     in: [{ opacity: 0, transform: 'translateX(56px)' }, { opacity: 1, transform: 'translateX(0px)' }],
     out: [{ opacity: 1, transform: 'translateX(0px) scale(1)' }, { opacity: 0, transform: 'translateX(-28px) scale(0.96)' }],
-    inMs: 440,
-    outMs: 260,
+    inMs: 300,
+    outMs: 200,
   },
   // indietro: la carta se ne va a destra e quella sotto torna avanti
   back: {
     in: [{ opacity: 0, transform: 'translateX(-28px) scale(0.96)' }, { opacity: 1, transform: 'translateX(0px) scale(1)' }],
     out: [{ opacity: 1, transform: 'translateX(0px)' }, { opacity: 0, transform: 'translateX(56px)' }],
-    inMs: 400,
-    outMs: 220,
+    inMs: 280,
+    outMs: 180,
   },
 }
 
 /* Stagger: i primi blocchi della pagina salgono e si accendono uno dopo l'altro. */
-const STAGGER_MAX = 8
-const STAGGER_STEP = 45
-const STAGGER_MS = 480
+const STAGGER_MAX = 6
+const STAGGER_STEP = 24
+const STAGGER_MS = 280
 let stgSeq = 0
 
 type Shadow = { type: string; id: number; _id?: string; firstChild: Shadow | null; next: Shadow | null }
@@ -289,6 +289,36 @@ router.afterEach((to, from, failure) => {
 })
 // prima pagina (la navigazione iniziale può essere già finita)
 if (router.currentRoute.value.matched.length) show(router.currentRoute.value, null)
+
+/**
+ * Le tab si costruiscono in disparte poco dopo l'avvio, una alla volta: il primo
+ * tocco su Cerca, Libreria o Statistiche mostra una pagina già pronta. Nascoste
+ * come ogni altra pagina della pila; se intanto si naviga, si aspetta.
+ */
+const WARM_TABS = ['/library', '/search', '/stats']
+const WARM_FIRST_MS = 2500
+const WARM_STEP_MS = 700
+function warmTabs(left: string[], wait: number) {
+  if (!left.length) return
+  setTimeout(() => {
+    const [path, ...rest] = left
+    if (leavingKey.value || enteringKey.value) return warmTabs(left, WARM_STEP_MS)
+    if (!entries.value.some((e) => e.key === path)) {
+      const t0 = Date.now()
+      const route = router.resolve(path) as unknown as RouteLocationNormalizedLoaded
+      entries.value = [...entries.value, { key: path, el: `pg-${++seq}`, route, used: 0, ready: false }]
+      void nextTick(() => {
+        diag(`${path} preparata in ${Date.now() - t0}ms`)
+        setTimeout(() => {
+          // se nel frattempo è stata aperta, ci pensa show()
+          if (activeKey.value !== path) setEntry(path, { ready: true })
+        }, SETTLE_MS)
+      })
+    }
+    warmTabs(rest, WARM_STEP_MS)
+  }, wait)
+}
+warmTabs(WARM_TABS, WARM_FIRST_MS)
 
 /** stile del contenitore: visibile la pagina pronta in primo piano, e quella che lascia il posto */
 function slotStyle(e: Entry) {

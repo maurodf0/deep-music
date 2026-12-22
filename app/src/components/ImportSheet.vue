@@ -4,7 +4,11 @@ import { useRouter } from 'vue-router'
 
 import { api, type ImportResult } from '../api/client'
 import { safeAreaBottom } from '../config'
+import { canPickFiles } from '../services/files'
+import { openExternal } from '../services/native'
+import { useImportAllStore } from '../stores/importall'
 import { useLibraryStore } from '../stores/library'
+import { useStatsStore } from '../stores/stats'
 import { playContext, usePlayerStore } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
@@ -13,12 +17,16 @@ import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
+import type { IconName } from './icons'
+import M3Shape from './M3Shape.vue'
+import type { ShapeName } from '../utils/shapes'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import { errorText } from '../utils/errors'
 import { iconLabel } from '../utils/a11y'
 
 /**
- * Importa una playlist da Spotify (link pubblico, anche da «Condividi → Deep»)
+ * Importa tutta la libreria in un colpo (il file con i tuoi dati di Spotify, o
+ * CSV di altri servizi), una playlist da Spotify (link pubblico, anche da «Condividi → Deep»)
  * oppure da un elenco di testo. Il motore cerca ogni brano su YouTube Music;
  * qui si vede l'anteprima e si salva come playlist della Libreria.
  */
@@ -26,11 +34,78 @@ const ui = useUiStore()
 const prefs = usePrefsStore()
 const library = useLibraryStore()
 const player = usePlayerStore()
+const all = useImportAllStore()
 const router = useRouter()
 const bottom = safeAreaBottom()
 
-type Mode = 'spotify' | 'text'
-const mode = ref<Mode>('spotify')
+type Mode = 'all' | 'spotify' | 'text'
+const pickable = canPickFiles()
+const mode = ref<Mode>(pickable ? 'all' : 'spotify')
+
+/* ------------------------------------------------------ tutta la libreria */
+const stats = useStatsStore()
+const working = ref(false)
+const allError = ref('')
+/** pagina ufficiale da cui si chiede il file con i propri dati */
+const SPOTIFY_DATA = 'https://www.spotify.com/account/privacy/'
+const num = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+const openedLines = computed(() => {
+  const o = all.opened
+  if (!o) return ''
+  const parts = o.kind === 'library'
+    ? [o.playlists && `${num(o.playlists, 'playlist', 'playlist')} (${num(o.tracks, 'brano', 'brani')})`, o.liked && num(o.liked, 'brano preferito', 'brani preferiti'), o.saved && `${o.saved} tra album e artisti`]
+    : [o.playlists && num(o.playlists, 'playlist', 'playlist'), o.liked && num(o.liked, 'brano preferito', 'brani preferiti'), o.plays && num(o.plays, 'ascolto', 'ascolti')]
+  return parts.filter(Boolean).join(' · ')
+})
+/* guida: si apre da sola la prima volta che si sceglie «Tutto» */
+const GUIDE: Array<{ icon: IconName; shape: ShapeName; title: string; text: string }> = [
+  { icon: 'spotify', shape: 'cookie9', title: 'Chiedi i tuoi dati a Spotify', text: 'Apri la pagina, accedi e scegli solo «Dati dell\'account»: è la richiesta più veloce. Se ti arriva una mail di conferma, aprila e conferma.' },
+  { icon: 'clock', shape: 'clover', title: 'Aspetta la mail', text: 'Spotify prepara un file con tutta la tua libreria. Può volerci qualche giorno: quando è pronto ti scrive, e lo scarichi dal link nella mail.' },
+  { icon: 'library', shape: 'flower', title: 'Aprilo in Deep', text: 'Torna qui, da Libreria → «Porta qui la tua musica», e scegli il file ZIP senza estrarlo. Al resto pensa Deep.' },
+]
+const step3 = computed(() => (all.guide === null ? null : GUIDE[all.guide]))
+function endGuide() {
+  all.guideSeen()
+  all.guide = null
+}
+function guideNext() {
+  const g = all.guide ?? 0
+  if (g >= GUIDE.length - 1) endGuide()
+  else all.guide = g + 1
+}
+function guideBack() {
+  if (all.guide) all.guide--
+  else endGuide()
+}
+const allPct = computed(() => `${Math.max(2, Math.round(all.progress * 100))}%`)
+async function guard(fn: () => Promise<unknown>) {
+  if (working.value) return
+  working.value = true
+  allError.value = ''
+  try {
+    await fn()
+  } catch (e) {
+    allError.value = errorText(e)
+  } finally {
+    working.value = false
+  }
+}
+const pickFile = () => guard(() => all.pick())
+const startAll = () => guard(() => all.start())
+const restore = () =>
+  guard(async () => {
+    await api.backup.restore()
+    all.opened = null
+    // il motore ha unito la copia: l'app rilegge tutto
+    await Promise.all([library.load(), stats.load(), prefs.load()])
+    ui.closeImport()
+    ui.showToast('Copia ripristinata', { icon: 'check' })
+  })
+function closeReport() {
+  all.report = null
+  ui.closeImport()
+  router.push('/library')
+}
 const link = ref('')
 const listText = ref('')
 const busy = ref(false)
@@ -47,6 +122,12 @@ watch(
     if (!open) return
     result.value = null
     error.value = ''
+    allError.value = ''
+    if (pickable) {
+      mode.value = 'all'
+      all.newsSeen()
+      if (!prefs.state.tips.includes('import-guide') && !all.opened && !all.running && !all.report && !ui.importLink) all.guide ??= 0
+    }
     if (ui.importLink) {
       mode.value = 'spotify'
       link.value = ui.importLink
@@ -110,25 +191,91 @@ function play() {
         <view class="row imp-head">
           <view class="imp-logo"><Icon name="addList" :size="20" :color="prefs.onAccent" /></view>
           <view class="fill">
-            <text class="imp-title">Importa playlist</text>
-            <text class="imp-sub">Da Spotify o da qualsiasi elenco di brani</text>
+            <text class="imp-title">Importa la tua musica</text>
+            <text class="imp-sub">Tutta insieme, o una playlist alla volta</text>
           </view>
         </view>
 
         <!-- scelta della sorgente -->
         <view v-if="!result" class="row imp-tabs">
+          <view v-if="pickable" class="imp-tab" :style="mode === 'all' ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="mode = 'all'">
+            <text class="imp-tab-t" :style="mode === 'all' ? { color: prefs.onAccent } : undefined">Tutto</text>
+          </view>
           <view class="imp-tab" :style="mode === 'spotify' ? { backgroundColor: '#1ed760' } : undefined" @tap="mode = 'spotify'">
             <view class="row imp-tab-in">
               <Icon name="spotify" :size="16" :color="mode === 'spotify' ? '#08130b' : '#1ed760'" />
-              <text class="imp-tab-t imp-tab-tl" :style="mode === 'spotify' ? { color: '#08130b' } : undefined">Link Spotify</text>
+              <text class="imp-tab-t imp-tab-tl" :style="mode === 'spotify' ? { color: '#08130b' } : undefined">Link</text>
             </view>
           </view>
           <view class="imp-tab" :style="mode === 'text' ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="mode = 'text'">
-            <text class="imp-tab-t" :style="mode === 'text' ? { color: prefs.onAccent } : undefined">Elenco di testo</text>
+            <text class="imp-tab-t" :style="mode === 'text' ? { color: prefs.onAccent } : undefined">Elenco</text>
           </view>
         </view>
 
-        <view v-if="!result" class="imp-form">
+        <!-- tutta la libreria -->
+        <view v-if="!result && mode === 'all'" class="imp-form">
+          <template v-if="all.running">
+            <text class="imp-res-t">Cerco i tuoi brani</text>
+            <text class="imp-res-s">{{ all.status.done ?? 0 }} di {{ all.status.total ?? 0 }}{{ all.status.missing ? ` · ${all.status.missing} non trovati` : '' }}</text>
+            <view class="imp-meter"><view class="imp-meter-fill" :style="{ width: allPct, backgroundColor: accentColor }" /></view>
+            <text class="imp-help">{{ all.status.waiting ? 'YouTube Music chiede di rallentare: aspetto un po\' e riprendo da solo. Non si perde niente.' : 'Ci vuole un po\': mandala in background e continua ad ascoltare, ti avviso quando è pronta.' }}</text>
+            <view class="imp-go" :style="{ backgroundColor: accentColor }" @tap="all.toBackground()"><text class="imp-go-t" :style="{ color: onAccentColor }">Continua in background</text></view>
+            <view class="imp-go imp-go--quiet" @tap="all.cancel()"><text class="imp-go-t imp-go-t--quiet">Annulla l'importazione</text></view>
+          </template>
+          <template v-else-if="all.report">
+            <text class="imp-res-t">La tua libreria è qui</text>
+            <text class="imp-res-s">{{ all.report.playlists }} playlist · {{ all.report.tracks }} brani{{ all.report.saved ? ` · ${all.report.saved} tra album e artisti` : '' }}</text>
+            <scroll-view v-if="all.report.missing.length" class="imp-lost" scroll-orientation="vertical" @touchstart="blockSheetDrag">
+              <text class="imp-missing-k">Non trovati su YouTube Music ({{ all.report.missing.length }})</text>
+              <text v-for="m in all.report.missing.slice(0, 200)" :key="m" class="imp-missing-t" text-maxline="1">{{ m }}</text>
+            </scroll-view>
+            <view class="imp-go" :style="{ backgroundColor: accentColor }" @tap="closeReport"><text class="imp-go-t" :style="{ color: onAccentColor }">Vai alla Libreria</text></view>
+          </template>
+          <template v-else-if="all.opened">
+            <text class="imp-res-t">{{ all.opened.kind === 'backup' ? 'Copia di Deep' : 'Ecco cosa ho trovato' }}</text>
+            <text class="imp-res-s">{{ openedLines }}</text>
+            <text class="imp-help">{{ all.opened.kind === 'backup' ? 'Si aggiunge a quello che hai già: non si perde niente.' : 'Cerco ogni brano su YouTube Music. Vado piano per non farmi bloccare: mille brani richiedono circa sei minuti, intanto usi l\'app.' }}</text>
+            <text v-if="allError" class="imp-error">{{ allError }}</text>
+            <view class="imp-go" :class="{ 'imp-go--off': working }" :style="{ backgroundColor: accentColor }" @tap="all.opened.kind === 'backup' ? restore() : startAll()">
+              <text class="imp-go-t" :style="{ color: onAccentColor }">{{ all.opened.kind === 'backup' ? 'Ripristina' : 'Importa tutto' }}</text>
+            </view>
+            <view class="imp-go imp-go--quiet" @tap="all.opened = null"><text class="imp-go-t imp-go-t--quiet">Scegli un altro file</text></view>
+          </template>
+          <!-- come si fa: un passo alla volta -->
+          <template v-else-if="step3">
+            <view class="row imp-dots">
+              <view v-for="(g, k) in GUIDE" :key="g.title" class="imp-dot" :style="{ width: k === all.guide ? '28px' : '8px', backgroundColor: k <= (all.guide ?? 0) ? accentColor : prefs.scheme.outlineVariant }" />
+            </view>
+            <view :key="all.guide ?? 0" class="imp-guide">
+              <view class="imp-g-art">
+                <M3Shape :name="step3.shape" :size="96" :color="prefs.scheme.secondaryContainer" :spin="ui.reduceMotion ? 0 : 36" />
+                <view class="imp-g-icon"><Icon :name="step3.icon" :size="38" :color="prefs.scheme.onSecondaryContainer" /></view>
+              </view>
+              <text class="imp-g-title">{{ step3.title }}</text>
+              <text class="imp-g-text">{{ step3.text }}</text>
+              <view v-if="all.guide === 0" class="imp-link imp-link--mid" :style="{ backgroundColor: '#1ed760' }" @tap="openExternal(SPOTIFY_DATA)">
+                <Icon name="spotify" :size="16" color="#08130b" />
+                <text class="imp-tab-t imp-tab-tl" :style="{ color: '#08130b' }">Apri Spotify</text>
+              </view>
+            </view>
+            <view class="row imp-actions">
+              <view class="imp-go imp-go--half imp-go--tonal" @tap="guideBack"><text class="imp-go-t imp-go-t--quiet">{{ all.guide === 0 ? 'Chiudi' : 'Indietro' }}</text></view>
+              <view class="imp-g-gap" />
+              <view class="imp-go imp-go--half" :style="{ backgroundColor: accentColor }" @tap="guideNext"><text class="imp-go-t" :style="{ color: onAccentColor }">{{ all.guide === GUIDE.length - 1 ? 'Ho capito' : 'Avanti' }}</text></view>
+            </view>
+          </template>
+          <template v-else>
+            <text class="imp-res-t">Tutta la tua libreria, da un file</text>
+            <text class="imp-g-lead">Scegli lo ZIP che ti ha mandato Spotify, così com'è. Vanno bene anche i CSV di altri servizi e le copie di Deep.</text>
+            <text v-if="allError" class="imp-error">{{ allError }}</text>
+            <view class="imp-go" :class="{ 'imp-go--off': working }" :style="{ backgroundColor: accentColor }" @tap="pickFile">
+              <text class="imp-go-t" :style="{ color: onAccentColor }">{{ working ? 'Leggo il file…' : 'Scegli il file' }}</text>
+            </view>
+            <view class="imp-go imp-go--quiet" @tap="all.guide = 0"><text class="imp-go-t imp-go-t--quiet">Non hai il file? Ecco come si fa</text></view>
+          </template>
+        </view>
+
+        <view v-if="!result && mode !== 'all'" class="imp-form">
           <template v-if="mode === 'spotify'">
             <input
               class="imp-input"
@@ -138,6 +285,7 @@ function play() {
               @input="(e: any) => (link = e.detail.value)"
               @confirm="canRun && run()"
             />
+            <text v-if="!pickable" class="imp-help">Per importare tutta la libreria in un colpo serve l'ultima versione dell'app.</text>
             <text class="imp-help">Playlist, album o brano pubblico. Dall'app Spotify: tocca Condividi e poi «Copia link», oppure scegli Deep Music.</text>
           </template>
           <template v-else>
@@ -274,6 +422,82 @@ function play() {
 .imp-area {
   height: 150px;
   padding: 14px 16px;
+}
+.imp-dots {
+  align-items: center;
+  justify-content: center;
+  height: 8px;
+  margin: 6px 0 14px 0;
+}
+.imp-dot {
+  height: 8px;
+  border-radius: 4px;
+  margin: 0 3px;
+  transition: width 0.3s cubic-bezier(0.2, 0, 0, 1), background-color 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+/* stessa altezza a ogni passo: il foglio non salta */
+.imp-guide {
+  height: 330px;
+  align-items: center;
+}
+.imp-g-art {
+  width: 96px;
+  height: 96px;
+}
+.imp-g-icon {
+  position: absolute;
+  left: 29px;
+  top: 29px;
+}
+.imp-g-title {
+  margin-top: 16px;
+  font-family: 'Deep Display';
+  font-size: var(--fs-headline-s);
+  text-align: center;
+  color: var(--label);
+}
+.imp-g-text {
+  margin-top: 8px;
+  padding: 0 8px;
+  font-size: var(--fs-body-l);
+  line-height: 23px;
+  text-align: center;
+  color: var(--label-2);
+}
+.imp-g-lead {
+  margin-top: 6px;
+  font-size: var(--fs-body-m);
+  line-height: 20px;
+  color: var(--label-2);
+}
+.imp-g-gap {
+  width: 10px;
+}
+.imp-go--tonal {
+  background-color: var(--md-surface-container-highest);
+}
+.imp-link {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: flex-start;
+  height: 40px;
+  margin-top: 10px;
+  padding: 0 18px;
+  border-radius: 20px;
+}
+.imp-link--mid {
+  align-self: center;
+}
+.imp-lost {
+  margin-top: 14px;
+  height: 180px;
+}
+.imp-go--quiet {
+  margin-top: 8px;
+}
+.imp-go-t--quiet {
+  color: var(--label);
 }
 .imp-help {
   margin-top: 10px;

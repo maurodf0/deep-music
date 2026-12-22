@@ -8,6 +8,7 @@
     "dev": "NODE_OPTIONS=--max-http-header-size=65536 tsx watch src/index.ts",
     "start": "NODE_OPTIONS=--max-http-header-size=65536 tsx src/index.ts",
     "typecheck": "tsc -p .",
+    "test": "tsx --test test/*.test.ts",
     "build:mobile": "node scripts/build-mobile.mjs",
     "smoke": "NODE_OPTIONS=--max-http-header-size=65536 tsx scripts/smoke-stream.ts"
   },

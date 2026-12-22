@@ -14,6 +14,7 @@ import Icon from '../components/Icon.vue'
 import Skeleton from '../components/Skeleton.vue'
 import StateView from '../components/StateView.vue'
 import TrackRow from '../components/TrackRow.vue'
+import VirtualRows from '../components/VirtualRows.vue'
 import PlaylistEditSheet from '../components/PlaylistEditSheet.vue'
 import { useNav } from '../composables/useNav'
 import { useResource } from '../composables/useResource'
@@ -189,6 +190,8 @@ watch(
     if (!d) return
     rememberPalette(d.artwork, d.palette)
     for (const t of d.tracks.slice(0, 10)) prefetchPalette(t.artwork)
+    // «Riproduci» parte dal primo: il suo flusso è già pronto
+    if (d.tracks[0]) api.prepareStream(d.tracks[0].id).catch(() => {})
   },
   { immediate: true },
 )
@@ -471,8 +474,8 @@ function openShare() {
               :title="kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
               :message="kind === 'offline' ? 'Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
             />
+            <VirtualRows v-slot="{ item: t, i }" :items="view.tracks" :scroll="scrollY">
             <TrackRow
-              v-for="(t, i) in view.tracks"
               :key="`${t.id}-${i}`"
               :track="t"
               :number="isAlbum ? i + 1 : undefined"
@@ -482,6 +485,7 @@ function openShare() {
               :playlist-id="kind === 'local' ? id : null"
               @play="playAt(i)"
             />
+            </VirtualRows>
           </view>
 
           <text v-if="view.footer && view.tracks.length" class="cp-footer" :style="{ color: surface.text3 }">{{ view.footer }}</text>

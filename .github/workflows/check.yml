@@ -1,0 +1,34 @@
+# Controlli veloci sui branch di lavoro e sulle pull request: funzioni che il
+# motore di Lynx non ha, tipi, test di unione e sincronizzazione.
+name: Check
+
+on:
+  push:
+    branches-ignore: [main, telemetria]
+  pull_request:
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            bridge/pnpm-lock.yaml
+      - name: Funzioni assenti in Lynx
+        run: node scripts/check-lynx.mjs
+      - name: Motore
+        run: cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm test
+      - name: Interfaccia
+        run: cd app && pnpm install --frozen-lockfile && pnpm typecheck

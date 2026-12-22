@@ -8,8 +8,8 @@ import { useUiStore } from '../stores/ui'
 
 /**
  * Drawer unico dell'app: sale dal basso, si trascina e segue il dito, si
- * chiude solo trascinandolo verso il basso (o col tasto indietro), non
- * toccando fuori. Rilasciato a metà torna su con una curva morbida; una
+ * chiude trascinandolo verso il basso, toccando fuori o col tasto indietro.
+ * Finché è aperto la pagina dietro resta ferma. Rilasciato a metà torna su con una curva morbida; una
  * spinta veloce verso il basso basta per chiuderlo.
  */
 const props = withDefaults(
@@ -35,7 +35,7 @@ const y = ref(H)
 /** true: i cambi di `y` sono animati; false: seguono il dito */
 const smooth = ref(false)
 const EASE = 'cubic-bezier(0.32, 0.72, 0, 1)'
-const DUR = 0.46
+const DUR = 0.34
 
 let timer: ReturnType<typeof setTimeout> | null = null
 const clear = () => timer && clearTimeout(timer)
@@ -55,7 +55,7 @@ function show() {
   timer = setTimeout(() => {
     smooth.value = true
     y.value = 0
-  }, 32)
+  }, 16)
 }
 function hide() {
   if (!shown.value) return
@@ -141,6 +141,12 @@ function onEnd() {
   }
 }
 
+/** tocco fuori dal foglio */
+function onOutside() {
+  if (!props.open || !props.dismissible) return
+  emit('close')
+}
+
 /* --------------------------------------------------------------- stili */
 const panel = computed(() => ({
   ...props.panelStyle,
@@ -155,7 +161,10 @@ const dim = computed(() => ({
 
 <template>
   <view v-if="shown" class="bs-root" :style="{ zIndex: z, bottom: `${keyboard.h}px` }">
-    <view class="bs-dim" :style="dim" />
+    <!-- Su Android lo scorrimento è nativo e attraversa le view normali: il velo
+         (che sta anche sotto il pannello) prende per sé i tocchi, così la pagina
+         dietro non scorre. Mentre il foglio esce, la pagina è già libera. -->
+    <view class="bs-dim" :style="dim" :native-interaction-enabled="open" :user-interaction-enabled="open" @tap="onOutside" />
     <view
       class="bs-panel"
       :class="panelClass"

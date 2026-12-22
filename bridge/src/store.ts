@@ -9,7 +9,8 @@ import path from 'node:path'
 
 const DIR = process.env.DATA_DIR ?? path.resolve('data')
 const KEY_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i
-const MAX_BYTES = 5 * 1024 * 1024
+/** una libreria importata per intero può avere migliaia di brani */
+const MAX_BYTES = 40 * 1024 * 1024
 
 export const isValidKey = (key: string) => KEY_RE.test(key)
 

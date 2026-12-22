@@ -25,6 +25,9 @@ export interface ForeignTrack {
   artist: string
   /** secondi */
   duration?: number
+  album?: string
+  /** titolo e artista sono certi (file di un servizio): l'artista deve corrispondere */
+  sure?: boolean
 }
 
 export interface ImportResult {
@@ -119,11 +122,12 @@ async function spotifyRest(id: string, token: string, from: number): Promise<For
 const clean = (s: string) =>
   fold(s)
     .replace(/\((feat|ft|con|with)[^)]*\)|\[[^\]]*\]|\s-\s*(remaster|live|radio edit|mono|stereo).*$/gi, '')
-    .replace(/[^a-z0-9]+/g, ' ')
+    // lettere latine, cifre e gli altri alfabeti (niente \p{…}: il Node del telefono non ha ICU)
+    .replace(/[^a-z0-9\u0370-\uffff]+/g, ' ')
     .trim()
 
 /** somiglianza tra due testi: quota di parole in comune (0–1) */
-function overlap(a: string, b: string): number {
+export function overlap(a: string, b: string): number {
   const A = new Set(clean(a).split(' ').filter(Boolean))
   const B = new Set(clean(b).split(' ').filter(Boolean))
   if (!A.size || !B.size) return 0
@@ -132,7 +136,15 @@ function overlap(a: string, b: string): number {
   return n / Math.min(A.size, B.size)
 }
 
-function score(f: ForeignTrack, t: Track): number {
+/** versioni diverse dello stesso titolo: chi cercava l'originale non vuole il karaoke */
+const VERSION = /\b(live|remix|karaoke|instrumental|strumentale|cover|acoustic|acustic[ao]|sped up|slowed|nightcore|8d)\b/i
+
+export function score(f: ForeignTrack, t: Track): number {
+  if (f.sure) {
+    if (!overlap(f.artist, t.artists.map((a) => a.name).join(' ')) || !overlap(f.title, t.title)) return 0
+    const same = VERSION.test(f.title) === VERSION.test(t.title)
+    return scoreOne(f, t) + (f.album && t.album?.name ? overlap(f.album, t.album.name) * 0.5 : 0) - (same ? 0 : 1)
+  }
   // negli elenchi scritti a mano l'ordine artista/titolo non è sicuro: si provano entrambi
   if (!f.duration && f.artist) return Math.max(scoreOne(f, t), scoreOne({ title: f.artist, artist: f.title }, t))
   return scoreOne(f, t)

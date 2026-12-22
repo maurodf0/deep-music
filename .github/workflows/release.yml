@@ -54,7 +54,8 @@ jobs:
       - name: Motore e interfaccia
         if: steps.v.outputs.skip != 'true'
         run: |
-          (cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build:mobile)
+          node scripts/check-lynx.mjs
+          (cd bridge && pnpm install --frozen-lockfile && pnpm typecheck && pnpm test && pnpm build:mobile)
           (cd app && pnpm install --frozen-lockfile && pnpm typecheck && pnpm build)
           # interfaccia TV: Samsung e Android TV (finisce negli asset dell'APK)
           node tv/build.mjs --min

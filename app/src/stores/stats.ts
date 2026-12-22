@@ -594,6 +594,33 @@ export const useStatsStore = defineStore('stats', () => {
       .map((x) => toTrack(x.e.p))
   }
 
+  /**
+   * Cosa ascoltavi in questi giorni un anno fa (o due, tre…): prima il giorno
+   * esatto, allargando di poco se quel giorno la musica era poca.
+   */
+  function yearAgo(n = 14): { years: number; exact: boolean; tracks: Track[] } | null {
+    const first = plays.value[0]?.at
+    if (!first) return null
+    const today = new Date()
+    for (let years = 1; years <= 5; years++) {
+      const day = (offset: number) => new Date(today.getFullYear() - years, today.getMonth(), today.getDate() + offset).getTime()
+      if (day(4) < first) return null
+      for (const around of [0, 3]) {
+        const rows = new Map<string, { p: PlayEvent; ms: number }>()
+        for (const p of inWindow(day(-around), day(around + 1))) {
+          const r = rows.get(p.id)
+          if (r) r.ms += p.ms
+          else rows.set(p.id, { p, ms: p.ms })
+        }
+        if (rows.size >= 4) {
+          const tracks = [...rows.values()].sort((a, b) => b.ms - a.ms).slice(0, n).map((r) => toTrack(r.p))
+          return { years, exact: around === 0, tracks }
+        }
+      }
+    }
+    return null
+  }
+
   function recentTracks(n = 12): Track[] {
     const seen = new Set<string>()
     const out: Track[] = []
@@ -638,6 +665,7 @@ export const useStatsStore = defineStore('stats', () => {
     newBadge,
     checkBadges,
     recentTracks,
+    yearAgo,
     dayMix,
     clear,
   }

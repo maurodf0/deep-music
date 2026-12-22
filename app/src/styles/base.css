@@ -309,7 +309,7 @@ text {
 }
 /* blocchi che entrano uno dopo l'altro (ritardo inline: animationDelay) */
 .cascade {
-  animation: a-cascade 0.82s cubic-bezier(0.32, 0.72, 0, 1) backwards;
+  animation: a-cascade 0.5s cubic-bezier(0.32, 0.72, 0, 1) backwards;
 }
 /* fondo dei fogli e dei popup */
 .anim-fade {

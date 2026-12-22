@@ -6,6 +6,7 @@ import com.deep.music.modules.DeepAuthModule
 import com.deep.music.modules.DeepAlarmModule
 import com.deep.music.modules.DeepBedsideModule
 import com.deep.music.modules.DeepCastModule
+import com.deep.music.modules.DeepFilesModule
 import com.deep.music.modules.DeepShareModule
 import com.deep.music.modules.DeepVoiceModule
 import com.deep.music.modules.DeepUpdateModule
@@ -44,6 +45,7 @@ class DeepApp : Application() {
         LynxEnv.inst().registerModule("DeepUpdate", DeepUpdateModule::class.java)
         LynxEnv.inst().registerModule("DeepBedside", DeepBedsideModule::class.java)
         LynxEnv.inst().registerModule("DeepAlarm", DeepAlarmModule::class.java)
+        LynxEnv.inst().registerModule("DeepFiles", DeepFilesModule::class.java)
         LynxEnv.inst().registerModule("DeepVoice", DeepVoiceModule::class.java)
         registerFonts()
     }

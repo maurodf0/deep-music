@@ -28,6 +28,9 @@ import { errorText } from '../utils/errors'
 import { iconLabel } from '../utils/a11y'
 import { diagLines, diagText } from '../services/diag'
 import { copyText, shareRawText } from '../services/share'
+import { canPickFiles, saveBackup } from '../services/files'
+import { canSplitOutputs, forgetOutput, outputKey, outputLabel, outputs } from '../services/outputs'
+import { useImportAllStore } from '../stores/importall'
 
 export type SettingsSection = 'account' | 'playback' | 'offline' | 'lastfm' | 'data' | 'help' | 'about'
 /** Le 4 pagine delle Impostazioni: ognuna raccoglie più sezioni. */
@@ -89,9 +92,10 @@ const chipOn = computed(() => ({ backgroundColor: prefs.accent.colors[0] }))
 const chipOnText = computed(() => ({ color: prefs.onAccent }))
 const QUALITIES = [
   { key: 'standard', label: 'Standard', hint: 'AAC 131 kbps: compatibile con tutto, consuma meno dati.' },
-  { key: 'high', label: 'Massima', hint: 'Opus 146 kbps: il massimo che YouTube Music offre senza abbonamento, più fedele a parità di bitrate.' },
+  { key: 'high', label: 'Massima', hint: 'La versione più fedele di ogni brano: Opus fino a circa 150 kbps, o 256 kbps se accedi con un account Premium.' },
 ] as const
-const qualityHint = computed(() => QUALITIES.find((q) => q.key === prefs.state.audioQuality)?.hint ?? '')
+const currentQuality = computed(() => (prefs.state.audioQuality === 'standard' ? 'standard' : 'high'))
+const qualityHint = computed(() => QUALITIES.find((q) => q.key === currentQuality.value)?.hint ?? '')
 /** cosa offre davvero YouTube al tuo account (misurato dal motore) */
 const available = ref<{ aac: number; opus: number; premium: boolean } | null>(null)
 if (has('playback')) api.quality.get().then((r) => (available.value = r.available)).catch(() => {})
@@ -104,6 +108,35 @@ function setQuality(k: (typeof QUALITIES)[number]['key']) {
 }
 function setCrossfade(c: number) {
   prefs.state.crossfade = c
+}
+/* -------------------------------------------------- suono per uscita */
+const splitOutputs = canSplitOutputs()
+const outputRows = computed(() =>
+  Object.entries(outputs.profiles)
+    .map(([key, p]) => ({ key, label: p.label || 'Uscita', on: key === outputKey.value, sub: `${eqPresetLabel(p.eq)}${p.normalize ? ' · volume uniforme' : ''}${p.spatialAudio ? ' · audio spaziale' : ''}` }))
+    .sort((a, b) => Number(b.on) - Number(a.on)),
+)
+
+/* ------------------------------------------------- copia di sicurezza */
+const filesOk = canPickFiles()
+const backupBusy = ref(false)
+async function doBackup() {
+  if (backupBusy.value) return
+  backupBusy.value = true
+  try {
+    if (await saveBackup()) ui.showToast('Copia salvata', { icon: 'check' })
+  } catch (e) {
+    ui.showToast(errorText(e))
+  } finally {
+    backupBusy.value = false
+  }
+}
+async function openBackup() {
+  try {
+    if (await useImportAllStore().pick()) ui.openImport()
+  } catch (e) {
+    ui.showToast(errorText(e))
+  }
 }
 /* ------------------------------------------------------------ sveglia */
 const alarmAvailable = canAlarm()
@@ -451,6 +484,28 @@ const SERVICES = [
             </view>
           </view>
 
+          <template v-if="splitOutputs">
+            <text class="set-label">Suono per uscita</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="outputs.on = !outputs.on">
+                <view class="fill">
+                  <text class="set-row-title">Diverso per cuffie, auto e altoparlante</text>
+                  <text class="set-row-sub">Equalizzatore, volume uniforme e audio spaziale cambiano da soli quando colleghi qualcosa.{{ outputLabel ? ` Ora: ${outputLabel}.` : '' }}</text>
+                </view>
+                <M3Switch :on="outputs.on" />
+              </view>
+              <template v-if="outputs.on">
+                <view v-for="o in outputRows" :key="o.key" class="row set-row hairline-top">
+                  <view class="fill">
+                    <text class="set-row-title" text-maxline="1">{{ o.label }}</text>
+                    <text class="set-row-sub">{{ o.on ? 'In uso · ' : '' }}{{ o.sub }}</text>
+                  </view>
+                  <view v-if="!o.on" class="set-hid-x" @tap="forgetOutput(o.key)" :accessibility-element="true" accessibility-label="Dimentica questa uscita"><Icon name="close" :size="20" :color="ink.secondary" /></view>
+                </view>
+              </template>
+            </view>
+          </template>
+
           <text class="set-label">Radio infinita</text>
           <view class="set-card">
             <view class="row set-row" @tap="prefs.state.endlessPlay = !prefs.state.endlessPlay">
@@ -558,8 +613,8 @@ const SERVICES = [
               <text class="set-row-sub">{{ qualityHint }}</text>
               <text v-if="availableText" class="set-row-sub set-quality-av">{{ availableText }}</text>
               <view class="row set-chips">
-                <view v-for="q in QUALITIES" :key="q.key" class="set-chip" :style="prefs.state.audioQuality === q.key ? chipOn : undefined" @tap="setQuality(q.key)">
-                  <text class="set-chip-text" :style="prefs.state.audioQuality === q.key ? chipOnText : undefined">{{ q.label }}</text>
+                <view v-for="q in QUALITIES" :key="q.key" class="set-chip" :style="currentQuality === q.key ? chipOn : undefined" @tap="setQuality(q.key)">
+                  <text class="set-chip-text" :style="currentQuality === q.key ? chipOnText : undefined">{{ q.label }}</text>
                 </view>
               </view>
             </view>
@@ -756,6 +811,25 @@ const SERVICES = [
             <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Nessun server di Deep: le richieste vanno direttamente a YouTube Music e agli altri servizi</text></view>
             <view class="row set-bl"><view class="set-dot" /><text class="set-bullet">Con l'account Google, il permesso di accesso resta solo sul telefono</text></view>
           </view>
+          <template v-if="filesOk">
+            <text class="set-label">Copia di sicurezza</text>
+            <view class="set-card">
+              <view class="row set-row" @tap="doBackup">
+                <view class="fill">
+                  <text class="set-row-title">{{ backupBusy ? 'Preparo la copia…' : 'Salva una copia' }}</text>
+                  <text class="set-row-sub">Libreria, playlist, cronologia e preferenze in un file. Senza accessi né password.</text>
+                </view>
+                <Icon name="download" :size="20" :color="ink.secondary" />
+              </view>
+              <view class="row set-row hairline-top" @tap="openBackup">
+                <view class="fill">
+                  <text class="set-row-title">Ripristina da un file</text>
+                  <text class="set-row-sub">Si aggiunge a quello che hai già</text>
+                </view>
+                <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+              </view>
+            </view>
+          </template>
           <text class="set-label">Statistiche d'uso anonime</text>
           <view class="set-card">
             <view class="row set-row" @tap="prefs.state.shareUsage = !prefs.state.shareUsage">

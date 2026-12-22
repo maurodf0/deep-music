@@ -36,6 +36,7 @@ import Toast from './components/Toast.vue'
 import TrackSheet from './components/TrackSheet.vue'
 import UpdateSheet from './components/UpdateSheet.vue'
 import ChristmasSheet from './components/ChristmasSheet.vue'
+import ImportNewsSheet from './components/ImportNewsSheet.vue'
 import EqSheet from './components/EqSheet.vue'
 import RecognizeSheet from './components/RecognizeSheet.vue'
 import SurveySheet from './components/SurveySheet.vue'
@@ -52,6 +53,9 @@ import { useOfflineStore } from './stores/offline'
 import { useLibraryStore } from './stores/library'
 import { playContext, usePlayerStore } from './stores/player'
 import { usePrefsStore } from './stores/prefs'
+import { useImportAllStore } from './stores/importall'
+import { canPickFiles } from './services/files'
+import { startOutputs } from './services/outputs'
 import { useStatsStore } from './stores/stats'
 import { usePodcastsStore } from './stores/podcasts'
 import { useUiStore } from './stores/ui'
@@ -331,13 +335,21 @@ function loadFonts() {
   }
 }
 
+/** novità dell'aggiornamento: si può importare tutta la libreria (una volta sola) */
+function maybeImportNews() {
+  const all = useImportAllStore()
+  if (!canPickFiles() || !prefs.state.onboarded || prefs.state.tips.includes('news-import') || all.running) return
+  if (ui.nowPlayingOpen || openSheets.value || update.open) return void setTimeout(maybeImportNews, 30_000)
+  all.newsOpen = true
+}
+
 /** modalità Natale: l'avviso compare una volta per stagione, poco dopo l'apertura */
 function maybeChristmas() {
   if (!inChristmasSeason() || !prefs.state.onboarded || prefs.state.christmas === false) return
   const now = new Date()
   const tag = `christmas-${now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear()}`
   if (prefs.state.tips.includes(tag)) return
-  if (ui.nowPlayingOpen || ui.sheetTrack || ui.shareTarget || update.open || surveyOpen.value) return void setTimeout(maybeChristmas, 60_000)
+  if (ui.nowPlayingOpen || ui.sheetTrack || ui.shareTarget || update.open || surveyOpen.value || openSheets.value) return void setTimeout(maybeChristmas, 60_000)
   christmasSheetOpen.value = true
 }
 
@@ -371,12 +383,14 @@ onMounted(async () => {
     (ok) => ok && setAlarm(prefs.state.alarm),
     { immediate: true },
   )
+  setTimeout(maybeImportNews, 2000)
   setTimeout(maybeChristmas, 2500)
   setTimeout(maybeAskSurvey, 90_000)
   const link = initialLink()
   if (link) openLink(link)
   // nuova versione pubblicata? (solo app Android: il motore risponde enabled=false altrove)
-  setTimeout(() => update.checkOnLaunch(), link ? 8000 : 2500)
+  // mai sopra la guida del primo avvio: se ne riparla alla prossima apertura
+  setTimeout(() => prefs.state.onboarded && !ui.onboardingOpen && update.checkOnLaunch(), link ? 8000 : 2500)
   // sessione di «Ascolta insieme» ancora aperta nel motore (app riaperta)
   setTimeout(() => void together.resume(), 1500)
   // sincronizzazione tra dispositivi (libreria, statistiche, «riprendi qui»)
@@ -389,6 +403,10 @@ onMounted(async () => {
   void useBlendStore().load()
   // cosa ascoltano gli amici (solo se attivato)
   useFriendsStore().start()
+  // importazione di una libreria lasciata a metà
+  useImportAllStore().resume()
+  // suono diverso per cuffie, auto e altoparlante
+  void startOutputs()
 })
 </script>
 
@@ -440,6 +458,7 @@ onMounted(async () => {
     <UpdateSheet />
     <SurveySheet />
     <ChristmasSheet />
+    <ImportNewsSheet />
     <EqSheet />
     <RecognizeSheet />
     <Toast />
