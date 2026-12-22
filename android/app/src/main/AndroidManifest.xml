@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- importazione della libreria in background (ImportService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- sveglia con la musica: orario esatto e riprogrammazione dopo il riavvio -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -133,6 +135,12 @@
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
+
+        <!-- importazione di una libreria intera, anche ad app chiusa -->
+        <service
+            android:name=".ImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <!-- esito dell'installazione degli aggiornamenti e riapertura dell'app dopo -->
         <receiver

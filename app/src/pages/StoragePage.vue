@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue-lynx'
 
-import { api } from '../api/client'
+import { api, type RecentCache } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
 import ButtonGroup from '../components/m3/ButtonGroup.vue'
@@ -91,6 +91,26 @@ const cleanSub = computed(() =>
   cleanDays.value ? `Tolti da soli i brani che non ascolti da ${cleanDays.value} giorni` : 'I brani scaricati restano finché non li togli tu',
 )
 
+/* memoria degli ultimi ascolti */
+const recent = ref<RecentCache | null>(null)
+onMounted(() => void api.recent.get().then((r) => (recent.value = r)).catch(() => {}))
+const RECENT = [
+  { key: '0', label: 'Spenta' },
+  { key: '500', label: '500 MB' },
+  { key: '1024', label: '1 GB' },
+  { key: '3072', label: '3 GB' },
+]
+const recentKey = computed({
+  get: () => String(recent.value?.limitMb ?? 500),
+  set: (v: string) => void api.recent.limit(Number(v)).then((r) => (recent.value = r)).catch(() => ui.showToast('Non sono riuscito a salvare la regola')),
+})
+const recentSub = computed(() =>
+  recent.value?.limitMb ? 'Quello che riascolti parte subito, anche senza rete. Oltre il limite escono i più vecchi.' : 'Ogni ascolto si scarica di nuovo da YouTube',
+)
+async function clearRecent() {
+  recent.value = await api.recent.clear().catch(() => recent.value)
+}
+
 /** brani dal meno ascoltato di recente: i primi da togliere */
 const rows = computed(() => {
   const info = new Map((offline.list.items ?? []).map((i) => [i.id, i]))
@@ -112,7 +132,7 @@ async function removeOne(id: string) {
 <template>
   <scroll-view class="page-scroll" scroll-orientation="vertical">
     <view>
-      <PageHeader title="Spazio" subtitle="I brani scaricati sul telefono" />
+      <PageHeader title="Spazio" subtitle="Download e ultimi ascolti" />
 
       <view class="sp-hero" :style="{ backgroundColor: s.surfaceContainer }">
         <text class="sp-big" :style="{ color: s.onSurface }">{{ size(used) }}</text>
@@ -132,6 +152,17 @@ async function removeOne(id: string) {
         <text class="sp-row-t" :style="{ color: s.onSurface }">Togli i brani non ascoltati</text>
         <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ cleanSub }}</text>
         <view class="sp-ctrl"><ButtonGroup v-model="cleanKey" :options="CLEAN" /></view>
+      </view>
+
+      <text class="sp-label" :style="{ color: s.primary }">Ultimi ascolti</text>
+      <view class="sp-card" :style="{ backgroundColor: s.surfaceContainer }">
+        <text class="sp-row-t" :style="{ color: s.onSurface }">Tieni pronti i brani ascoltati</text>
+        <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ recentSub }}</text>
+        <view class="sp-ctrl"><ButtonGroup v-model="recentKey" :options="RECENT" /></view>
+        <view v-if="recent?.bytes" class="row sp-recent">
+          <text class="fill sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ nTracks(recent.tracks) }} · {{ size(recent.bytes) }}</text>
+          <view class="sp-recent-btn" @tap="clearRecent"><text class="sp-more-t" :style="{ color: s.primary }">Svuota</text></view>
+        </view>
       </view>
 
       <text v-if="rows.length" class="sp-label" :style="{ color: s.primary }">Ascoltati meno di recente</text>
@@ -232,5 +263,14 @@ async function removeOne(id: string) {
 }
 .sp-empty {
   padding: 8px 20px;
+}
+.sp-recent {
+  margin-top: 8px;
+  align-items: center;
+}
+.sp-recent-btn {
+  height: 48px;
+  padding: 0 8px;
+  justify-content: center;
 }
 </style>

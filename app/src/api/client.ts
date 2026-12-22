@@ -197,6 +197,31 @@ const get = <T>(path: string, timeoutMs?: number) => request<T>(path, undefined,
 const post = <T>(path: string, body: unknown, timeoutMs?: number) =>
   request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, timeoutMs)
 
+export interface RecentCache {
+  limitMb: number
+  bytes: number
+  tracks: number
+}
+/** file scelto dall'utente, già letto dal motore */
+export type OpenedFile =
+  | { kind: 'library'; playlists: number; tracks: number; liked: number; saved: number }
+  | { kind: 'backup'; at: number; playlists: number; liked: number; saved: number; plays: number }
+export interface LibraryImport {
+  state: 'none' | 'running' | 'done'
+  total?: number
+  done?: number
+  missing?: number
+  /** YouTube rallenta: si riprova tra poco */
+  waiting?: boolean
+  playlists?: number
+}
+export interface LibraryImportResult {
+  liked: Track[]
+  playlists: { name: string; total: number; tracks: Track[] }[]
+  saved: CollectionCard[]
+  missing: string[]
+}
+
 export type AudioQuality = 'standard' | 'high' | 'max'
 
 export interface OfflineList {
@@ -250,7 +275,27 @@ export interface ImportResult {
 }
 
 export const api = {
+  /** memoria degli ultimi ascolti */
+  recent: {
+    get: () => get<RecentCache>('/api/recent'),
+    limit: (limitMb: number) => request<RecentCache>('/api/recent', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limitMb }) }),
+    clear: () => request<RecentCache>('/api/recent', { method: 'DELETE' }),
+  },
+  files: {
+    /** file copiato dall'app nella cartella del motore */
+    open: (name: string) => post<OpenedFile>(`/api/files/open?file=${encodeURIComponent(name)}`, {}, 60000),
+  },
+  backup: {
+    make: () => post<{ name: string }>('/api/backup', {}, 60000),
+    restore: () => post<{ ok: boolean }>('/api/backup/restore', {}, 60000),
+  },
   import: {
+    library: {
+      start: () => post<LibraryImport>('/api/import/library', {}, 30000),
+      status: () => get<LibraryImport>('/api/import/library'),
+      result: () => get<LibraryImportResult>('/api/import/library/result', 60000),
+      drop: () => request<{ ok: boolean }>('/api/import/library', { method: 'DELETE' }),
+    },
     spotify: (url: string) => get<ImportResult>(`/api/import/spotify${qs({ url })}`, 240000),
     text: (text: string, title?: string) => post<ImportResult>('/api/import/text', { text, title }, 240000),
   },
@@ -272,6 +317,8 @@ export const api = {
     answer: (rid: string, allow: boolean) => post<{ ok: boolean; error?: string }>('/api/sync/answer', { rid, allow }, 20000),
     commandsDone: (ids: string[]) => post<{ ok: boolean }>('/api/sync/commands/done', { ids }),
   },
+  /** il motore tiene pronto l'inizio del brano */
+  prepareStream: (id: string) => post<{ ok: boolean }>(`/api/stream/${encodeURIComponent(id)}/prepare`, {}, 20000),
   /** volume uniforme: dB sopra il riferimento di YouTube (null = non si sa) */
   loudness: (id: string) => get<{ loudnessDb: number | null }>(`/api/stream/${encodeURIComponent(id)}/loudness`, 20000),
   searchLyrics: (q: string) => get<{ results: { track: Track; line: string }[] }>(`/api/search/lyrics${qs({ q })}`, 60000),

@@ -26,6 +26,8 @@ export type AudioEvent =
   | { type: 'progress'; position: number; duration?: number; buffered?: number }
   | { type: 'state'; state: AudioState; error?: string }
   | { type: 'remote'; command: 'play' | 'pause' | 'toggle' | 'next' | 'previous' | 'seek'; position?: number; crossfade?: boolean }
+  /** il brano messo in fila con setNext è partito da solo, senza pause */
+  | { type: 'advanced'; id: string }
   /** brano avviato fuori dall'app (Android Auto, coda nativa) */
   | { type: 'external'; track: { id: string; title: string; artist: string; artwork?: string } }
 
@@ -57,6 +59,8 @@ export interface AudioEngine {
    * player nativo prosegue con questi (e con la radio solo se `radio`).
    */
   setUpcoming?(tracks: unknown[], radio: boolean): void
+  /** brano dopo già in fila, per passare senza pause; null = nessuno */
+  setNext?(url: string, meta: (NowPlayingMeta & { gain: number }) | null): void
   /** velocità (1 = normale) e salto dei silenzi; se manca il supporto restituisce false */
   setPlayback?(rate: number, skipSilence: boolean): boolean
   /** volume del player (0–1): serve alle dissolvenze della colonna sonora del riepilogo */
@@ -167,6 +171,9 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   }
   setUpcoming(tracks: unknown[], radio: boolean) {
     this.mod.setUpcoming?.(JSON.stringify(tracks), radio)
+  }
+  setNext(url: string, meta: (NowPlayingMeta & { gain: number }) | null) {
+    this.mod.setNext?.(url, meta ? JSON.stringify(meta) : '')
   }
   setVolume(v: number) {
     this.mod.setVolume?.(Math.max(0, Math.min(1, v)))

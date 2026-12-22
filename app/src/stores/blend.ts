@@ -187,7 +187,8 @@ export const useBlendStore = defineStore('blend', () => {
     lastMix.value = { id: pl.id, name: pl.name, affinity }
     return pl
   }
-  const capital = (s: string) => s.replace(/\b\p{L}/gu, (c) => c.toUpperCase())
+  // iniziali maiuscole: non con \b, che dopo una lettera accentata vede un confine di parola («CittÀ»)
+  const capital = (s: string) => s.replace(/(^|[\s\-(/.'’])(\S)/g, (_, sep: string, c: string) => sep + c.toUpperCase())
 
   return { pending, busy, error, lastMix, hasTaste, load, create, join, cancel, invite }
 })

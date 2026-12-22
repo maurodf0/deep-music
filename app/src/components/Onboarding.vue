@@ -5,11 +5,13 @@ import type { ExploreFeed, HomeFeed, Palette } from '../../../shared/music'
 import { api } from '../api/client'
 import { SURFACE_KEY } from '../composables/useSurface'
 import { useResource } from '../composables/useResource'
-import { safeAreaBottom, safeAreaTop, screenWidth } from '../config'
-import { askNotifications } from '../services/native'
+import { platform, safeAreaBottom, safeAreaTop, screenWidth } from '../config'
+import { eqGains, type EqPreset } from '../services/audio'
+import { askNotifications, canAlarm } from '../services/native'
 import { cachedPalette, fetchPalette } from '../services/palettes'
 import { NEUTRAL_TINT } from '../services/tint'
 import { useAccountStore } from '../stores/account'
+import { useImportAllStore } from '../stores/importall'
 import { usePrefsStore } from '../stores/prefs'
 import { useUiStore } from '../stores/ui'
 import { moodColor, rgba } from '../utils/color'
@@ -20,15 +22,18 @@ import DeepLogo from './DeepLogo.vue'
 import EqBars from './EqBars.vue'
 import Icon from './Icon.vue'
 import M3Shape from './M3Shape.vue'
+import M3Switch from './m3/M3Switch.vue'
 import Segmented from './Segmented.vue'
 import { iconLabel } from '../utils/a11y'
 
 /**
- * Primo avvio (e Impostazioni → Aiuto), in quattro passi:
+ * Primo avvio (e Impostazioni → Aiuto), in sei passi:
  *  0. muro di copertine vere che scorre: "tutta la musica è qui";
  *  1. gusti: chip M3 che cambiano forma, finiscono in cima alla Home;
- *  2. colore: tocchi una copertina e l'onboarding stesso si ricolora;
- *  3. accesso con Google o come ospite, con le forme dei gusti scelti.
+ *  2. suono: la qualità massima è già accesa, qui si sceglie il carattere;
+ *  3. colore: tocchi una copertina e l'onboarding stesso si ricolora;
+ *  4. il resto: le funzioni da accendere e quelle da conoscere;
+ *  5. accesso con Google o come ospite, con le forme dei gusti scelti.
  * Ogni passo si può saltare; nessun passo è obbligatorio.
  */
 const prefs = usePrefsStore()
@@ -72,7 +77,7 @@ const covers = computed<Cover[]>(() => {
 const wallCovers = computed(() => covers.value.slice(0, 24).map((c) => c.src))
 
 /* ----------------------------------------------------------------- passi */
-const STEPS = 4
+const STEPS = 6
 const i = ref(0)
 const last = computed(() => i.value === STEPS - 1)
 
@@ -88,7 +93,11 @@ function finish() {
   savePicks()
   prefs.state.onboarded = true
   ui.onboardingOpen = false
+  // chi comincia adesso l'ha già visto nella guida
+  useImportAllStore().newsSeen()
   askNotifications()
+  // dopo la dissolvenza della guida
+  if (importSpotify.value) setTimeout(() => ui.openImport(), 450)
 }
 async function loginAndFinish() {
   await account.login()
@@ -127,7 +136,49 @@ const pickLabel = computed(() => {
   return n === 1 ? 'Continua · 1 scelto' : `Continua · ${n} scelti`
 })
 
-/* ----------------------------------------------------------- 2 · colore */
+/* ------------------------------------------------------------ 2 · suono */
+/** cosa offre davvero YouTube a questo dispositivo (misurato dal motore) */
+const sound = ref<{ aac: number; opus: number; premium: boolean } | null>(null)
+watch(
+  i,
+  (n) => {
+    if (n !== 1 || sound.value) return
+    api.quality.get().then((r) => (sound.value = r.available)).catch(() => {})
+  },
+)
+const bestRate = computed(() => (sound.value ? Math.max(sound.value.aac, sound.value.opus) : 0))
+const bestQuality = computed(() => prefs.state.audioQuality !== 'standard')
+const qualityText = computed(() => {
+  if (!bestQuality.value) return 'Spenta: consuma un po\' meno dati, ma si sente'
+  if (!bestRate.value) return 'La versione più fedele di ogni brano, sempre'
+  return `${sound.value!.premium ? 'Con il tuo Premium' : 'Ora per te'}: fino a ${bestRate.value} kbps`
+})
+const EQ_CHOICES: Array<{ key: EqPreset; label: string }> = [
+  { key: 'flat', label: 'Fedele' },
+  { key: 'bass', label: 'Bassi' },
+  { key: 'vocal', label: 'Voci' },
+]
+const EQ_HINT: Partial<Record<EqPreset, string>> = {
+  flat: 'La musica com\'è stata registrata, senza ritocchi.',
+  bass: 'Più spinta in basso: buono con le cuffie piccole.',
+  vocal: 'Voci e parole in primo piano.',
+}
+const eqHint = computed(() => EQ_HINT[prefs.state.eq] ?? 'Hai già un equalizzatore tuo: resta quello finché non scegli.')
+/** un'onda di barre che l'equalizzatore spinge su e giù: si vede cosa cambia */
+const EQ_WAVE = [30, 44, 56, 48, 60, 50, 57, 45, 38, 28]
+const eqBars = computed(() => eqGains(prefs.state.eq, prefs.state.eqBands).map((g, k) => Math.max(10, Math.min(76, Math.round(EQ_WAVE[k] + g * 3.6)))))
+
+/* ------------------------------------------------------------ 4 · altro */
+const importSpotify = ref(false)
+const android = platform === 'Android'
+const EXTRAS = [
+  { icon: 'lyrics', title: 'Testi a tempo', sub: 'Seguono la voce, anche tradotti' },
+  { icon: 'download', title: 'Musica senza rete', sub: 'Scarica album e playlist con un tocco' },
+  { icon: 'together', title: 'Ascolta insieme', sub: 'La stessa canzone con un amico, nello stesso momento' },
+  { icon: 'devices', title: 'Un ascolto, più dispositivi', sub: 'Inizi sul telefono e continui sul computer' },
+] as const
+
+/* ----------------------------------------------------------- 3 · colore */
 const colorCovers = computed(() => covers.value.slice(0, 6))
 const palettes = reactive<Record<string, Palette>>({})
 const sel = ref(0)
@@ -147,7 +198,7 @@ watch(
 /** colore del marchio finché non si è scelta una copertina */
 const BRAND: Palette = { primary: '#0b2a33', secondary: '#00d8ff', deep: '#07070b', isLight: false, accent: '#00d8ff', edge: '#07070b', edgeIsLight: false }
 const activePalette = computed<Palette>(() => {
-  if (i.value < 2) return BRAND
+  if (i.value < 3) return BRAND
   const c = colorCovers.value[sel.value]
   const p = c && palettes[c.src]
   if (!p) return BRAND
@@ -292,8 +343,81 @@ const ORBIT_POS = [
         <view class="ob-chips-fade" :style="{ backgroundImage: `linear-gradient(180deg, ${rgba(m.surface, 0)} 0%, ${m.surface} 100%)` }" :user-interaction-enabled="false" />
       </view>
 
-      <!-- 2 · il colore segue la copertina -->
+      <!-- 2 · suono -->
       <view v-else-if="i === 2" class="ob-fill">
+        <view class="row ob-eq cascade">
+          <view v-for="(h, k) in eqBars" :key="k" class="ob-eq-bar" :style="{ height: `${h}px`, backgroundColor: k % 3 === 1 ? m.tertiary : m.primary, opacity: bestQuality ? 1 : 0.45 }" />
+        </view>
+        <text class="ob-title cascade" :style="{ color: ink.title, animationDelay: '40ms' }">Il suono migliore,{{ '\n' }}già acceso.</text>
+        <text class="ob-text cascade" :style="{ color: ink.body, animationDelay: '80ms' }">Deep prende la versione più fedele che YouTube Music ti offre. Se hai Premium, con l'accesso arriva fino a 256 kbps.</text>
+        <view class="ob-card cascade" :style="{ backgroundColor: m.surfaceContainerHigh, animationDelay: '120ms' }">
+          <view class="row ob-opt" :accessibility-element="true" accessibility-label="Qualità massima" @tap="prefs.state.audioQuality = bestQuality ? 'standard' : 'high'">
+            <view class="ob-opt-info">
+              <text class="ob-opt-title" :style="{ color: m.onSurface }">Qualità massima</text>
+              <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">{{ qualityText }}</text>
+            </view>
+            <M3Switch :on="bestQuality" />
+          </view>
+          <view class="row ob-opt" :accessibility-element="true" accessibility-label="Stesso volume per tutti i brani" @tap="prefs.state.normalize = !prefs.state.normalize">
+            <view class="ob-opt-info">
+              <text class="ob-opt-title" :style="{ color: m.onSurface }">Stesso volume per tutti</text>
+              <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">Niente sbalzi tra un brano e l'altro</text>
+            </view>
+            <M3Switch :on="prefs.state.normalize" />
+          </view>
+          <view v-if="android" class="row ob-opt" :accessibility-element="true" accessibility-label="Audio spaziale" @tap="prefs.state.spatialAudio = !prefs.state.spatialAudio">
+            <view class="ob-opt-info">
+              <text class="ob-opt-title" :style="{ color: m.onSurface }">Audio spaziale</text>
+              <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">Ti avvolge, con le cuffie compatibili</text>
+            </view>
+            <M3Switch :on="prefs.state.spatialAudio" />
+          </view>
+        </view>
+        <view class="ob-style cascade" :style="{ animationDelay: '160ms' }">
+          <Segmented v-model="prefs.state.eq" :options="EQ_CHOICES" />
+          <text class="ob-eq-hint" :style="{ color: m.onSurfaceVariant }">{{ eqHint }}</text>
+        </view>
+      </view>
+
+      <!-- 4 · tutto il resto -->
+      <view v-else-if="i === 4" class="ob-fill">
+        <text class="ob-title cascade" :style="{ color: ink.title }">Pronto anche{{ '\n' }}per tutto il resto.</text>
+        <scroll-view class="ob-more cascade" scroll-orientation="vertical" :style="{ animationDelay: '60ms' }">
+          <view class="ob-card" :style="{ backgroundColor: m.surfaceContainerHigh }">
+            <view class="row ob-opt" :accessibility-element="true" accessibility-label="Porta le playlist da Spotify" @tap="importSpotify = !importSpotify">
+              <view class="ob-opt-info">
+                <text class="ob-opt-title" :style="{ color: m.onSurface }">Porta le playlist da Spotify</text>
+                <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">Si comincia appena finita la guida</text>
+              </view>
+              <M3Switch :on="importSpotify" />
+            </view>
+            <view class="row ob-opt" :accessibility-element="true" accessibility-label="Radio infinita" @tap="prefs.state.endlessPlay = !prefs.state.endlessPlay">
+              <view class="ob-opt-info">
+                <text class="ob-opt-title" :style="{ color: m.onSurface }">Radio infinita</text>
+                <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">Finita la coda, continua con brani simili</text>
+              </view>
+              <M3Switch :on="prefs.state.endlessPlay" />
+            </view>
+            <view v-if="canAlarm()" class="row ob-opt" :accessibility-element="true" accessibility-label="Nuove uscite del venerdì" @tap="prefs.state.notifyReleases = !prefs.state.notifyReleases">
+              <view class="ob-opt-info">
+                <text class="ob-opt-title" :style="{ color: m.onSurface }">Nuove uscite del venerdì</text>
+                <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">Quando esce musica dei tuoi artisti</text>
+              </view>
+              <M3Switch :on="prefs.state.notifyReleases" />
+            </view>
+          </view>
+          <view v-for="x in EXTRAS" :key="x.title" class="row ob-extra">
+            <Icon :name="x.icon" :size="24" :color="m.primary" />
+            <view class="ob-extra-info">
+              <text class="ob-opt-title" :style="{ color: m.onSurface }">{{ x.title }}</text>
+              <text class="ob-opt-sub" :style="{ color: m.onSurfaceVariant }">{{ x.sub }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 3 · il colore segue la copertina -->
+      <view v-else-if="i === 3" class="ob-fill">
         <view class="ob-grid cascade">
           <view v-for="(c, k) in colorCovers" :key="c.src" class="ob-cover" :style="tileStyle(k)" @tap="sel = k">
             <image :src="c.src" mode="aspectFill" class="ob-cover-img" :style="imgStyle(k)" />
@@ -325,7 +449,7 @@ const ORBIT_POS = [
         </view>
       </view>
 
-      <!-- 3 · accesso -->
+      <!-- 5 · accesso -->
       <view v-else class="ob-fill ob-center">
         <view class="ob-emblem cascade">
           <view class="ob-emblem-core">
@@ -587,6 +711,62 @@ const ORBIT_POS = [
   font-size: var(--fs-body-m);
   font-weight: 500;
   margin-bottom: 10px;
+}
+/* suono e funzioni */
+.ob-eq {
+  height: 76px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.ob-eq-bar {
+  flex: 1;
+  margin-right: 6px;
+  border-radius: 8px;
+  transition: height 0.4s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s cubic-bezier(0.2, 0, 0, 1);
+}
+.ob-eq-hint {
+  margin-top: 10px;
+  font-size: var(--fs-body-m);
+  line-height: 20px;
+}
+.ob-card {
+  margin-top: 20px;
+  padding: 6px 16px;
+  border-radius: var(--shape-card);
+}
+.ob-more .ob-card {
+  margin-top: 0;
+}
+.ob-more {
+  flex: 1;
+  margin-top: 20px;
+}
+.ob-opt {
+  min-height: 64px;
+  padding: 8px 0;
+  align-items: center;
+}
+.ob-opt-info {
+  flex: 1;
+  min-width: 0;
+  margin-right: 14px;
+}
+.ob-opt-title {
+  font-size: var(--fs-body-l);
+  font-weight: 500;
+}
+.ob-opt-sub {
+  margin-top: 2px;
+  font-size: var(--fs-body-m);
+  line-height: 19px;
+}
+.ob-extra {
+  align-items: center;
+  padding: 14px 16px 0 16px;
+}
+.ob-extra-info {
+  flex: 1;
+  margin-left: 16px;
 }
 /* accesso */
 .ob-emblem {

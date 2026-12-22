@@ -38,6 +38,7 @@ export type ArtworkCorners = 'rounded' | 'square'
 export const LOCAL_SHELVES = {
   'local-recent': 'Ascoltati di recente',
   'local-releases': 'Nuove uscite per te',
+  'local-year-ago': 'Un anno fa oggi',
   'local-for-you': 'Consigliati per te',
   'local-top': 'I tuoi più ascoltati',
   'local-liked': 'Brani che ti piacciono',
@@ -170,7 +171,7 @@ const DEFAULTS: PrefsState = {
   gradientIntensity: 'medium',
   meshBg: false,
   artworkCorners: 'rounded',
-  homeOrder: ['local-recent', 'local-releases', 'local-mix-now', 'local-for-you'],
+  homeOrder: ['local-recent', 'local-year-ago', 'local-releases', 'local-mix-now', 'local-for-you'],
   homeHidden: [...OPTIONAL_SHELVES],
   pinnedMoods: [],
   recentSearches: [],
@@ -212,7 +213,7 @@ const DEFAULTS: PrefsState = {
   christmas: true,
   notifyReleases: true,
   alarm: { on: false, hour: 7, minute: 0, days: [1, 2, 3, 4, 5], source: 'liked', shuffle: true },
-  v: 11,
+  v: 12,
 }
 
 /** scala tipografica con «Dimensione testo: Grande» (vedi styles/tokens.css) */
@@ -268,6 +269,12 @@ export const usePrefsStore = defineStore('prefs', () => {
       }
       // v11: cambio brano uguale ovunque (Dissolvenza, Onda, Aurora): si parte dalla Dissolvenza
       if (!saved.v || saved.v < 11) Object.assign(state, { trackChange: 'fade', v: 11 })
+      // v12: «Un anno fa oggi» subito dopo gli ascolti recenti
+      if (!saved.v || saved.v < 12) {
+        const order = state.homeOrder.filter((id) => id !== 'local-year-ago')
+        order.splice(order.indexOf('local-recent') + 1, 0, 'local-year-ago')
+        Object.assign(state, { homeOrder: order, v: 12 })
+      }
     }
     // nell'app installata il motore è interno: l'indirizzo non si configura
     if (!state.bridgeUrl || isStandalone()) state.bridgeUrl = defaultBridgeUrl()

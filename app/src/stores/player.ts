@@ -342,6 +342,8 @@ export const usePlayerStore = defineStore('player', () => {
       if (e.state === 'paused' && current.value?.podcast) rememberEpisode(current.value, position.value, duration.value, true)
       if (e.state === 'error') lastError.value = e.error ?? 'Riproduzione non riuscita'
       if (e.state === 'ended' && !wasEnded) onEnded()
+    } else if (e.type === 'advanced') {
+      onAdvanced(e.id)
     } else if (e.type === 'external') {
       // la coda la gestisce il player nativo (es. Android Auto): mostriamo il brano
       closeSession()
@@ -389,6 +391,41 @@ export const usePlayerStore = defineStore('player', () => {
     paletteKey = key
     coverPalette.value = p
     nowPlayingTint.value = p.accent ?? NEUTRAL_TINT
+  }
+
+  const metaOf = (t: Track) => ({
+    id: t.id,
+    title: t.title,
+    artist: artistNames(t.artists, ''),
+    album: t.album?.name,
+    artwork: t.artwork,
+    duration: t.duration,
+  })
+  /**
+   * Il brano che parte da solo alla fine di questo, se si sa già qual è. Non
+   * con «Ripeti brano», col timer a fine brano, con la dissolvenza (entra
+   * dall'altro player) né con gli episodi, che riprendono da dove eri.
+   */
+  function autoNext(): { track: Track; at: number } | null {
+    const t = current.value
+    if (!t || remote.value || soundtrack.value || t.podcast) return null
+    if (repeat.value === 'one' || sleepAt.value === 'track' || prefs.state.crossfade > 0) return null
+    const last = index.value >= queue.value.length - 1
+    if (last && (repeat.value !== 'all' || queue.value.length < 2)) return null
+    const at = last ? 0 : index.value + 1
+    const track = queue.value[at]
+    return track && !track.podcast ? { track, at } : null
+  }
+  /** Il player è già passato al brano dopo: qui si aggiorna solo lo stato. */
+  function onAdvanced(id: string) {
+    const n = autoNext()
+    if (!n || n.track.id !== id) {
+      // coda cambiata proprio in quell'istante: vale la coda
+      if (current.value?.id !== id) next()
+      return
+    }
+    index.value = n.at
+    startCurrent(true, true)
   }
 
   /** Scarica in anticipo i colori dei prossimi brani: l'avanti automatico è già colorato. */
@@ -450,7 +487,8 @@ export const usePlayerStore = defineStore('player', () => {
     if (t && (t.artwork ?? t.id) !== paletteKey && cachedPalette(t.artwork)) updatePalette(t)
   })
 
-  function startCurrent(autoplay = true) {
+  /** `running`: il player lo sta già suonando (passaggio senza pause) */
+  function startCurrent(autoplay = true, running = false) {
     closeSession()
     const t = current.value
     if (!t) return
@@ -463,18 +501,7 @@ export const usePlayerStore = defineStore('player', () => {
       const lib = useLibraryStore()
       if (lib.state.newEpisodes.some((x) => x.id === t.id)) lib.state.newEpisodes = lib.state.newEpisodes.filter((x) => x.id !== t.id)
     }
-    engine.load(
-      streamUrl(t.id),
-      {
-        id: t.id,
-        title: t.title,
-        artist: artistNames(t.artists, ''),
-        album: t.album?.name,
-        artwork: t.artwork,
-        duration: t.duration,
-      },
-      autoplay,
-    )
+    if (!running) engine.load(streamUrl(t.id), metaOf(t), autoplay)
     // dopo il caricamento: con la dissolvenza il guadagno vale per il brano che entra
     applyGain(t)
     // episodio già iniziato (o segnalibro): riparte da dove ti eri fermato
@@ -523,15 +550,20 @@ export const usePlayerStore = defineStore('player', () => {
       return
     }
     const id = t.id
-    void api
-      .loudness(id)
-      .then((r) => {
-        const db = typeof r.loudnessDb === 'number' && Number.isFinite(r.loudnessDb) ? r.loudnessDb : null
-        if (loudness.size > 300) loudness.clear()
-        loudness.set(id, db)
+    void learnLoudness(id)
+      .then((db) => {
         if (current.value?.id === id && prefs.state.normalize) engine.setGain!(gainOf(db) * masterVolume.value)
       })
       .catch(() => {})
+  }
+  async function learnLoudness(id: string): Promise<number | null> {
+    const known = loudness.get(id)
+    if (known !== undefined) return known
+    const r = await api.loudness(id)
+    const db = typeof r.loudnessDb === 'number' && Number.isFinite(r.loudnessDb) ? r.loudnessDb : null
+    if (loudness.size > 300) loudness.clear()
+    loudness.set(id, db)
+    return db
   }
   watch(
     () => prefs.state.normalize,
@@ -916,6 +948,31 @@ export const usePlayerStore = defineStore('player', () => {
   }
   const soundtrack = shallowRef<Track | null>(null)
   const soundtrackMuted = ref(false)
+
+  /**
+   * Il prossimo brano è già pronto nel motore (flusso trovato, inizio scaricato
+   * e volume noto) e in fila nel player: «avanti» parte subito e a fine brano si
+   * passa senza pause. Si aspetta un attimo, per lasciare la rete al brano
+   * appena partito e non inseguire chi salta dieci brani di fila.
+   */
+  let readyTimer: ReturnType<typeof setTimeout> | null = null
+  watch(
+    () => [current.value?.id, queue.value[index.value + 1]?.id, autoNext()?.track.id, prefs.state.normalize].join('|'),
+    () => {
+      if (readyTimer) clearTimeout(readyTimer)
+      engine.setNext?.('', null)
+      const now = current.value?.id
+      const next = autoNext()?.track ?? queue.value[index.value + 1]
+      if (!now || !next || remote.value) return
+      readyTimer = setTimeout(async () => {
+        if (next.id !== now) await api.prepareStream(next.id).catch(() => {})
+        const db = await learnLoudness(next.id).catch(() => null)
+        // nel frattempo la coda può essere cambiata
+        if (current.value?.id !== now || autoNext()?.track.id !== next.id) return
+        engine.setNext?.(streamUrl(next.id), { ...metaOf(next), gain: prefs.state.normalize ? gainOf(db) * masterVolume.value : masterVolume.value })
+      }, 2500)
+    },
+  )
   let saved: Saved | null = null
   let soundtrackFrom = 0
   let fadeTimers: ReturnType<typeof setTimeout>[] = []

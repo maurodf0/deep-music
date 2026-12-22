@@ -248,6 +248,45 @@ const handlers = {
   copy([text]) { navigator.clipboard?.writeText(text).catch(() => {}) },
   openUrl([url]) { if (native) native.postMessage({ type: 'open', url }); else window.open(url, '_blank') },
   shareScreen([title]) { return handlers.share([JSON.stringify({ title, text: title })]) },
+  /* file: libreria di altri servizi e copie di sicurezza */
+  pickFile() {
+    return new Promise((resolve) => {
+      const input = document.createElement('input')
+      input.type = 'file'
+      input.accept = '.zip,.json,.csv'
+      input.addEventListener('cancel', () => resolve(''))
+      input.addEventListener('change', async () => {
+        const f = input.files?.[0]
+        if (!f) return resolve('')
+        try {
+          const r = await fetch(`/api/files/open?name=${encodeURIComponent(f.name)}`, { method: 'POST', headers: { 'x-deep-key': engineKey }, body: f })
+          resolve(await r.text())
+        } catch { resolve('{"error":"File non leggibile"}') }
+      })
+      input.click()
+    })
+  },
+  async saveFile([name]) {
+    const r = await fetch('/api/backup', { headers: { 'x-deep-key': engineKey } })
+    if (!r.ok) return ''
+    const blob = new Blob([await r.text()], { type: 'application/json' })
+    // iPhone: foglio di condivisione («Salva su File»)
+    const file = new File([blob], name, { type: 'application/json' })
+    if (isIOS && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return 'ok' } catch { return '' }
+    }
+    // Mac: il pannello di salvataggio lo apre l'app
+    if (native && window.webkit) {
+      native.postMessage({ type: 'saveFile', name, text: await blob.text() })
+      return 'ok'
+    }
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = name
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+    return 'ok'
+  },
   /* accesso Google */
   login() {
     if (!native) return ''
@@ -262,6 +301,7 @@ const handlers = {
 view.nativeModulesMap = {
   DeepAudio: new URL('modules.js', location.href).href,
   DeepShare: new URL('share-module.js', location.href).href,
+  DeepFiles: new URL('files-module.js', location.href).href,
   ...(native ? { DeepAuth: new URL('auth-module.js', location.href).href } : {}),
 }
 view.onNativeModulesCall = (name, data, moduleName) => {

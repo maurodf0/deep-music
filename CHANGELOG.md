@@ -4,6 +4,21 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.26.0
+
+- Porta in Deep tutta la tua libreria di Spotify in un colpo: playlist, brani preferiti, album e artisti, dal file con i tuoi dati che ti manda Spotify. In Libreria → «Porta qui la tua musica» una guida spiega come fare; l'importazione può continuare in background, anche ad app chiusa. Vanno bene anche gli elenchi CSV di altri servizi
+- Quello che riascolti parte subito, anche senza rete: Deep tiene pronti gli ultimi brani ascoltati (quanto spazio usare lo scegli in Impostazioni → Ascolto → Spazio)
+- Il brano successivo è già pronto: «avanti» parte prima e, su Android, tra un brano e l'altro non c'è più il vuoto, utile nei dischi dal vivo e negli album mixati
+- Audio: Deep resta sulla versione più fedele di ogni brano anche quando prima ripiegava su una più leggera. Con un account Premium collegato prova a usare i 256 kbps
+- Suono per uscita (Android): equalizzatore, volume uniforme e audio spaziale diversi per cuffie, auto e altoparlante, che cambiano da soli quando colleghi qualcosa. Si accende in Impostazioni → Ascolto
+- I pannelli che salgono dal basso si chiudono anche toccando fuori, e la pagina dietro resta ferma
+- Cerca, Libreria e Statistiche si aprono all'istante, le playlist con centinaia di brani si aprono e scorrono meglio, le animazioni sono più brevi
+- Home: «Un anno fa» ti fa riascoltare la musica di questi giorni dell'anno scorso
+- Copia di sicurezza: salva libreria, playlist, cronologia e preferenze in un file e ripristinale quando vuoi (Impostazioni → Aiuto e info)
+- Guida iniziale rinnovata, con la scelta del suono e le funzioni da accendere
+- Corrette le maiuscole dopo le lettere accentate nei mix con un amico
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.25.2
 
 - Android Auto: la copertina si vede anche quando il brano parte dall'auto

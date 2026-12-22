@@ -235,10 +235,28 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         switch type {
         case "open": if let s = body["url"] as? String, let u = URL(string: s) { NSWorkspace.shared.open(u) }
         case "shareImage": shareImage(base64: body["data"] as? String, text: body["text"] as? String)
+        case "saveFile": saveFile(name: body["name"] as? String, text: body["text"] as? String)
         case "login": openLogin()
         case "logout":
             WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         default: break
+        }
+    }
+
+    /// Selettore di file per <input type="file"> (libreria di altri servizi, copie).
+    func webView(_ webView: WKWebView, runOpenPanelWith p: WKOpenPanelParameters, initiatedByFrame f: WKFrameInfo, completionHandler done: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = p.allowsMultipleSelection
+        panel.beginSheetModal(for: window) { r in done(r == .OK ? panel.urls : nil) }
+    }
+
+    /// Copia di sicurezza: l'utente sceglie dove salvarla.
+    func saveFile(name: String?, text: String?) {
+        guard let name, let text else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = name
+        panel.beginSheetModal(for: window) { r in
+            if r == .OK, let u = panel.url { try? text.write(to: u, atomically: true, encoding: .utf8) }
         }
     }
 

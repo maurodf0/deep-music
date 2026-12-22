@@ -13,6 +13,7 @@ import LargeHeader from '../components/LargeHeader.vue'
 import StateView from '../components/StateView.vue'
 import { useNav } from '../composables/useNav'
 import { useAccountStore } from '../stores/account'
+import { useImportAllStore } from '../stores/importall'
 import { useLibraryStore, type PlaylistFolder } from '../stores/library'
 import BottomSheet from '../components/BottomSheet.vue'
 import FolderSheet from '../components/FolderSheet.vue'
@@ -58,6 +59,7 @@ const FILTERS: Array<{ key: Filter; label: string }> = [
   { key: 'artist', label: 'Artisti' },
 ]
 
+const importAll = useImportAllStore()
 const account = useAccountStore()
 const offline = useOfflineStore()
 const stats = useStatsStore()
@@ -229,8 +231,8 @@ onPageHide(() => blurInput('lib-search-input'))
           <Icon name="spotify" :size="30" color="#1ED760" />
         </view>
         <view class="fill lib-import-text">
-          <text class="lib-import-t">Porta qui le tue playlist</text>
-          <text class="lib-import-s">Incolla un link Spotify o un elenco di brani</text>
+          <text class="lib-import-t">{{ importAll.running ? 'Importo la tua libreria' : 'Porta qui la tua musica' }}</text>
+          <text class="lib-import-s">{{ importAll.running ? `${importAll.status.done ?? 0} di ${importAll.status.total ?? 0} brani` : 'Tutta la libreria di Spotify, o una playlist' }}</text>
         </view>
         <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
       </view>

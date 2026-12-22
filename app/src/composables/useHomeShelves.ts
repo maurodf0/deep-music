@@ -70,6 +70,17 @@ export function useHomeShelves() {
     if (recent.length) {
       out.push({ id: 'local-recent', title: LOCAL_SHELVES['local-recent'], layout: 'cards', items: asItems(recent), source: 'local' })
     }
+    const past = stats.yearAgo()
+    if (past) {
+      out.push({
+        id: 'local-year-ago',
+        title: past.years === 1 ? 'Un anno fa' : `${past.years} anni fa`,
+        subtitle: past.exact ? 'Quello che ascoltavi proprio oggi' : 'Quello che ascoltavi in questi giorni',
+        layout: 'cards',
+        items: asItems(past.tracks),
+        source: 'local',
+      })
+    }
     const fresh = releases.data.value?.items ?? []
     if (fresh.length) {
       out.push({

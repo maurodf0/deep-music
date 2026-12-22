@@ -113,7 +113,9 @@ Variabili utili del motore: `PORT`, `YT_LANG` (predefinita `it`),
 ```bash
 cd bridge && pnpm smoke     # lo streaming da YouTube funziona ancora?
 cd bridge && pnpm typecheck
+cd bridge && pnpm test        # unione e sincronizzazione (con un finto GitHub)
 cd app && pnpm typecheck
+node scripts/check-lynx.mjs    # funzioni che il motore di Lynx non ha
 ```
 
 ### Compilare l'APK
