@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.25.2
+
+- Android Auto: la copertina si vede anche quando il brano parte dall'auto
+
 ## 0.25.1
 
 - Aprendo un album, una playlist o un artista, copertina e titolo compaiono subito e restano: si aspetta solo l'elenco dei brani
