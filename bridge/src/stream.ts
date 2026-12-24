@@ -274,7 +274,8 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
 const CHUNK = 1024 * 1024
 
 function fetchRange(s: ResolvedStream, from: number, to: number) {
-  return fetch(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua } })
+  // senza limite una connessione che non risponde più (rete mobile in movimento) bloccherebbe il lettore
+  return fetch(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua }, signal: AbortSignal.timeout(20_000) })
 }
 
 /**
@@ -491,15 +492,28 @@ export async function proxyStream(videoId: string, range: string | undefined, fo
       if (mem) void storeKept(videoId, mem, a, ready)
       return ready
     }
-    let up = await fetchRange(s, a, b)
-    if ((up.status === 403 || up.status === 410) && retries < 2) {
-      console.warn(`[stream] ${videoId}: ${s.client}/${s.itag} ${up.status} a ${a}-${b} di ${total}`)
-      retries++
-      s = await nextClient(videoId, s, forceAac)
-      up = await fetchRange(s, a, b)
+    // rete che cade o 5xx di YouTube: fino a 2 nuovi tentativi con una breve pausa, prima di chiudere il flusso
+    // (i 4xx no: un rifiuto non passa da solo, e se ne occupa nextClient)
+    let buf: Uint8Array | null = null
+    for (let attempt = 0; ; attempt++) {
+      try {
+        let up = await fetchRange(s, a, b)
+        if ((up.status === 403 || up.status === 410) && retries < 2) {
+          console.warn(`[stream] ${videoId}: ${s.client}/${s.itag} ${up.status} a ${a}-${b} di ${total}`)
+          retries++
+          s = await nextClient(videoId, s, forceAac)
+          up = await fetchRange(s, a, b)
+        }
+        if (!up.ok) throw new Error(`upstream ${up.status}`)
+        buf = new Uint8Array(await up.arrayBuffer())
+        break
+      } catch (err) {
+        const msg = String((err as Error)?.message ?? err)
+        if (attempt >= 2 || /upstream 4\d\d/.test(msg)) throw err
+        console.warn(`[stream] ${videoId}: blocco ${a}-${b} non arrivato (${msg}), nuovo tentativo ${attempt + 1}/2`)
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)))
+      }
     }
-    if (!up.ok) throw new Error(`upstream ${up.status}`)
-    const buf = new Uint8Array(await up.arrayBuffer())
     if (mem && buf.length === b - a + 1) void storeKept(videoId, mem, a, buf)
     return buf
   }

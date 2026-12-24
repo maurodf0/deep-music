@@ -5,6 +5,7 @@ import android.media.AudioManager
 import android.media.audiofx.DynamicsProcessing
 import android.media.audiofx.Equalizer
 import android.os.Build
+import android.util.Log
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -80,10 +81,18 @@ object PlayerHub {
         code == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED ||
         code == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
 
+    /** rete caduta o YouTube che non risponde: il flusso passa dal motore locale e può interrompersi in movimento */
+    private var netRetries = 0
+    private fun isNetworkError(code: Int) = code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+        code == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ||
+        code == PlaybackException.ERROR_CODE_IO_UNSPECIFIED ||
+        code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
+        code == PlaybackException.ERROR_CODE_TIMEOUT
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) { emitState(); DeepWidget.refresh(appContext) }
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) codecRetried = false
+            if (state == Player.STATE_READY) { codecRetried = false; netRetries = 0 }
             emitState()
             if (state == Player.STATE_ENDED && mode == Mode.APP && !JsEvents.isAlive) continueNatively()
         }
@@ -100,9 +109,40 @@ object PlayerHub {
                 p.playWhenReady = wasPlaying
                 return
             }
+            // errore di sorgente («Source error»): fino a 3 nuovi tentativi dallo stesso punto, con pause crescenti.
+            // Non si ripete all'infinito: finiti i tentativi l'errore arriva all'interfaccia (e all'avviso se YouTube rifiuta)
+            if (p is ExoPlayer && isNetworkError(error.errorCode) && p.currentMediaItem != null) {
+                if (netRetries < 3) {
+                    netRetries++
+                    val n = netRetries
+                    val id = p.currentMediaItem?.mediaId
+                    val pos = p.currentPosition
+                    val wasPlaying = p.playWhenReady
+                    main.postDelayed({
+                        if (active === p && p.currentMediaItem?.mediaId == id && p.playerError != null) {
+                            Log.w("Deep", "nuovo tentativo $n/3 dopo ${error.errorCodeName}")
+                            p.seekTo(pos)
+                            p.prepare()
+                            p.playWhenReady = wasPlaying
+                        }
+                    }, 1500L * n)
+                    return
+                }
+                // in auto (coda nativa) meglio passare al brano dopo che restare fermi con l'errore a schermo
+                if (mode == Mode.NATIVE && p.hasNextMediaItem()) {
+                    Log.w("Deep", "brano saltato dopo ${error.errorCodeName}")
+                    netRetries = 0
+                    p.seekToNextMediaItem()
+                    p.prepare()
+                    p.playWhenReady = true
+                    return
+                }
+            }
+            Log.w("Deep", "errore di riproduzione ${error.errorCodeName}", error)
             emit(JSONObject().put("type", "state").put("state", "error").put("error", error.errorCodeName))
         }
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
+            netRetries = 0
             if (mode == Mode.NATIVE && item != null) {
                 // coda nativa: il guadagno del brano precedente non vale per questo
                 if (gain != 1f) { gain = 1f; if (!fading && active === exo) exo.volume = userVolume }
