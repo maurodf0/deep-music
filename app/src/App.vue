@@ -61,6 +61,7 @@ import { usePodcastsStore } from './stores/podcasts'
 import { useUiStore } from './stores/ui'
 import { useUpdateStore } from './stores/update'
 import { rgba } from './utils/color'
+import { getAudioEngine } from './services/audio'
 
 const prefs = usePrefsStore()
 const library = useLibraryStore()
@@ -77,6 +78,17 @@ const update = useUpdateStore()
 const fullscreen = computed(() => router.currentRoute.value.path === '/wrapped')
 
 library.setLikeSync((id, like) => account.pushLike(id, like))
+
+/* cuore di notifica e Android Auto: tocco → Mi piace del brano in corso, e il cuore segue lo stato */
+const audio = getAudioEngine()
+audio.subscribe((e) => {
+  if (e.type === 'remote' && e.command === 'like' && player.current && !player.current.podcast) library.toggleLike(player.current)
+})
+watch(
+  () => [player.current?.id, player.current ? library.isLiked(player.current.id) : false] as const,
+  ([id, liked]) => id && audio.setLiked?.(id, liked),
+  { immediate: true },
+)
 
 // chi ha già visto la guida riceve subito la richiesta delle notifiche; gli altri a guida finita
 watch(

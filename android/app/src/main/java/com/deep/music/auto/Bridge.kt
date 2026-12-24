@@ -2,7 +2,9 @@ package com.deep.music.auto
 
 import com.deep.music.node.NodeRuntime
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
@@ -20,6 +22,14 @@ object Bridge {
         http.newCall(Request.Builder().url(NodeRuntime.BASE + path).header("x-deep-key", NodeRuntime.ENGINE_KEY).build()).execute().use {
             if (!it.isSuccessful) throw IllegalStateException("HTTP ${it.code} $path")
             return it.body!!.string()
+        }
+    }
+
+    private fun send(method: String, path: String, json: String) {
+        NodeRuntime.awaitReady(15_000)
+        val body = json.toRequestBody("application/json".toMediaType())
+        http.newCall(Request.Builder().url(NodeRuntime.BASE + path).header("x-deep-key", NodeRuntime.ENGINE_KEY).method(method, body).build()).execute().use {
+            if (!it.isSuccessful) throw IllegalStateException("HTTP ${it.code} $path")
         }
     }
 
@@ -41,6 +51,9 @@ object Bridge {
             else -> JSONArray()
         }
     }
+    fun saveState(key: String, value: JSONObject) = send("PUT", "/api/state/$key", value.toString())
+    fun post(path: String, json: JSONObject) = send("POST", path, json.toString())
+
     /** Stato salvato dall'app (libreria, cronologia, preferenze). */
     fun state(key: String): Any? = obj("/api/state/$key").opt("value")
 }
