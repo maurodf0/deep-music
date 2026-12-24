@@ -1,7 +1,7 @@
 // Deep Music per Windows: finestra Electron + motore Deep (bridge.mjs) avviato
 // come processo figlio con il Node di Electron. Stessa interfaccia del Mac
 // (desktop/web), servita dal motore su http://127.0.0.1:<porta>/app/.
-const { app, BrowserWindow, Notification, clipboard, ipcMain, nativeImage, safeStorage, session, shell } = require('electron')
+const { app, BrowserWindow, Menu, Notification, Tray, clipboard, ipcMain, nativeImage, safeStorage, screen, session, shell } = require('electron')
 const { spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
@@ -9,6 +9,7 @@ const http = require('node:http')
 const net = require('node:net')
 const path = require('node:path')
 
+let quitting = false
 const PROTOCOL = 'deepmusic'
 const TITLE_H = 34
 const CHROME_UA = `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${process.versions.chrome} Safari/537.36`
@@ -145,24 +146,116 @@ function createWindow() {
     }
   })
   win.on('closed', () => (win = null))
+  // «×» con la musica in riproduzione: la finestra sparisce, la musica continua
+  // e i comandi restano nell'icona vicino all'orologio. In pausa si chiude e basta.
+  win.on('close', (e) => {
+    if (quitting) return
+    if (now.playing) {
+      e.preventDefault()
+      win.hide()
+      ensureTray()
+      if (!toldTray) {
+        toldTray = true
+        new Notification({ title: 'Deep Music continua a suonare', body: 'Trovi i comandi nell\u2019icona vicino all\u2019orologio. Per chiudere davvero: tasto destro sull\u2019icona, poi Esci.' }).show()
+      }
+    } else {
+      quitting = true
+      app.quit()
+    }
+  })
 }
+
+/* ------------------------- icona nella barra di sistema e mini finestra */
+let now = { title: '', artist: '', art: '', playing: false }
+let tray = null
+let mini = null
+let toldTray = false
+
+const command = (c) => void win?.webContents.executeJavaScript(`window.deepCommand && window.deepCommand(${JSON.stringify(c)})`)
+function showMain() {
+  closeMini()
+  if (!win) return
+  win.show()
+  if (win.isMinimized()) win.restore()
+  win.focus()
+}
+function ensureTray() {
+  if (tray) return
+  const img = nativeImage.createFromPath(path.join(resources, 'icon.png')).resize({ width: 32, height: 32 })
+  tray = new Tray(img)
+  tray.on('click', showMain)
+  refreshTray()
+}
+function refreshTray() {
+  if (!tray) return
+  tray.setToolTip(now.title ? `${now.title}${now.artist ? ' · ' + now.artist : ''}` : 'Deep Music')
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: now.title ? `${now.title}${now.artist ? ' · ' + now.artist : ''}` : 'Niente in riproduzione', enabled: false },
+    { type: 'separator' },
+    { label: now.playing ? 'Pausa' : 'Riproduci', click: () => command('toggle') },
+    { label: 'Brano successivo', click: () => command('next') },
+    { label: 'Brano precedente', click: () => command('previous') },
+    { type: 'separator' },
+    { label: 'Mostra Deep Music', click: showMain },
+    { label: 'Mini finestra', click: openMini },
+    { label: 'Apri all\u2019avvio di Windows', type: 'checkbox', checked: app.getLoginItemSettings().openAtLogin, click: (i) => app.setLoginItemSettings({ openAtLogin: i.checked }) },
+    { type: 'separator' },
+    { label: 'Esci', click: () => app.quit() },
+  ]))
+}
+function pushMini() {
+  if (mini && !mini.isDestroyed()) mini.webContents.send('mini-state', now)
+}
+function openMini() {
+  if (mini && !mini.isDestroyed()) return mini.focus()
+  ensureTray()
+  const wa = screen.getPrimaryDisplay().workArea
+  mini = new BrowserWindow({
+    width: 380, height: 100, x: wa.x + wa.width - 400, y: wa.y + wa.height - 120,
+    frame: false, resizable: false, maximizable: false, fullscreenable: false, skipTaskbar: true,
+    alwaysOnTop: true, backgroundColor: '#0d0d12', title: 'Deep Music',
+    webPreferences: { preload: path.join(__dirname, 'mini-preload.cjs'), contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  })
+  mini.setAlwaysOnTop(true, 'floating')
+  mini.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  mini.webContents.on('will-navigate', (e) => e.preventDefault())
+  mini.on('closed', () => {
+    mini = null
+    // chiusa la mini finestra con l'app nascosta: si torna a quella grande
+    if (win && !win.isVisible() && !quitting) win.show()
+  })
+  void mini.loadFile(path.join(resources, 'mini.html'))
+  win?.hide()
+}
+function closeMini() {
+  if (mini && !mini.isDestroyed()) {
+    const m = mini
+    mini = null
+    m.destroy()
+  }
+}
+ipcMain.on('deep-mini', (e, msg) => {
+  if (!mini || e.sender !== mini.webContents || !msg || typeof msg.cmd !== 'string') return
+  switch (msg.cmd) {
+    case 'ready': pushMini(); break
+    case 'toggle': case 'next': case 'prev': command(msg.cmd === 'prev' ? 'previous' : msg.cmd); break
+    case 'open': showMain(); break
+    case 'close': closeMini(); win?.show(); break
+  }
+})
 
 function openLink(url) {
   if (!url) return
   if (win && loaded) {
     void win.webContents.executeJavaScript(`window.deepOpenLink && window.deepOpenLink(${JSON.stringify(url)})`)
-    if (win.isMinimized()) win.restore()
-    win.focus()
+    showMain()
   } else pendingLink = url
 }
 
 app.on('second-instance', (_e, argv) => {
   const l = linkFrom(argv)
   if (l) openLink(l)
-  else if (win) {
-    if (win.isMinimized()) win.restore()
-    win.focus()
-  }
+  else showMain()
 })
 
 /* --------------------------------------------- messaggi dalla pagina */
@@ -172,6 +265,13 @@ ipcMain.on('deep', (e, msg) => {
     case 'open':
       if (typeof msg.url === 'string' && /^(https?|mailto):/.test(msg.url)) void shell.openExternal(msg.url)
       break
+    case 'now': {
+      const str = (v) => (typeof v === 'string' ? v.slice(0, 300) : '')
+      now = { title: str(msg.title), artist: str(msg.artist), art: /^https:\/\//.test(msg.art) ? str(msg.art) : '', playing: !!msg.playing }
+      refreshTray()
+      pushMini()
+      break
+    }
     case 'shareImage':
       shareImage(msg.data, msg.text)
       break
@@ -254,12 +354,13 @@ function checkUpdates() {
 }
 
 /* -------------------------------------------------------------- avvio */
-let quitting = false
 app.on('before-quit', () => {
   quitting = true
   engine?.kill()
 })
-app.on('window-all-closed', () => app.quit())
+app.on('window-all-closed', () => {
+  if (quitting || !now.playing) app.quit()
+})
 
 app.whenReady().then(async () => {
   port = await freePort()

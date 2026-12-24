@@ -48,6 +48,13 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     var loaded = false
     var loginWindow: NSWindow?
     var loginView: WKWebView?
+    // brano in corso: serve all'icona nella barra dei menu e alla mini finestra
+    var now: [String: Any] = ["title": "", "artist": "", "art": "", "playing": false]
+    var statusItem: NSStatusItem?
+    var miniPanel: MiniPanel?
+    var miniView: WKWebView?
+    var told = false
+    var nowPlaying: Bool { (now["playing"] as? Bool) ?? false }
     let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? ""
 
     // MARK: avvio
@@ -70,7 +77,25 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
         }
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { !nowPlaying }
+
+    /// «×» con la musica in riproduzione: la finestra sparisce, la musica continua
+    /// e i comandi restano nell'icona della barra dei menu. In pausa si chiude e basta.
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if sender === window && nowPlaying {
+            sender.orderOut(nil)
+            ensureStatusItem()
+            if !told {
+                told = true
+                let n = NSUserNotification()
+                n.title = "Deep Music continua a suonare"
+                n.informativeText = "I comandi sono nell'icona in alto a destra. Per chiudere davvero: Esci da Deep Music."
+                NSUserNotificationCenter.default.deliver(n)
+            }
+            return false
+        }
+        return true
+    }
     func applicationWillTerminate(_ n: Notification) { node?.terminate(); Updater.shared.install(relaunch: false) }
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { window.makeKeyAndOrderFront(nil) }
@@ -134,6 +159,96 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
 
     @objc func checkUpdates(_ sender: Any?) { Updater.shared.check(manual: true) }
+
+    // MARK: barra dei menu e mini finestra
+    func command(_ c: String) {
+        web.evaluateJavaScript("window.deepCommand && window.deepCommand(\(jsString(c)))", completionHandler: nil)
+    }
+
+    @objc func showMain() {
+        closeMini()
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    func ensureStatusItem() {
+        if statusItem != nil { return }
+        let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        it.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "Deep Music")
+        statusItem = it
+        refreshStatusItem()
+    }
+
+    func refreshStatusItem() {
+        guard let it = statusItem else { return }
+        let title = (now["title"] as? String) ?? ""
+        let artist = (now["artist"] as? String) ?? ""
+        let line = title.isEmpty ? "Niente in riproduzione" : (artist.isEmpty ? title : "\(title) · \(artist)")
+        it.button?.toolTip = line
+        let m = NSMenu()
+        let head = NSMenuItem(title: line, action: nil, keyEquivalent: ""); head.isEnabled = false
+        m.addItem(head)
+        m.addItem(.separator())
+        func item(_ t: String, _ a: Selector) -> NSMenuItem { let i = NSMenuItem(title: t, action: a, keyEquivalent: ""); i.target = self; return i }
+        m.addItem(item(nowPlaying ? "Pausa" : "Riproduci", #selector(menuToggle)))
+        m.addItem(item("Brano successivo", #selector(menuNext)))
+        m.addItem(item("Brano precedente", #selector(menuPrev)))
+        m.addItem(.separator())
+        m.addItem(item("Mostra Deep Music", #selector(showMain)))
+        m.addItem(item("Mini finestra", #selector(openMini)))
+        m.addItem(.separator())
+        m.addItem(NSMenuItem(title: "Esci da Deep Music", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        it.menu = m
+    }
+
+    @objc func menuToggle() { command("toggle") }
+    @objc func menuNext() { command("next") }
+    @objc func menuPrev() { command("previous") }
+
+    @objc func openMini() {
+        if let p = miniPanel { p.makeKeyAndOrderFront(nil); return }
+        ensureStatusItem()
+        let cfg = WKWebViewConfiguration()
+        cfg.userContentController.add(self, name: "deepMini")
+        let v = WKWebView(frame: NSRect(x: 0, y: 0, width: 380, height: 100), configuration: cfg)
+        v.setValue(false, forKey: "drawsBackground")
+        let vis = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let p = MiniPanel(contentRect: NSRect(x: vis.maxX - 400, y: vis.minY + 20, width: 380, height: 100),
+                          styleMask: [.borderless], backing: .buffered, defer: false)
+        p.isFloatingPanel = true
+        p.level = .floating
+        p.isMovableByWindowBackground = true
+        p.hidesOnDeactivate = false
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        p.hasShadow = true
+        p.isOpaque = false
+        p.backgroundColor = NSColor(red: 13 / 255, green: 13 / 255, blue: 18 / 255, alpha: 1)
+        p.contentView = v
+        p.delegate = self
+        v.wantsLayer = true
+        v.layer?.cornerRadius = 14
+        v.layer?.masksToBounds = true
+        miniPanel = p
+        miniView = v
+        if let url = Bundle.main.url(forResource: "mini", withExtension: "html") {
+            v.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        }
+        p.makeKeyAndOrderFront(nil)
+        window.orderOut(nil)
+    }
+
+    func closeMini() {
+        guard let p = miniPanel else { return }
+        miniPanel = nil
+        miniView = nil
+        p.delegate = nil
+        p.orderOut(nil)
+    }
+
+    func pushMini() {
+        guard let v = miniView, let data = try? JSONSerialization.data(withJSONObject: now), let s = String(data: data, encoding: .utf8) else { return }
+        v.evaluateJavaScript("window.__mini && window.__mini(\(s))", completionHandler: nil)
+    }
 
     // MARK: motore
     func freePort() -> Int {
@@ -231,11 +346,33 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
     }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if m.name == "deepMini" {
+            guard m.webView === miniView, let b = m.body as? [String: Any], let cmd = b["cmd"] as? String else { return }
+            switch cmd {
+            case "ready": pushMini()
+            case "toggle", "next": command(cmd)
+            case "prev": command("previous")
+            case "open": showMain()
+            case "close": closeMini(); window.makeKeyAndOrderFront(nil)
+            default: break
+            }
+            return
+        }
         guard let body = m.body as? [String: Any], let type = body["type"] as? String else { return }
         switch type {
         case "open": if let s = body["url"] as? String, let u = URL(string: s) { NSWorkspace.shared.open(u) }
         case "shareImage": shareImage(base64: body["data"] as? String, text: body["text"] as? String)
         case "saveFile": saveFile(name: body["name"] as? String, text: body["text"] as? String)
+        case "now":
+            var n: [String: Any] = [:]
+            n["title"] = String((body["title"] as? String ?? "").prefix(300))
+            n["artist"] = String((body["artist"] as? String ?? "").prefix(300))
+            let art = body["art"] as? String ?? ""
+            n["art"] = art.hasPrefix("https://") ? art : ""
+            n["playing"] = (body["playing"] as? Bool) ?? false
+            now = n
+            refreshStatusItem()
+            pushMini()
         case "login": openLogin()
         case "logout":
             WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
@@ -331,6 +468,11 @@ final class DeepApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUI
             NSApp.terminate(nil)
         }
     }
+}
+
+/// Pannello senza bordi che può ricevere i clic (altrimenti i pulsanti non rispondono).
+final class MiniPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
 }
 
 let app = NSApplication.shared

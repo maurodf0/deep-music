@@ -43,7 +43,25 @@ const doubled = () => {
 }
 const durationNow = () => (doubled() ? Number(meta.duration) : Number.isFinite(audio.duration) ? audio.duration : null)
 
+/* Mac e Windows: titolo e stato per l'icona nella barra di sistema e la mini finestra */
+const isPhone = /iP(hone|ad|od)/.test(navigator.platform)
+const nowSync = () => {
+  if (!native || isPhone) return
+  try {
+    native.postMessage({
+      type: 'now', title: meta?.title || '', artist: meta?.artist || '', art: meta?.artwork || '',
+      playing: !!meta && !audio.paused && !audio.ended,
+    })
+  } catch {}
+}
+// comandi dalla barra di sistema e dalla mini finestra
+window.deepCommand = (command) => {
+  if (command === 'toggle') command = audio.paused ? 'play' : 'pause'
+  emit('deepAudio', { type: 'remote', command })
+}
+
 const liveSync = () => {
+  nowSync()
   if (!native || !meta || !/iP(hone|ad|od)/.test(navigator.platform)) return
   const d = durationNow() ?? (Number(meta.duration) || 0)
   try {
@@ -53,7 +71,7 @@ const liveSync = () => {
     })
   } catch {}
 }
-const liveEnd = () => { try { native?.postMessage({ type: 'liveEnd' }) } catch {} }
+const liveEnd = () => { nowSync(); try { native?.postMessage({ type: 'liveEnd' }) } catch {} }
 // comandi dai pulsanti dell'attività dal vivo
 window.deepRemote = (command) => emit('deepAudio', { type: 'remote', command })
 
