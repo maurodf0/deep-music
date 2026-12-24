@@ -319,6 +319,8 @@ export const api = {
   },
   /** il motore tiene pronto l'inizio del brano */
   prepareStream: (id: string) => post<{ ok: boolean }>(`/api/stream/${encodeURIComponent(id)}/prepare`, {}, 20000),
+  /** perché un brano non parte: flusso ok, rifiutato da YouTube o senza rete */
+  checkStream: (id: string) => get<{ result: 'ok' | 'refused' | 'offline' }>(`/api/stream/${encodeURIComponent(id)}/check`, 25000),
   /** volume uniforme: dB sopra il riferimento di YouTube (null = non si sa) */
   loudness: (id: string) => get<{ loudnessDb: number | null }>(`/api/stream/${encodeURIComponent(id)}/loudness`, 20000),
   searchLyrics: (q: string) => get<{ results: { track: Track; line: string }[] }>(`/api/search/lyrics${qs({ q })}`, 60000),

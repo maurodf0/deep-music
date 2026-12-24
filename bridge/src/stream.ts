@@ -631,3 +631,23 @@ export async function probeQuality(): Promise<{ aac: number; opus: number; premi
   const k = (b: number) => Math.round(b / 1000)
   return { aac: k(aac), opus: k(opus), premium: Math.max(aac, opus) >= PREMIUM_RATE }
 }
+
+/**
+ * Perché un brano non parte: YouTube rifiuta l'audio a questa rete (VPN, rete aziendale), manca
+ * internet, oppure il flusso c'è. Serve all'app per dirlo a chi ascolta invece di restare muta.
+ */
+export async function checkStream(videoId: string): Promise<'ok' | 'refused' | 'offline'> {
+  let s: ResolvedStream
+  try {
+    s = await resolveStream(videoId, true)
+  } catch (err) {
+    return /Nessuno stream/i.test(String((err as Error)?.message)) ? 'refused' : 'offline'
+  }
+  try {
+    const r = await fetchRange(s, 0, 0)
+    await r.arrayBuffer().catch(() => {})
+    return r.ok ? 'ok' : 'refused'
+  } catch {
+    return 'offline'
+  }
+}

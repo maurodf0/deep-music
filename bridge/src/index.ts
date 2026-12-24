@@ -40,7 +40,7 @@ import { artistGenres } from './genre.js'
 import { getPalette, loadPalette } from './palette.js'
 import { keepData } from './shrink.js'
 import { isValidKey, readState, writeState } from './store.js'
-import { getQuality, keptLoudness, prepareStream, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
+import { checkStream, getQuality, keptLoudness, prepareStream, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
 import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
 import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
@@ -1096,6 +1096,8 @@ app.get('/api/stream/:videoId/info', async (c) => {
  * Usa la stessa risoluzione dello stream (nessuna richiesta in più); per i
  * brani offline il dato salvato al download.
  */
+app.get('/api/stream/:videoId/check', async (c) => c.json({ result: await checkStream(c.req.param('videoId')) }))
+
 app.get('/api/stream/:videoId/loudness', async (c) => {
   const id = c.req.param('videoId')
   const off = offlineLoudness(id)
