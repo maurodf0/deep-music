@@ -62,9 +62,19 @@ function freePort() {
 function startEngine() {
   const dir = path.join(resources, 'engine')
   const data = app.getPath('userData')
+  // registro del motore (solo errori): senza, su Windows non si vedrebbe perché la musica non parte
+  let log = 'ignore'
+  try {
+    const file = path.join(data, 'engine.log')
+    if (fs.existsSync(file) && fs.statSync(file).size > 512 * 1024) fs.renameSync(file, `${file}.old`)
+    fs.mkdirSync(data, { recursive: true })
+    log = fs.openSync(file, 'a')
+  } catch {
+    /* senza registro si va avanti lo stesso */
+  }
   engine = spawn(process.execPath, ['--max-http-header-size=65536', path.join(dir, 'engine-main.mjs'), data, path.join(resources, 'web'), Intl.DateTimeFormat().resolvedOptions().timeZone], {
     env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', PORT: String(port), DEEP_SECRETS: 'stdin' },
-    stdio: ['pipe', 'ignore', app.isPackaged ? 'ignore' : 'inherit'],
+    stdio: ['pipe', 'ignore', app.isPackaged ? log : 'inherit'],
     windowsHide: true,
   })
   // chiavi su stdin: non compaiono nell'ambiente del processo
