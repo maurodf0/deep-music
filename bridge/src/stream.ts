@@ -122,9 +122,16 @@ export async function resolveWith(
   const info = await yt.getBasicInfo(videoId, { client: name as any })
   const all: any[] = info.streaming_data?.adaptive_formats ?? []
   const f: any = itag != null ? audioFormats(all).find((x) => x.itag === itag) : pickFormat(all, quality, forceAac)
-  if (!f) return null
+  if (!f) {
+    const ps = (info as any).playability_status
+    console.warn(`[stream] ${videoId}: ${name} formati=${all.map((x) => x.itag).join(',') || 'nessuno'} stato=${ps?.status ?? '?'} ${ps?.reason ?? ''}`)
+    return null
+  }
   const url: string = f.url ?? (await f.decipher(yt.session.player))
-  if (!url) return null
+  if (!url) {
+    console.warn(`[stream] ${videoId}: ${name} itag ${f.itag} senza indirizzo`)
+    return null
+  }
   const loud = Number((info as any).player_config?.audio_config?.loudness_db ?? f.loudness_db)
   return {
     url,
@@ -233,7 +240,10 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
       if (skip?.has(client) && skip.size < CLIENTS.length) continue
       try {
         const s = await resolveWith(videoId, client, forceAac, want?.itag)
-        if (!s) continue
+        if (!s) {
+          console.warn(`[stream] ${videoId}: ${client} nessun formato audio${want ? ` (itag ${want.itag})` : ''}`)
+          continue
+        }
         if (want?.len != null && s.contentLength != null && s.contentLength !== want.len) continue
         if (!want && wantBest && s.mime !== 'audio/webm') {
           reserve ??= s
@@ -248,6 +258,7 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
         return s
       } catch (err) {
         lastError = err
+        console.warn(`[stream] ${videoId}: ${client} errore ${(err as Error)?.message}`)
       }
     }
   }
