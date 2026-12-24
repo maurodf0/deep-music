@@ -4,6 +4,10 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.26.1
+
+- Corretta la musica che non partiva su alcuni brani (soprattutto su Windows): quando YouTube rifiuta il formato più fedele, Deep passa subito a quello standard invece di fermarsi
+
 ## 0.26.0
 
 - Porta in Deep tutta la tua libreria di Spotify in un colpo: playlist, brani preferiti, album e artisti, dal file con i tuoi dati che ti manda Spotify. In Libreria → «Porta qui la tua musica» una guida spiega come fare; l'importazione può continuare in background, anche ad app chiusa. Vanno bene anche gli elenchi CSV di altri servizi
