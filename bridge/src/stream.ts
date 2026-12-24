@@ -239,6 +239,11 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
           reserve ??= s
           continue
         }
+        // Opus di un client il cui indirizzo YouTube rifiuta (403 senza token): meglio l'AAC di riserva
+        if (!want && wantBest && !(await reachable(s).catch(() => false))) {
+          console.warn(`[stream] ${videoId}: ${client}/${s.itag} non scarica, si prova un altro client`)
+          continue
+        }
         resolved.set(key, s)
         return s
       } catch (err) {
@@ -439,6 +444,10 @@ export async function proxyStream(videoId: string, range: string | undefined, fo
   if (total == null) {
     s = await resolveStream(videoId, true, forceAac)
     total = await totalLength(s)
+  }
+  if (total == null && !forceAac) {
+    // l'Opus scelto non risponde: si ripiega sull'AAC, che è quello che suona ovunque
+    return proxyStream(videoId, range, true)
   }
   if (total == null) return new Response('stream non disponibile', { status: 502 })
   const mem = forceAac ? null : keep(videoId, { itag: s.itag, total, mime: s.mime, loudnessDb: s.loudnessDb, quality })
