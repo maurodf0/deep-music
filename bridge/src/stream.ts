@@ -262,29 +262,6 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
       }
     }
   }
-  if (reserve && (await reachable(reserve).catch(() => false))) {
-    resolved.set(key, reserve)
-    return reserve
-  }
-  // senza account YouTube non dà più flussi (cambiamento di metà dicembre): con l'account collegato
-  // si usano i client che lo accettano, qualunque sia la qualità
-  if (getCookie() && (!same || hit?.client.startsWith(ACCOUNT))) {
-    for (const client of ACCOUNT_CLIENTS) {
-      if (skip?.has(client)) continue
-      try {
-        const s = await resolveWith(videoId, client, forceAac, same?.itag)
-        if (s && (await reachable(s).catch(() => false))) {
-          console.warn(`[stream] ${videoId}: flusso con l'account (${client}, itag ${s.itag})`)
-          resolved.set(key, s)
-          return s
-        }
-        console.warn(`[stream] ${videoId}: ${client} con l'account non dà un flusso scaricabile`)
-      } catch (err) {
-        lastError = err
-        console.warn(`[stream] ${videoId}: ${client} con l'account errore ${(err as Error)?.message}`)
-      }
-    }
-  }
   if (reserve) {
     resolved.set(key, reserve)
     return reserve
