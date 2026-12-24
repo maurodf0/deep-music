@@ -150,6 +150,7 @@ object PlayerHub {
             }
             if (mode == Mode.APP && item != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) advanced(item)
             DeepWidget.refresh(appContext)
+            Likes.onTrackChanged()
         }
     }
 
@@ -286,6 +287,7 @@ object PlayerHub {
         player = HubPlayer(next)
         session?.player = player
         emitState()
+        Likes.refresh()
     }
 
     private fun tick() {
@@ -346,6 +348,8 @@ object PlayerHub {
 
     /** La coda arriva da un client esterno (Android Auto): avanti/indietro nativi. */
     fun markNative() { mode = Mode.NATIVE }
+
+    fun post(block: () -> Unit) { main.post(block) }
 
     fun remote(command: String) =
         emit(JSONObject().put("type", "remote").put("command", command))

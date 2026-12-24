@@ -25,7 +25,7 @@ export type AudioState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | '
 export type AudioEvent =
   | { type: 'progress'; position: number; duration?: number; buffered?: number }
   | { type: 'state'; state: AudioState; error?: string }
-  | { type: 'remote'; command: 'play' | 'pause' | 'toggle' | 'next' | 'previous' | 'seek'; position?: number; crossfade?: boolean }
+  | { type: 'remote'; command: 'play' | 'pause' | 'toggle' | 'next' | 'previous' | 'seek' | 'like'; position?: number; crossfade?: boolean }
   /** il brano messo in fila con setNext è partito da solo, senza pause */
   | { type: 'advanced'; id: string }
   /** brano avviato fuori dall'app (Android Auto, coda nativa) */
@@ -41,6 +41,8 @@ export interface AudioEngine {
   subscribe(listener: (e: AudioEvent) => void): () => void
   /** secondi di dissolvenza tra i brani (0 = off) */
   setCrossfade(sec: number): void
+  /** il brano in corso piace (o no): aggiorna il cuore di notifica e Android Auto */
+  setLiked?(id: string, liked: boolean): void
   /** preset dell'equalizzatore (motori senza bande) */
   setEq(preset: EqPreset): void
   /**
@@ -146,6 +148,9 @@ class NativeAudioEngine extends Emitter implements AudioEngine {
   }
   setCrossfade(sec: number) {
     this.mod.setCrossfade?.(sec)
+  }
+  setLiked(id: string, liked: boolean) {
+    this.mod.setLiked?.(id, liked)
   }
   setEq(preset: EqPreset) {
     this.mod.setEq?.(preset)
