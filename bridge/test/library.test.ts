@@ -101,6 +101,51 @@ describe('file della libreria', () => {
   })
 })
 
+/** Lo stesso ZIP in formato ZIP64, come lo scrive chi crea l'archivio al volo */
+function zip64(name: string, text: string): Buffer {
+  const n = Buffer.from(name)
+  const data = deflateRawSync(Buffer.from(text))
+  const h = Buffer.alloc(30)
+  h.writeUInt32LE(0x04034b50, 0)
+  h.writeUInt16LE(8, 8)
+  h.writeUInt16LE(n.length, 26)
+  const c = Buffer.alloc(46)
+  c.writeUInt32LE(0x02014b50, 0)
+  c.writeUInt16LE(8, 10)
+  for (const at of [20, 24, 42]) c.writeUInt32LE(0xffffffff, at)
+  c.writeUInt16LE(n.length, 28)
+  c.writeUInt16LE(28, 30)
+  const extra = Buffer.alloc(28)
+  extra.writeUInt16LE(1, 0)
+  extra.writeUInt16LE(24, 2)
+  extra.writeBigUInt64LE(BigInt(Buffer.byteLength(text)), 4)
+  extra.writeBigUInt64LE(BigInt(data.length), 12)
+  const cdAt = 30 + n.length + data.length
+  const big = Buffer.alloc(56)
+  big.writeUInt32LE(0x06064b50, 0)
+  big.writeBigUInt64LE(1n, 32)
+  big.writeBigUInt64LE(BigInt(cdAt), 48)
+  const loc = Buffer.alloc(20)
+  loc.writeUInt32LE(0x07064b50, 0)
+  loc.writeBigUInt64LE(BigInt(cdAt + 46 + n.length + 28), 8)
+  const end = Buffer.alloc(22, 0xff)
+  end.writeUInt32LE(0x06054b50, 0)
+  end.writeUInt16LE(0, 20)
+  return Buffer.concat([h, n, data, c, n, extra, big, loc, end])
+}
+
+describe('ZIP di Spotify particolari', () => {
+  it('legge il formato ZIP64', () => {
+    const lib = parseLibrary('x.zip', zip64('YourLibrary.json', JSON.stringify({ tracks: [{ artist: 'Mina', track: 'Se telefonando' }] })))
+    assert.equal(lib.liked[0]!.title, 'Se telefonando')
+  })
+  it('se è l’archivio della cronologia lo dice', () => {
+    for (const f of ['Spotify Extended Streaming History/Streaming_History_Audio_2020_1.json', 'MyData/endsong_0.json']) {
+      assert.throws(() => parseLibrary('x.zip', zip({ [f]: '[]' })), /Dati dell'account/)
+    }
+  })
+})
+
 describe('abbinamento dei brani', () => {
   const t = (title: string, artist: string): Track => ({ id: title, title, artists: [{ name: artist }] })
   const want = { title: 'Hello', artist: 'Adele', sure: true }

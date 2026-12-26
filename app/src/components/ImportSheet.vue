@@ -266,7 +266,7 @@ function play() {
           </template>
           <template v-else>
             <text class="imp-res-t">Tutta la tua libreria, da un file</text>
-            <text class="imp-g-lead">Scegli lo ZIP che ti ha mandato Spotify, così com'è. Vanno bene anche i CSV di altri servizi e le copie di Deep.</text>
+            <text class="imp-g-lead">Scegli lo ZIP dei «Dati dell'account» che ti ha mandato Spotify, così com'è (non quello della cronologia). Vanno bene anche i CSV di altri servizi e le copie di Deep.</text>
             <text v-if="allError" class="imp-error">{{ allError }}</text>
             <view class="imp-go" :class="{ 'imp-go--off': working }" :style="{ backgroundColor: accentColor }" @tap="pickFile">
               <text class="imp-go-t" :style="{ color: onAccentColor }">{{ working ? 'Leggo il file…' : 'Scegli il file' }}</text>
