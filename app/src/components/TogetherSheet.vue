@@ -76,6 +76,14 @@ const sub = computed(() => {
   return together.isHost ? 'Gli altri sentono quello che suoni tu, al secondo' : 'Segui la musica di chi conduce: proponi brani dal menu ⋯'
 })
 
+function openParty() {
+  saveName()
+  if (!player.current && !together.active) {
+    ui.showToast('Fai partire un brano, poi mostra il QR')
+    return
+  }
+  void together.openParty()
+}
 function saveName() {
   prefs.state.togetherName = name.value.trim().slice(0, 30)
 }
@@ -162,11 +170,33 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
         <Icon name="play" :size="20" color="#ffffff" />
         <text class="tg-cta-t">Avvia una nuova sessione</text>
       </view>
+      <view class="tg-cta tg-cta--ghost tg-cta--next" :class="{ 'tg-cta--busy': together.busy }" @tap="!together.busy && openParty()">
+        <Icon name="qr" :size="20" color="#ffffff" />
+        <text class="tg-cta-t">Serata con gli amici (QR)</text>
+      </view>
       <text class="tg-note">I messaggi passano cifrati da un relay pubblico (ntfy.sh): senza il codice nessuno può leggerli o entrare.</text>
     </view>
 
     <!-- sessione aperta -->
     <view v-else class="tg-body">
+      <!-- amici dal web: chiedono un brano, tu lo approvi con un tocco -->
+      <view v-if="together.requests.length" class="tg-reqs">
+        <text class="tg-label">Richieste · {{ together.requests.length }}</text>
+        <view v-for="r in together.requests" :key="r.id" class="row tg-next">
+          <Artwork :src="thumb(r.id)" :size="44" :seed="r.id" :radius="8" />
+          <view class="fill tg-next-text">
+            <text class="tg-next-t" text-maxline="1">{{ r.track.title }}</text>
+            <text class="tg-next-a" text-maxline="1">{{ r.track.artists?.[0]?.name ?? '' }} · {{ r.name }}</text>
+          </view>
+          <view class="tg-req-b" :style="{ backgroundColor: accent }" @tap="together.answer(r.id, true)" :accessibility-element="true" accessibility-label="Aggiungi alla coda"><Icon name="plus" :size="20" :color="onAccent" /></view>
+          <view class="tg-req-b tg-req-b--no" @tap="together.answer(r.id, false)" :accessibility-element="true" accessibility-label="Rifiuta"><Icon name="close" :size="20" color="#ffffff" /></view>
+        </view>
+      </view>
+      <view v-if="together.qr && together.isHost" class="tg-qr-card">
+        <image :src="together.qr" class="tg-qr-img" mode="aspectFit" />
+        <text class="tg-qr-t">Fai inquadrare questo QR agli amici</text>
+        <text class="tg-qr-s">Cercano un brano dal loro telefono, anche senza l’app. Tu approvi con un tocco.</text>
+      </view>
       <view class="tg-code-card" @tap="together.copyCode()">
         <text class="tg-code-k">CODICE</text>
         <text class="tg-code">{{ pretty }}</text>
@@ -180,6 +210,10 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
           <Icon name="link" :size="18" color="#ffffff" />
           <text class="tg-act-t">Copia codice</text>
         </view>
+      </view>
+      <view v-if="together.isHost && !together.qr" class="tg-cta tg-cta--ghost tg-cta--next tg-cta--tight" @tap="openParty">
+        <Icon name="qr" :size="20" color="#ffffff" />
+        <text class="tg-cta-t">Mostra il QR per gli amici</text>
       </view>
 
       <text class="tg-label">In ascolto · {{ together.people.length }}</text>
@@ -308,6 +342,53 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   border-width: 1px;
   border-style: solid;
   border-color: var(--md-outline-variant);
+}
+.tg-cta--next {
+  margin-top: 10px;
+}
+.tg-cta--tight {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+.tg-reqs {
+  margin-bottom: 12px;
+}
+.tg-req-b {
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  border-radius: 20px;
+  align-items: center;
+  justify-content: center;
+}
+.tg-req-b--no {
+  background-color: var(--md-surface-container-highest);
+}
+.tg-qr-card {
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 20px 20px 18px 20px;
+  border-radius: var(--shape-card);
+  background-color: var(--md-surface-container-highest);
+}
+.tg-qr-img {
+  width: 220px;
+  height: 220px;
+  border-radius: var(--shape-l);
+  background-color: #ffffff;
+}
+.tg-qr-t {
+  margin-top: 16px;
+  font-size: var(--fs-body-l);
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
+.tg-qr-s {
+  margin-top: 4px;
+  text-align: center;
+  font-size: var(--fs-body-s);
+  line-height: 18px;
+  color: var(--md-on-surface-variant);
 }
 .tg-label--gap {
   margin-top: 20px;

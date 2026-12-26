@@ -37,6 +37,8 @@ export const useTogetherStore = defineStore('together', () => {
 
   const status = shallowRef<TogetherStatus>({ active: false })
   const busy = ref(false)
+  /** QR della serata (immagine) e link: vuoto finché chi conduce non lo mostra */
+  const qr = ref('')
   const error = ref('')
   const reactions = ref<FloatingReaction[]>([])
   /** messaggi della sessione (gli ultimi 30) */
@@ -47,6 +49,8 @@ export const useTogetherStore = defineStore('together', () => {
   const active = computed(() => !!status.value.active && !status.value.ended)
   const isHost = computed(() => active.value && status.value.role === 'host')
   const isGuest = computed(() => active.value && status.value.role === 'guest')
+  /** richieste degli amici dal web, in attesa del tuo ok */
+  const requests = computed(() => (isHost.value ? (status.value.requests ?? []) : []))
   const host = computed(() => status.value.members?.find((m) => m.role === 'host'))
   /** tutti i partecipanti, io compreso */
   const people = computed(() => {
@@ -76,6 +80,32 @@ export const useTogetherStore = defineStore('together', () => {
     }
   }
 
+  /** Serata via QR: avvia la sessione se serve e prepara il QR da far inquadrare. */
+  async function openParty() {
+    if (!active.value) await start()
+    if (!isHost.value) return
+    try {
+      qr.value = (await api.together.qr()).qr
+    } catch {
+      error.value = 'Non riesco a creare il QR: sei online?'
+    }
+  }
+
+  /** Approva (in coda per tutti) o rifiuta la richiesta di un amico. */
+  async function answer(id: string, ok: boolean) {
+    // sparisce subito dall'elenco, senza aspettare il motore
+    status.value = { ...status.value, requests: (status.value.requests ?? []).filter((r) => r.id !== id) }
+    try {
+      const r = await api.together.answer(id, ok)
+      if (ok && r.track) {
+        player.addToQueue(r.track)
+        ui.showToast('Aggiunto alla coda di tutti')
+      }
+    } catch {
+      ui.showToast('Non sono riuscito a rispondere: riprova')
+    }
+  }
+
   async function join(code: string) {
     busy.value = true
     error.value = ''
@@ -96,6 +126,7 @@ export const useTogetherStore = defineStore('together', () => {
     stop()
     await api.together.leave().catch(() => undefined)
     status.value = { active: false }
+    qr.value = ''
     reactions.value = []
     chat.value = []
     for (const k of Object.keys(suggestedBy)) delete suggestedBy[k]
@@ -189,6 +220,8 @@ export const useTogetherStore = defineStore('together', () => {
     } else if (e.kind === 'say' && e.text) {
       chat.value = [...chat.value.slice(-29), { id: e.id, name: mine ? 'Tu' : e.name, text: e.text, mine }]
       if (!mine && !ui.togetherOpen) ui.showToast(`${e.name}: ${e.text}`, { icon: 'together' })
+    } else if (e.kind === 'request' && e.track && isHost.value) {
+      ui.showToast(`${e.name} vorrebbe «${e.track.title}»`, { icon: 'together' })
     } else if (e.kind === 'suggest' && e.track && isHost.value) {
       suggestedBy[e.track.id] = e.name
       player.addToQueue(e.track)
@@ -236,5 +269,5 @@ export const useTogetherStore = defineStore('together', () => {
     if (status.value.active) run()
   }
 
-  return { status, busy, error, reactions, chat, say, active, isHost, isGuest, host, people, upNext, start, join, leave, invite, copyCode, react, suggest, resume, myName }
+  return { status, busy, qr, requests, openParty, answer, error, reactions, chat, say, active, isHost, isGuest, host, people, upNext, start, join, leave, invite, copyCode, react, suggest, resume, myName }
 })

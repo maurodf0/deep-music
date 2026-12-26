@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="theme-color" content="#08080b" />
+  <title>Serata · Deep Music</title>
+  <meta name="description" content="Proponi i tuoi brani alla serata, senza installare nulla" />
+  <meta property="og:title" content="Proponi un brano alla serata" />
+  <meta property="og:image" content="https://maurodf0.github.io/deep-music/icon.png" />
+  <link rel="icon" href="icon.png" />
+  <style>
+    :root { --bg: #08080b; --card: #15151b; --text: #f4f4f6; --text2: rgba(244, 244, 246, 0.66); --accent: #a8e6ff; --on-accent: #062431; --ghost: rgba(255, 255, 255, 0.09); --ok: #86efac; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { min-height: 100vh; min-height: 100dvh; padding: 24px 16px calc(32px + env(safe-area-inset-bottom)); }
+    .glow { position: fixed; inset: -20% -20% auto; height: 70vh; background: radial-gradient(closest-side, rgba(120, 200, 255, 0.2), transparent); pointer-events: none; }
+    main { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; margin-bottom: 24px; }
+    .brand img { width: 34px; height: 34px; border-radius: 10px; }
+    h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; }
+    .sub { color: var(--text2); margin: 0 0 24px; }
+    .label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); margin: 0 0 8px; }
+    input { width: 100%; height: 52px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--card); color: var(--text); font: inherit; outline: none; }
+    input:focus { box-shadow: 0 0 0 2px var(--accent); }
+    input::placeholder { color: var(--text2); }
+    .btn { display: flex; align-items: center; justify-content: center; width: 100%; height: 54px; margin-top: 14px; border: 0; border-radius: 27px; font: inherit; font-weight: 600; color: var(--on-accent); background: var(--accent); cursor: pointer; }
+    .btn:disabled { opacity: 0.5; }
+    .now { display: flex; align-items: center; gap: 14px; padding: 12px; margin-bottom: 24px; border-radius: 20px; background: var(--card); }
+    .thumb { flex: none; width: 56px; height: 56px; border-radius: 12px; background: var(--ghost) center / cover no-repeat; }
+    .now .thumb { width: 64px; height: 64px; border-radius: 14px; }
+    .meta { min-width: 0; flex: 1; }
+    .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .a { font-size: 14px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row { display: flex; align-items: center; gap: 14px; padding: 8px 0; }
+    .chip { flex: none; min-width: 92px; height: 38px; padding: 0 16px; border: 0; border-radius: 19px; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); background: var(--ghost); cursor: pointer; }
+    .chip.wait, .chip.done, .chip.no { cursor: default; }
+    .chip.done { color: var(--ok); }
+    .chip.no { color: var(--text2); }
+    .list { margin: 0 0 24px; }
+    .empty { color: var(--text2); font-size: 14px; padding: 8px 0 16px; }
+    .status { margin: 16px 0 0; text-align: center; font-size: 13px; color: var(--text2); }
+    .hidden { display: none !important; }
+    .app { margin-top: 28px; text-align: center; font-size: 13px; color: var(--text2); }
+    .app a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="glow"></div>
+  <main>
+    <div class="brand"><img src="icon.png" alt="" />Deep Music</div>
+
+    <section id="join" class="hidden">
+      <h1>Proponi un brano alla serata</h1>
+      <p class="sub" id="joinSub">Cerca la canzone che vuoi sentire: chi organizza la approva e parte in coda. Non serve installare nulla.</p>
+      <p class="label">Il tuo nome</p>
+      <input id="name" maxlength="30" placeholder="Come ti vedono gli altri" autocomplete="given-name" />
+      <button id="go" class="btn">Entra</button>
+    </section>
+
+    <section id="room" class="hidden">
+      <div id="now" class="now hidden">
+        <div id="nowArt" class="thumb"></div>
+        <div class="meta"><p class="label" style="margin:0 0 2px">Sta suonando</p><div id="nowT" class="t"></div><div id="nowA" class="a"></div></div>
+      </div>
+      <div id="nextBox" class="hidden">
+        <p class="label">Prossimi</p>
+        <div id="next" class="list"></div>
+      </div>
+      <p class="label">Cerca un brano</p>
+      <form id="form"><input id="q" type="search" enterkeyhint="search" placeholder="Titolo o artista" autocomplete="off" maxlength="100" /></form>
+      <div id="results" class="list" style="margin-top:12px"></div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <p class="app">Hai Deep Music? <a id="openApp" href="#">Apri la serata nell’app</a></p>
+  </main>
+
+  <script>
+    // Serata via QR: stessa sessione di «Ascolta insieme», ma da browser. I messaggi passano cifrati dal relay
+    // pubblico (come nell'app): chiave e argomento derivano dal codice nel link (vedi bridge/src/together.ts).
+    const RELAYS = ['https://ntfy.sh', 'https://ntfy.envs.net']
+    const q = new URLSearchParams(location.search)
+    const code = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
+    const $ = (i) => document.getElementById(i)
+    const me = (crypto.getRandomValues(new Uint8Array(6)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), ''))
+    const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
+    const enc = new TextEncoder()
+    const b64 = {
+      to: (u8) => btoa(String.fromCharCode(...u8)),
+      from: (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)),
+    }
+    $('openApp').href = `deepmusic://together/${code}`
+
+    let key = null
+    let topic = ''
+    let name = ''
+    let ended = false
+    let lastState = 0
+    const seen = new Set()
+    const requested = new Map() // id brano → 'wait' | 'done' | 'no'
+    const rids = new Map() // id brano → rid
+
+    async function sha(s) { return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))) }
+    async function setup() {
+      key = await crypto.subtle.importKey('raw', await sha(`deep-together:key:${code}`), 'AES-GCM', false, ['encrypt', 'decrypt'])
+      topic = 'deep-' + [...(await sha(`deep-together:topic:${code}`))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 32)
+    }
+    // stesso formato dell'app: iv(12) | tag(16) | testo cifrato, in base64 (WebCrypto mette il tag in fondo)
+    async function encrypt(obj) {
+      const iv = crypto.getRandomValues(new Uint8Array(12))
+      const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj))))
+      const out = new Uint8Array(12 + ct.length)
+      out.set(iv); out.set(ct.subarray(ct.length - 16), 12); out.set(ct.subarray(0, ct.length - 16), 28)
+      return b64.to(out)
+    }
+    async function decrypt(s) {
+      try {
+        const raw = b64.from(s)
+        const body = new Uint8Array(raw.length - 12)
+        body.set(raw.subarray(28)); body.set(raw.subarray(12, 28), raw.length - 28)
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.subarray(0, 12) }, key, body)
+        return JSON.parse(new TextDecoder().decode(pt))
+      } catch { return null }
+    }
+    async function send(m) {
+      const body = await encrypt({ ...m, from: me, name, role: 'guest' })
+      for (const r of RELAYS) {
+        try { if ((await fetch(`${r}/${topic}`, { method: 'POST', body })).ok) return true } catch {}
+      }
+      return false
+    }
+    function listen(relay, since) {
+      ;(async () => {
+        let wait = 1000
+        for (;;) {
+          try {
+            const res = await fetch(`${relay}/${topic}/json?since=${since}`)
+            if (!res.ok || !res.body) throw new Error()
+            wait = 1000
+            const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
+            for (;;) {
+              const { done, value } = await reader.read()
+              if (done) break
+              buf += dec.decode(value, { stream: true })
+              let nl
+              while ((nl = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1)
+                if (!line) continue
+                try {
+                  const ev = JSON.parse(line)
+                  if (ev.event !== 'message' || !ev.message) continue
+                  if (ev.id) since = ev.id
+                  if (seen.has(ev.id)) continue
+                  seen.add(ev.id)
+                  const m = await decrypt(ev.message)
+                  if (m) onMsg(m)
+                } catch {}
+              }
+            }
+          } catch {}
+          await new Promise((r) => setTimeout(r, wait)); wait = Math.min(wait * 2, 15000)
+        }
+      })()
+    }
+
+    function row(t, action) {
+      const d = document.createElement('div'); d.className = 'row'
+      const th = document.createElement('div'); th.className = 'thumb'; th.style.backgroundImage = `url(${thumb(t.id)})`
+      const mt = document.createElement('div'); mt.className = 'meta'
+      const a = document.createElement('div'); a.className = 't'; a.textContent = t.title
+      const b = document.createElement('div'); b.className = 'a'; b.textContent = t.artist || ''
+      mt.append(a, b); d.append(th, mt)
+      if (action) d.append(action)
+      return d
+    }
+
+    function onMsg(m) {
+      if (m.from === me) return
+      if (m.k === 'state' && m.role === 'host' && m.state?.track) {
+        lastState = Date.now()
+        const t = m.state.track
+        $('now').classList.remove('hidden')
+        $('nowArt').style.backgroundImage = `url(${thumb(t.id)})`
+        $('nowT').textContent = t.title
+        $('nowA').textContent = t.artists?.[0]?.name || ''
+        const nx = m.state.next || []
+        $('nextBox').classList.toggle('hidden', !nx.length)
+        $('next').replaceChildren(...nx.map((t) => row(t)))
+        setStatus('')
+      } else if (m.k === 'end' && m.role === 'host') {
+        ended = true
+        setStatus('La serata è finita. Grazie di aver partecipato!')
+      } else if (m.k === 'found' && m.to === me && m.rid === lastRid) {
+        showResults(m.items || [])
+      } else if (m.k === 'ans' && m.to === me) {
+        requested.set(m.id, m.ok ? 'done' : 'no')
+        renderResults()
+        setStatus(m.ok ? 'Aggiunto alla coda!' : 'Questa volta no, prova con un altro brano')
+      }
+    }
+
+    function setStatus(t) { $('status').textContent = t }
+    let lastRid = ''
+    let items = []
+    function showResults(list) { items = list; renderResults(); setStatus(list.length ? '' : 'Nessun risultato: prova con un altro titolo') }
+    function renderResults() {
+      $('results').replaceChildren(...items.map((t) => {
+        const st = requested.get(t.id)
+        const b = document.createElement('button'); b.className = 'chip ' + (st || '')
+        b.textContent = st === 'wait' ? 'In attesa…' : st === 'done' ? 'In coda ✓' : st === 'no' ? 'Non ora' : 'Proponi'
+        if (!st) b.onclick = () => request(t)
+        return row(t, b)
+      }))
+    }
+    async function request(t) {
+      requested.set(t.id, 'wait'); renderResults()
+      const ok = await send({ k: 'req', id: t.id, rid: lastRid })
+      if (!ok) { requested.delete(t.id); renderResults(); setStatus('Non riesco a inviare: controlla la connessione') }
+      else setStatus('Richiesta inviata: aspetta che chi organizza la approvi')
+    }
+    $('form').onsubmit = async (e) => {
+      e.preventDefault()
+      const text = $('q').value.trim()
+      if (!text) return
+      $('q').blur()
+      lastRid = crypto.getRandomValues(new Uint8Array(4)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), '')
+      items = []; renderResults(); setStatus('Cerco…')
+      const ok = await send({ k: 'ask', q: text, rid: lastRid })
+      if (!ok) return setStatus('Non riesco a inviare: controlla la connessione')
+      const rid = lastRid
+      setTimeout(() => { if (lastRid === rid && !items.length && $('status').textContent === 'Cerco…') setStatus('Nessuna risposta: la serata è ancora attiva?') }, 12000)
+    }
+
+    async function enter() {
+      name = $('name').value.trim().slice(0, 30) || 'Ospite'
+      try { localStorage.setItem('deep-party-name', name) } catch {}
+      $('join').classList.add('hidden'); $('room').classList.remove('hidden')
+      setStatus('Mi collego alla serata…')
+      for (const r of RELAYS) listen(r, '3m')
+      await send({ k: 'hello' }) // chi conduce risponde con lo stato attuale
+      setInterval(() => { if (!ended) send({ k: 'hello' }) }, 60000)
+      setTimeout(() => { if (!lastState && !ended) setStatus('Non vedo la serata: il link è ancora valido?') }, 10000)
+    }
+
+    ;(async () => {
+      if (code.length !== 10 || !crypto?.subtle) {
+        $('join').classList.remove('hidden')
+        $('joinSub').textContent = 'Questo link non è valido: inquadra di nuovo il QR della serata.'
+        $('name').classList.add('hidden'); $('go').classList.add('hidden')
+        return
+      }
+      await setup()
+      const host = (q.get('n') || '').slice(0, 30)
+      if (host) $('joinSub').textContent = `${host} fa ascoltare la musica: cerca la canzone che vuoi sentire, la approva con un tocco e va in coda. Non serve installare nulla.`
+      try { $('name').value = localStorage.getItem('deep-party-name') || '' } catch {}
+      $('join').classList.remove('hidden')
+      $('go').onclick = enter
+      $('name').onkeydown = (e) => { if (e.key === 'Enter') enter() }
+    })()
+  </script>
+</body>
+</html>

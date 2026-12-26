@@ -33,7 +33,7 @@ export interface SharedState {
 
 export interface TogetherEvent {
   id: number
-  kind: 'join' | 'leave' | 'react' | 'suggest' | 'say' | 'end'
+  kind: 'join' | 'leave' | 'react' | 'suggest' | 'say' | 'end' | 'request'
   from: string
   name: string
   emoji?: string
@@ -42,7 +42,7 @@ export interface TogetherEvent {
 }
 
 interface Msg {
-  k: 'state' | 'hello' | 'bye' | 'react' | 'suggest' | 'say' | 'end'
+  k: 'state' | 'hello' | 'bye' | 'react' | 'suggest' | 'say' | 'end' | 'ask' | 'found' | 'req' | 'ans'
   from: string
   name: string
   role: Role
@@ -50,6 +50,23 @@ interface Msg {
   emoji?: string
   text?: string
   track?: Track
+  /** Serata via QR (pagina web, senza app): ricerca (`q`, `rid`), risultati (`items`), richiesta (`id`), risposta (`ok`) */
+  q?: string
+  rid?: string
+  items?: { id: string; title: string; artist: string }[]
+  id?: string
+  ok?: boolean
+  to?: string
+}
+
+/** Richiesta di un ospite della serata, in attesa che chi conduce la approvi */
+export interface PartyRequest {
+  id: string
+  from: string
+  name: string
+  rid: string
+  track: Track
+  at: number
 }
 
 interface Session {
@@ -66,11 +83,52 @@ interface Session {
   nextEvent: number
   ended: boolean
   sub: Subscription | null
+  /** serata via QR attiva: si risponde alle ricerche e alle richieste degli ospiti dal web */
+  party: boolean
+  /** risultati di ricerca recenti (id → brano): una richiesta porta solo l'id */
+  found: Map<string, Track>
+  requests: PartyRequest[]
+  /** richieste e ricerche per ospite, per non farsi inondare */
+  rate: Map<string, number[]>
   lastSent?: { id: string; playing: boolean; pos: number; at: number; next?: string }
   timer?: NodeJS.Timeout
 }
 
 let session: Session | null = null
+
+/** Chi cerca per gli ospiti della serata (lo imposta index.ts: usa la ricerca di YouTube Music). */
+let partySearcher: ((q: string) => Promise<Track[]>) | null = null
+export function setPartySearcher(fn: (q: string) => Promise<Track[]>) {
+  partySearcher = fn
+}
+
+/** max `n` messaggi per ospite ogni minuto */
+function allowed(s: Session, from: string, n: number): boolean {
+  const now = Date.now()
+  const hits = (s.rate.get(from) ?? []).filter((t) => now - t < 60_000)
+  if (hits.length >= n) {
+    s.rate.set(from, hits)
+    return false
+  }
+  hits.push(now)
+  s.rate.set(from, hits)
+  return true
+}
+
+async function answerAsk(s: Session, m: Msg) {
+  const q = String(m.q ?? '').trim().slice(0, 100)
+  if (!q || !m.rid || !partySearcher || !allowed(s, m.from, 8)) return
+  let tracks: Track[] = []
+  try {
+    tracks = (await partySearcher(q)).slice(0, 6)
+  } catch {
+    /* nessun risultato */
+  }
+  for (const t of tracks) s.found.set(t.id, slim(t))
+  if (s.found.size > 200) for (const k of [...s.found.keys()].slice(0, s.found.size - 200)) s.found.delete(k)
+  const items = tracks.map((t) => ({ id: t.id, title: t.title.slice(0, 70), artist: String(t.artists?.[0]?.name ?? '').slice(0, 40) }))
+  await publish(s, { k: 'found', rid: m.rid, to: m.from, items })
+}
 
 /* -------------------------------------------------------------- codici */
 
@@ -119,7 +177,8 @@ function pushEvent(s: Session, e: Omit<TogetherEvent, 'id'>) {
 function handle(s: Session, m: Msg, sentAt = Date.now()) {
   if (!m?.from || m.from === s.me.id) return
   const known = s.members.has(m.from)
-  if (m.k !== 'bye' && m.k !== 'end') s.members.set(m.from, { name: String(m.name ?? 'Ospite').slice(0, 40), role: m.role, seen: Date.now() })
+  if (m.k === 'found' || m.k === 'ans') return
+  if (m.k !== 'bye' && m.k !== 'end' && m.k !== 'ask' && m.k !== 'req') s.members.set(m.from, { name: String(m.name ?? 'Ospite').slice(0, 40), role: m.role, seen: Date.now() })
   switch (m.k) {
     case 'hello':
       if (!known) pushEvent(s, { kind: 'join', from: m.from, name: m.name })
@@ -151,6 +210,19 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
     case 'suggest':
       if (m.track?.id) pushEvent(s, { kind: 'suggest', from: m.from, name: m.name, track: m.track })
       break
+    case 'ask':
+      if (s.role === 'host' && s.party) void answerAsk(s, m)
+      break
+    case 'req': {
+      // richiesta di un ospite dal web: chi conduce la approva con un tocco
+      if (s.role !== 'host' || !s.party || !m.id || !allowed(s, m.from, 6)) break
+      const track = s.found.get(String(m.id))
+      if (!track || s.requests.some((r) => r.id === track.id) || s.requests.length >= 30) break
+      const rid = String(m.rid ?? '').slice(0, 20)
+      s.requests.push({ id: track.id, from: m.from, name: String(m.name ?? 'Ospite').slice(0, 40), rid, track, at: Date.now() })
+      pushEvent(s, { kind: 'request', from: m.from, name: String(m.name ?? 'Ospite').slice(0, 40), track })
+      break
+    }
   }
 }
 
@@ -169,6 +241,10 @@ function open(code: string, role: Role, name: string): Session {
     nextEvent: 0,
     ended: false,
     sub: null,
+    party: false,
+    found: new Map(),
+    requests: [],
+    rate: new Map(),
   }
   session = s
   // l'ospite chiede anche i messaggi recenti: lo stato arriva subito
@@ -227,6 +303,25 @@ export function joinSession(raw: string, name: string) {
   return { code }
 }
 
+/** Serata via QR: accende le risposte agli ospiti dal web e restituisce il link da mostrare nel QR. */
+export function startParty(): { code: string; name: string } | null {
+  const s = session
+  if (!s || s.role !== 'host' || s.ended) return null
+  s.party = true
+  return { code: s.code, name: s.me.name }
+}
+
+/** Chi conduce approva o rifiuta una richiesta: l'ospite sul web lo vede subito. */
+export function answerRequest(id: string, ok: boolean) {
+  const s = session
+  if (!s || s.role !== 'host') return { ok: false }
+  const i = s.requests.findIndex((r) => r.id === id)
+  if (i < 0) return { ok: false }
+  const [r] = s.requests.splice(i, 1)
+  void publish(s, { k: 'ans', to: r.from, rid: r.rid, id: r.id, ok })
+  return { ok: true, track: ok ? r.track : undefined }
+}
+
 export function leaveSession() {
   close(true)
   return { ok: true }
@@ -277,6 +372,8 @@ export function sessionStatus(after = 0) {
     members: [...s.members.entries()].map(([id, m]) => ({ id, name: m.name, role: m.role })),
     // posizione stimata adesso: quella ricevuta più il tempo passato
     state: st ? { ...st, pos: st.pos + (st.playing ? (now - s.stateAt) / 1000 + (s.role === 'guest' ? 0.25 : 0) : 0) } : null,
+    party: s.party,
+    requests: s.requests.map((r) => ({ id: r.id, name: r.name, track: r.track })),
     events: s.events.filter((e) => e.id > after),
     lastEvent: s.nextEvent,
   }

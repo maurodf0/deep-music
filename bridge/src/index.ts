@@ -43,7 +43,7 @@ import { isValidKey, readState, writeState } from './store.js'
 import { checkStream, getQuality, keptLoudness, prepareStream, probeQuality, proxyStream, resolveStream, setQuality, type Quality } from './stream.js'
 import { translate } from './translate.js'
 import { accountJoin, accountJoinCancel, ackSync, onCookieFromSync, adoptCreds, currentCreds, defaultDeviceName, myDeviceName, answerAccountRequest, beforeLocalWrite, leaveSync, refreshAccount, useAccountId, pairJoin, pairStart, sendCommand, setNowPlaying, setupSync, syncNow, syncStatus, takeCommands, updateSync } from './sync.js'
-import { hostState, joinSession, leaveSession, sendToSession, sessionStatus, startSession } from './together.js'
+import { answerRequest, hostState, joinSession, leaveSession, sendToSession, sessionStatus, setPartySearcher, startParty, startSession } from './together.js'
 import { lyricsFromAll, searchByLyrics, PROVIDER_NAMES, type LyricsProvider, type ProviderLyrics } from './lyrics.js'
 import * as lastfm from './lastfm.js'
 import { listCode, newListCode, pullOps, pushOps, type SharedOp } from './sharedlist.js'
@@ -994,6 +994,16 @@ app.post('/api/friends/status', async (c) => {
 })
 
 /* ------------------------------------------------------ ascolta insieme */
+setPartySearcher(async (q) => {
+  const yt = await getYT()
+  const res: Node = await yt.music.search(q, { type: 'song' })
+  const out: Track[] = []
+  for (const s of res?.contents ?? []) for (const n of s.contents ?? []) {
+    const t = toTrack(n)
+    if (t && !t.isVideo) out.push(t)
+  }
+  return out
+})
 app.post('/api/together/start', async (c) => {
   const { name } = await c.req.json<{ name?: string }>().catch(() => ({ name: '' }))
   return c.json(startSession(name ?? ''))
@@ -1009,6 +1019,19 @@ app.post('/api/together/join', async (c) => {
 app.post('/api/together/leave', (c) => c.json(leaveSession()))
 app.post('/api/together/state', async (c) => c.json(hostState(await c.req.json().catch(() => ({})))))
 app.post('/api/together/send', async (c) => c.json(sendToSession(await c.req.json().catch(() => ({})))))
+/** Serata via QR: il QR porta gli amici su una pagina web dove cercano e propongono brani senza l'app. */
+app.post('/api/together/qr', async (c) => {
+  const p = startParty()
+  if (!p) return c.json({ error: 'Nessuna sessione aperta' }, 400)
+  const url = `https://maurodf0.github.io/deep-music/serata.html?c=${p.code}&n=${encodeURIComponent(p.name)}`
+  const qr = await QRCode.toDataURL(url, { margin: 1, width: 520, errorCorrectionLevel: 'M', color: { dark: '#0b0b10', light: '#ffffff' } })
+  return c.json({ url, qr })
+})
+/** Chi conduce approva (ok) o rifiuta una richiesta degli ospiti: `track` è quello da mettere in coda. */
+app.post('/api/together/request', async (c) => {
+  const b = await c.req.json<{ id?: string; ok?: boolean }>().catch(() => ({}) as { id?: string; ok?: boolean })
+  return c.json(answerRequest(String(b.id ?? ''), !!b.ok))
+})
 app.get('/api/together', (c) => c.json(sessionStatus(Number(c.req.query('after')) || 0)))
 
 /** Traduzione di un testo (righe allineate). Body: { text, target } */

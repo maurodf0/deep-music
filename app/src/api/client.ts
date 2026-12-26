@@ -78,7 +78,7 @@ export interface SyncJoinState {
 
 export interface TogetherEvent {
   id: number
-  kind: 'join' | 'leave' | 'react' | 'suggest' | 'say' | 'end'
+  kind: 'join' | 'leave' | 'react' | 'suggest' | 'say' | 'end' | 'request'
   from: string
   name: string
   emoji?: string
@@ -94,6 +94,9 @@ export interface TogetherStatus {
   ended?: boolean
   members?: { id: string; name: string; role: 'host' | 'guest' }[]
   state?: { track: Track; pos: number; playing: boolean; next?: { id: string; title: string; artist: string; by?: string }[] } | null
+  /** serata via QR attiva e richieste degli ospiti dal web in attesa di approvazione */
+  party?: boolean
+  requests?: { id: string; name: string; track: Track }[]
   events?: TogetherEvent[]
   lastEvent?: number
 }
@@ -346,6 +349,8 @@ export const api = {
     say: (text: string) => post<{ ok: boolean }>('/api/together/send', { kind: 'say', text }),
     react: (emoji: string) => post<{ ok: boolean }>('/api/together/send', { kind: 'react', emoji }),
     suggest: (track: Track) => post<{ ok: boolean }>('/api/together/send', { kind: 'suggest', track }),
+    qr: () => post<{ url: string; qr: string }>('/api/together/qr', {}),
+    answer: (id: string, ok: boolean) => post<{ ok: boolean; track?: Track }>('/api/together/request', { id, ok }),
   },
   update: {
     check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),
