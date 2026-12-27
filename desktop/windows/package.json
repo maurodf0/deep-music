@@ -23,11 +23,12 @@
     "productName": "Deep Music",
     "artifactName": "Deep-Music-Setup-${version}.${ext}",
     "directories": { "output": "dist", "buildResources": "res" },
-    "files": ["main.cjs", "preload.cjs", "package.json"],
+    "files": ["main.cjs", "preload.cjs", "mini-preload.cjs", "package.json"],
     "extraResources": [
       { "from": "res/engine", "to": "engine" },
       { "from": "res/web", "to": "web" },
-      { "from": "res/icon.png", "to": "icon.png" }
+      { "from": "res/icon.png", "to": "icon.png" },
+      { "from": "res/mini.html", "to": "mini.html" }
     ],
     "protocols": [{ "name": "Deep Music", "schemes": ["deepmusic"] }],
     "win": {

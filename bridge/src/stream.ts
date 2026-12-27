@@ -122,9 +122,16 @@ export async function resolveWith(
   const info = await yt.getBasicInfo(videoId, { client: name as any })
   const all: any[] = info.streaming_data?.adaptive_formats ?? []
   const f: any = itag != null ? audioFormats(all).find((x) => x.itag === itag) : pickFormat(all, quality, forceAac)
-  if (!f) return null
+  if (!f) {
+    const ps = (info as any).playability_status
+    console.warn(`[stream] ${videoId}: ${name} formati=${all.map((x) => x.itag).join(',') || 'nessuno'} stato=${ps?.status ?? '?'} ${ps?.reason ?? ''}`)
+    return null
+  }
   const url: string = f.url ?? (await f.decipher(yt.session.player))
-  if (!url) return null
+  if (!url) {
+    console.warn(`[stream] ${videoId}: ${name} itag ${f.itag} senza indirizzo`)
+    return null
+  }
   const loud = Number((info as any).player_config?.audio_config?.loudness_db ?? f.loudness_db)
   return {
     url,
@@ -233,16 +240,25 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
       if (skip?.has(client) && skip.size < CLIENTS.length) continue
       try {
         const s = await resolveWith(videoId, client, forceAac, want?.itag)
-        if (!s) continue
+        if (!s) {
+          console.warn(`[stream] ${videoId}: ${client} nessun formato audio${want ? ` (itag ${want.itag})` : ''}`)
+          continue
+        }
         if (want?.len != null && s.contentLength != null && s.contentLength !== want.len) continue
         if (!want && wantBest && s.mime !== 'audio/webm') {
           reserve ??= s
+          continue
+        }
+        // Opus di un client il cui indirizzo YouTube rifiuta (403 senza token): meglio l'AAC di riserva
+        if (!want && wantBest && !(await reachable(s).catch(() => false))) {
+          console.warn(`[stream] ${videoId}: ${client}/${s.itag} non scarica, si prova un altro client`)
           continue
         }
         resolved.set(key, s)
         return s
       } catch (err) {
         lastError = err
+        console.warn(`[stream] ${videoId}: ${client} errore ${(err as Error)?.message}`)
       }
     }
   }
@@ -258,7 +274,8 @@ async function doResolve(videoId: string, key: string, hit: ResolvedStream | und
 const CHUNK = 1024 * 1024
 
 function fetchRange(s: ResolvedStream, from: number, to: number) {
-  return fetch(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua } })
+  // senza limite una connessione che non risponde più (rete mobile in movimento) bloccherebbe il lettore
+  return fetch(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua }, signal: AbortSignal.timeout(20_000) })
 }
 
 /**
@@ -440,6 +457,10 @@ export async function proxyStream(videoId: string, range: string | undefined, fo
     s = await resolveStream(videoId, true, forceAac)
     total = await totalLength(s)
   }
+  if (total == null && !forceAac) {
+    // l'Opus scelto non risponde: si ripiega sull'AAC, che è quello che suona ovunque
+    return proxyStream(videoId, range, true)
+  }
   if (total == null) return new Response('stream non disponibile', { status: 502 })
   const mem = forceAac ? null : keep(videoId, { itag: s.itag, total, mime: s.mime, loudnessDb: s.loudnessDb, quality })
 
@@ -471,15 +492,28 @@ export async function proxyStream(videoId: string, range: string | undefined, fo
       if (mem) void storeKept(videoId, mem, a, ready)
       return ready
     }
-    let up = await fetchRange(s, a, b)
-    if ((up.status === 403 || up.status === 410) && retries < 2) {
-      console.warn(`[stream] ${videoId}: ${s.client}/${s.itag} ${up.status} a ${a}-${b} di ${total}`)
-      retries++
-      s = await nextClient(videoId, s, forceAac)
-      up = await fetchRange(s, a, b)
+    // rete che cade o 5xx di YouTube: fino a 2 nuovi tentativi con una breve pausa, prima di chiudere il flusso
+    // (i 4xx no: un rifiuto non passa da solo, e se ne occupa nextClient)
+    let buf: Uint8Array | null = null
+    for (let attempt = 0; ; attempt++) {
+      try {
+        let up = await fetchRange(s, a, b)
+        if ((up.status === 403 || up.status === 410) && retries < 2) {
+          console.warn(`[stream] ${videoId}: ${s.client}/${s.itag} ${up.status} a ${a}-${b} di ${total}`)
+          retries++
+          s = await nextClient(videoId, s, forceAac)
+          up = await fetchRange(s, a, b)
+        }
+        if (!up.ok) throw new Error(`upstream ${up.status}`)
+        buf = new Uint8Array(await up.arrayBuffer())
+        break
+      } catch (err) {
+        const msg = String((err as Error)?.message ?? err)
+        if (attempt >= 2 || /upstream 4\d\d/.test(msg)) throw err
+        console.warn(`[stream] ${videoId}: blocco ${a}-${b} non arrivato (${msg}), nuovo tentativo ${attempt + 1}/2`)
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)))
+      }
     }
-    if (!up.ok) throw new Error(`upstream ${up.status}`)
-    const buf = new Uint8Array(await up.arrayBuffer())
     if (mem && buf.length === b - a + 1) void storeKept(videoId, mem, a, buf)
     return buf
   }
@@ -587,4 +621,24 @@ export async function probeQuality(): Promise<{ aac: number; opus: number; premi
   }
   const k = (b: number) => Math.round(b / 1000)
   return { aac: k(aac), opus: k(opus), premium: Math.max(aac, opus) >= PREMIUM_RATE }
+}
+
+/**
+ * Perché un brano non parte: YouTube rifiuta l'audio a questa rete (VPN, rete aziendale), manca
+ * internet, oppure il flusso c'è. Serve all'app per dirlo a chi ascolta invece di restare muta.
+ */
+export async function checkStream(videoId: string): Promise<'ok' | 'refused' | 'offline'> {
+  let s: ResolvedStream
+  try {
+    s = await resolveStream(videoId, true)
+  } catch (err) {
+    return /Nessuno stream/i.test(String((err as Error)?.message)) ? 'refused' : 'offline'
+  }
+  try {
+    const r = await fetchRange(s, 0, 0)
+    await r.arrayBuffer().catch(() => {})
+    return r.ok ? 'ok' : 'refused'
+  } catch {
+    return 'offline'
+  }
 }

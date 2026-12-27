@@ -17,6 +17,7 @@ class DeepAudioModule(context: Context) : LynxModule(context) {
     fun load(url: String, meta: String, autoplay: Boolean) =
         PlayerHub.loadFromApp(url, runCatching { JSONObject(meta) }.getOrDefault(JSONObject()), autoplay)
 
+    @LynxMethod fun setLiked(id: String, liked: Boolean) = com.deep.music.auto.Likes.setLiked(id, liked)
     @LynxMethod fun play() = PlayerHub.play()
     @LynxMethod fun pause() = PlayerHub.pause()
     @LynxMethod fun seek(seconds: Double) = PlayerHub.seek(seconds)

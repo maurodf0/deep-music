@@ -12,7 +12,15 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Brano del giorno: scegli una canzone al giorno, i tuoi amici la vedono in Home e possono mandarti un cuore
 - Classifica della settimana fra amici: i brani e gli artisti più ascoltati da tutti, solo per chi partecipa. Si apre da Libreria → Cosa ascoltano gli amici
 - Novità in un colpo d'occhio: dopo un aggiornamento importante Deep ti mostra le funzioni nuove in poche schede da sfogliare. Le rivedi in Impostazioni → Aiuto e info
+- Mi piace dalla notifica e da Android Auto: il cuore è accanto ai comandi, senza aprire l'app
+- Mac e Windows: la musica continua anche a finestra chiusa, con l'icona nella barra di sistema, e c'è una mini finestra sempre in primo piano
+- Meno interruzioni: se la rete o YouTube hanno un attimo di blocco Deep riprova da sola, e se YouTube rifiuta l'audio dalla tua rete (VPN o rete aziendale) te lo dice
 - Mac, Windows e iPhone: nel sondaggio e nell'importazione da un elenco il testo che scrivi ora viene preso davvero
+- Questo aggiornamento installa anche la parte nativa dell'app
+
+## 0.26.1
+
+- Corretta la musica che non partiva su alcuni brani (soprattutto su Windows): quando YouTube rifiuta il formato più fedele, Deep passa subito a quello standard invece di fermarsi
 
 ## 0.26.0
 

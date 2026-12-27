@@ -15,6 +15,7 @@ import { loadState, saveState } from '../services/storage'
 import { usePrefsStore } from './prefs'
 import { useStatsStore } from './stats'
 import { useLibraryStore } from './library'
+import { useUiStore } from './ui'
 
 export type RepeatMode = 'off' | 'all' | 'one'
 
@@ -246,6 +247,20 @@ export const usePlayerStore = defineStore('player', () => {
     playQueue(s.queue, 0, { context: s.ctx, shuffle: false })
   }
 
+  /** Errore audio: se è YouTube che rifiuta questa rete (VPN, rete aziendale) lo si dice, invece di restare muti. */
+  function explainError() {
+    const id = current.value?.id
+    if (!id || remote.value) return
+    void api
+      .checkStream(id)
+      .then((r) => {
+        if (current.value?.id !== id || r.result !== 'refused') return
+        lastError.value = 'YouTube rifiuta l\u2019audio da questa rete. Se usi una VPN, spegnila o escludi Deep Music.'
+        useUiStore().showToast(lastError.value)
+      })
+      .catch(() => {})
+  }
+
   /** punto di partenza scelto (segnalibro) per il prossimo brano caricato */
   let pendingStart: { id: string; pos: number } | null = null
   /** Riproduce un episodio da un punto preciso (segnalibri). */
@@ -340,7 +355,10 @@ export const usePlayerStore = defineStore('player', () => {
       state.value = e.state
       if (e.state === 'paused') rememberSession(true)
       if (e.state === 'paused' && current.value?.podcast) rememberEpisode(current.value, position.value, duration.value, true)
-      if (e.state === 'error') lastError.value = e.error ?? 'Riproduzione non riuscita'
+      if (e.state === 'error') {
+        lastError.value = e.error ?? 'Riproduzione non riuscita'
+        explainError()
+      }
       if (e.state === 'ended' && !wasEnded) onEnded()
     } else if (e.type === 'advanced') {
       onAdvanced(e.id)

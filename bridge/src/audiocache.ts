@@ -79,19 +79,37 @@ const bytesOf = (k: Kept) => Math.min(k.total, count(k) * BLOCK)
 
 /** Brano in memoria (anche a metà) nella qualità di adesso. */
 export function kept(id: string, quality: string): Kept | null {
-  const k = load().tracks[id]
-  return k && k.quality === quality && existsSync(fileOf(id)) ? k : null
+  try {
+    const k = load().tracks[id]
+    return k && k.quality === quality && existsSync(fileOf(id)) ? k : null
+  } catch {
+    return null
+  }
 }
 export const isWhole = (k: Kept | null): k is Kept => !!k && !k.have.includes('0')
 
 export function forget(id: string) {
   delete load().tracks[id]
-  rmSync(fileOf(id), { force: true })
+  try {
+    rmSync(fileOf(id), { force: true })
+  } catch {
+    /* Windows: file ancora aperto o bloccato; resta un file orfano, la musica non si ferma */
+  }
   save()
 }
 
 /** Il brano sta per suonare: prepara (o ritrova) il suo posto. null = non si tiene. */
 export function keep(id: string, s: Omit<Kept, 'have' | 'at'>): Kept | null {
+  // la memoria è un di più: un errore qui non deve mai fermare la musica
+  try {
+    return keepTrack(id, s)
+  } catch (e) {
+    console.error('[audiocache] keep', e)
+    return null
+  }
+}
+
+function keepTrack(id: string, s: Omit<Kept, 'have' | 'at'>): Kept | null {
   const idx = load()
   if (idx.limitMb <= 0 || s.total > MAX_TRACK || freeBytes() < MIN_FREE) return null
   const old = idx.tracks[id]

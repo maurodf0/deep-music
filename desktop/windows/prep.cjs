@@ -12,4 +12,5 @@ for (const f of ['bridge/dist/bridge.mjs', 'desktop/engine-main.mjs', 'desktop/i
   fs.copyFileSync(need(path.join(root, f)), path.join(res, 'engine', path.basename(f)))
 fs.cpSync(need(path.join(root, 'desktop/web-dist')), path.join(res, 'web'), { recursive: true })
 fs.copyFileSync(need(path.join(root, 'desktop/icon1024.png')), path.join(res, 'icon.png'))
+fs.copyFileSync(need(path.join(root, 'desktop/mini.html')), path.join(res, 'mini.html'))
 console.log('res/ pronta')

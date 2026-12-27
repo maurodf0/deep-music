@@ -12,7 +12,7 @@ swiftc -O -target arm64-apple-macos12.0 "$ROOT/desktop/mac/main.swift" "$ROOT/de
 cp "$NODE_BIN" "$APP/Contents/Resources/node"
 cp "$ROOT/bridge/dist/bridge.mjs" "$ROOT/desktop/engine-main.mjs" "$ROOT/desktop/ios-fetch.mjs" "$APP/Contents/Resources/engine/"
 cp -R "$ROOT/desktop/web-dist" "$APP/Contents/Resources/web"
-cp "$ROOT/desktop/mac/AppIcon.icns" "$APP/Contents/Resources/"
+cp "$ROOT/desktop/mac/AppIcon.icns" "$ROOT/desktop/mini.html" "$APP/Contents/Resources/"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
