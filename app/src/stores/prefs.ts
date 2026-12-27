@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { CHRISTMAS_RED, inChristmasSeason, playingChristmas } from '../services/christmas'
 import { computed, reactive, ref, watch } from 'vue-lynx'
 
-import { api, setBridgeUrl, type AudioQuality } from '../api/client'
+import { api, setBridgeUrl, type AudioQuality, type FriendTrack } from '../api/client'
 import { defaultBridgeUrl, isStandalone } from '../config'
 import { restoreState, saveState } from '../services/storage'
 import { nowPlayingTint } from '../services/tint'
@@ -55,6 +55,19 @@ export const OPTIONAL_SHELVES: LocalShelfId[] = ['local-mix-morning', 'local-mix
 /** animazione del cambio brano */
 export type TrackChangeFx = 'fade' | 'wave' | 'aurora'
 
+/** scarico automatico: cosa tenere sul telefono (vedi stores/autodl.ts) */
+export interface AutoDownload {
+  on: boolean
+  liked: boolean
+  loop: boolean
+  /** playlist tue o con regole, per id */
+  lists: string[]
+  /** quanti brani al massimo */
+  max: number
+  /** anche con i dati mobili */
+  mobile: boolean
+}
+
 interface PrefsState {
   bridgeUrl: string
   displayName: string
@@ -89,6 +102,12 @@ interface PrefsState {
   friendCode: string
   /** amici aggiunti (id = loro codice) */
   friends: { id: string; name: string; at: number }[]
+  /** partecipa alla classifica della settimana fra amici */
+  friendsWeek: boolean
+  /** il tuo brano del giorno (vale solo per quella data) */
+  dayPick: { day: string; track: FriendTrack } | null
+  /** scarico automatico (resta su questo dispositivo) */
+  autoDl: AutoDownload
   /** amici tolti: non si riaggiungono da soli */
   friendsRemoved: string[]
   /** nome mostrato agli altri in «Ascolta insieme» */
@@ -183,6 +202,9 @@ const DEFAULTS: PrefsState = {
   friendCode: '',
   friends: [],
   friendsRemoved: [],
+  friendsWeek: false,
+  dayPick: null,
+  autoDl: { on: false, liked: true, loop: true, lists: [], max: 100, mobile: false },
   audioQuality: 'high',
   crossfade: 0,
   eq: 'flat',

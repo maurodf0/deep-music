@@ -5,6 +5,10 @@ import { api, type RecentCache } from '../api/client'
 import Artwork from '../components/Artwork.vue'
 import Icon from '../components/Icon.vue'
 import ButtonGroup from '../components/m3/ButtonGroup.vue'
+import Chip from '../components/m3/Chip.vue'
+import M3Switch from '../components/m3/M3Switch.vue'
+import { useAutoDlStore } from '../stores/autodl'
+import { useLibraryStore } from '../stores/library'
 import PageHeader from '../components/PageHeader.vue'
 import { useOfflineStore } from '../stores/offline'
 import { usePrefsStore } from '../stores/prefs'
@@ -23,7 +27,10 @@ const offline = useOfflineStore()
 const prefs = usePrefsStore()
 const ui = useUiStore()
 const s = computed(() => prefs.scheme)
-onMounted(() => offline.load())
+onMounted(() => {
+  void offline.load()
+  void offline.loadAuto()
+})
 
 const MB = 1048576
 function size(b: number) {
@@ -60,6 +67,28 @@ const CLEAN = [
   { key: '60', label: '60 g' },
   { key: '90', label: '90 g' },
 ]
+/* scarico automatico */
+const auto = useAutoDlStore()
+const library = useLibraryStore()
+const ad = computed(() => prefs.state.autoDl)
+const setAd = (p: Partial<typeof prefs.state.autoDl>) => (prefs.state.autoDl = { ...ad.value, ...p })
+const adLists = computed(() => [...library.state.rules, ...library.state.playlists].map((p) => ({ id: p.id, name: p.name })))
+const toggleList = (id: string) => setAd({ lists: ad.value.lists.includes(id) ? ad.value.lists.filter((x) => x !== id) : [...ad.value.lists, id] })
+const MAX = ['50', '100', '200', '500'].map((k) => ({ key: k, label: k }))
+const adMax = computed({ get: () => String(ad.value.max), set: (v: string) => void setAd({ max: Number(v) }) })
+const autoLabel = computed(() => `${nTracks(auto.count)} ${auto.count === 1 ? 'scaricato da solo' : 'scaricati da soli'}`)
+const adSub = computed(() => {
+  if (!ad.value.on) return 'Deep tiene pronti da sola i brani che scegli, senza toccare quelli scaricati da te'
+  if (auto.waiting === 'wifi') return 'Aspetto il Wi-Fi per scaricare'
+  if (auto.waiting === 'space') return 'Spazio finito: alza il limite qui sotto o libera il telefono'
+  return `${autoLabel.value}. Funziona mentre Deep è aperta`
+})
+async function dropAuto() {
+  const n = auto.count
+  await auto.removeAll().catch(() => {})
+  ui.showToast(`${nTracks(n)} in meno sul telefono`, { icon: 'trash' })
+}
+
 const busy = ref(false)
 async function setRule(r: { limitMb?: number; cleanDays?: number }) {
   if (busy.value) return
@@ -142,6 +171,38 @@ async function removeOne(id: string) {
         </view>
       </view>
 
+      <text class="sp-label" :style="{ color: s.primary }">Scarico automatico</text>
+      <view class="sp-card" :style="{ backgroundColor: s.surfaceContainer }">
+        <view class="row sp-sw" @tap="setAd({ on: !ad.on })">
+          <view class="fill sp-sw-t">
+            <text class="sp-row-t" :style="{ color: s.onSurface }">Scarica da sola</text>
+            <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ adSub }}</text>
+          </view>
+          <M3Switch :on="ad.on" />
+        </view>
+        <template v-if="ad.on">
+          <text class="sp-row-t sp-gap" :style="{ color: s.onSurface }">Cosa tenere pronto</text>
+          <view class="row sp-chips">
+            <view class="sp-chip"><Chip label="Mi piace" :selected="ad.liked" @tap="setAd({ liked: !ad.liked })" /></view>
+            <view class="sp-chip"><Chip label="In loop" :selected="ad.loop" @tap="setAd({ loop: !ad.loop })" /></view>
+            <view v-for="p in adLists" :key="p.id" class="sp-chip"><Chip :label="p.name" :selected="ad.lists.includes(p.id)" @tap="toggleList(p.id)" /></view>
+          </view>
+          <text class="sp-row-t sp-gap" :style="{ color: s.onSurface }">Quanti brani al massimo</text>
+          <view class="sp-ctrl"><ButtonGroup v-model="adMax" :options="MAX" /></view>
+          <view class="row sp-sw sp-gap" @tap="setAd({ mobile: !ad.mobile })">
+            <view class="fill sp-sw-t">
+              <text class="sp-row-t" :style="{ color: s.onSurface }">Anche con i dati mobili</text>
+              <text class="sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ ad.mobile ? 'Può consumare molti giga' : 'Scarica solo con il Wi-Fi' }}</text>
+            </view>
+            <M3Switch :on="ad.mobile" />
+          </view>
+        </template>
+        <view v-else-if="auto.count" class="row sp-recent">
+          <text class="fill sp-row-s" :style="{ color: s.onSurfaceVariant }">{{ autoLabel }}</text>
+          <view class="sp-recent-btn" @tap="dropAuto"><text class="sp-more-t" :style="{ color: s.primary }">Togli</text></view>
+        </view>
+      </view>
+
       <text class="sp-label" :style="{ color: s.primary }">Regole</text>
       <view class="sp-card" :style="{ backgroundColor: s.surfaceContainer }">
         <text class="sp-row-t" :style="{ color: s.onSurface }">Spazio massimo</text>
@@ -190,6 +251,22 @@ async function removeOne(id: string) {
 </template>
 
 <style>
+.sp-sw {
+  align-items: center;
+}
+.sp-sw-t {
+  margin-right: 16px;
+}
+.sp-gap {
+  margin-top: 18px;
+}
+.sp-chips {
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.sp-chip {
+  margin: 0 8px 8px 0;
+}
 .sp-hero {
   margin: 12px 20px 0 20px;
   padding: 20px;

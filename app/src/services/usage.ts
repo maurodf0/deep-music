@@ -60,6 +60,8 @@ function settingsSnapshot(): UsageSetting[] {
   add(useSyncStore().configured, 'sync')
   add(!!account.lastfm.user, 'lastfm')
   add(p.friendsOn, 'friendsOn')
+  add(p.friendsWeek, 'friendsWeek')
+  add(p.autoDl.on, 'autoDl')
   add(p.accentMode !== 'artwork', 'accentFixed')
   add(p.colorStyle !== 'material', 'vivid')
   add(p.surfaceStyle !== 'adaptive', 'darkSurfaces')

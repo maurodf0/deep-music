@@ -33,7 +33,7 @@ import QRCode from 'qrcode'
 import { allowedOrigin, guard, locked } from './guard.js'
 import { podcastShow } from './podcast.js'
 import { blendStatus, joinBlend, startBlend, type Taste } from './blend.js'
-import { addFriend, friendsStatus, newFriendCode, shareNow, type FriendTrack } from './friends.js'
+import { addFriend, friendsStatus, newFriendCode, sendHeart, shareDay, shareNow, shareWeek, type FriendTrack, type WeekShare } from './friends.js'
 import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
 import { artistGenres } from './genre.js'
@@ -993,6 +993,25 @@ app.post('/api/friends/status', async (c) => {
   return c.json(await friendsStatus(Array.isArray(b?.codes) ? b!.codes : [], b?.mine ?? null))
 })
 
+/** Brano del giorno: { code, name, day: 'AAAA-MM-GG', track } */
+app.post('/api/friends/day', async (c) => {
+  const b = await c.req.json<{ code?: string; name?: string; day?: string; track?: FriendTrack }>().catch(() => null)
+  if (!b?.code) return c.json({ ok: false, error: 'Richiesta non valida' }, 400)
+  return c.json(await shareDay(b.code, String(b.name ?? ''), String(b.day ?? ''), b.track ?? null))
+})
+/** «Mi piace» al brano del giorno di un amico: { friend, mine, name, day, on } */
+app.post('/api/friends/heart', async (c) => {
+  const b = await c.req.json<{ friend?: string; mine?: string; name?: string; day?: string; on?: boolean }>().catch(() => null)
+  if (!b?.friend || !b.mine) return c.json({ ok: false, error: 'Richiesta non valida' }, 400)
+  return c.json(await sendHeart(b.friend, b.mine, String(b.name ?? ''), String(b.day ?? ''), !!b.on))
+})
+/** Classifica della settimana (solo chi partecipa): { code, name, week } */
+app.post('/api/friends/week', async (c) => {
+  const b = await c.req.json<{ code?: string; name?: string; week?: Partial<WeekShare> }>().catch(() => null)
+  if (!b?.code || !b.week) return c.json({ ok: false, error: 'Richiesta non valida' }, 400)
+  return c.json(await shareWeek(b.code, String(b.name ?? ''), b.week))
+})
+
 /* ------------------------------------------------------ ascolta insieme */
 app.post('/api/together/start', async (c) => {
   const { name } = await c.req.json<{ name?: string }>().catch(() => ({ name: '' }))
@@ -1074,6 +1093,16 @@ app.post('/api/offline', async (c) => {
   const { tracks } = await c.req.json<{ tracks: Track[] }>()
   enqueue((tracks ?? []).filter((t) => t?.id))
   return c.json(listOffline())
+})
+/**
+ * C'è una rete Wi-Fi o via cavo? Serve allo scarico automatico su iPhone e
+ * computer (en0…); su Android lo dice la parte nativa.
+ */
+app.get('/api/offline/network', (c) => {
+  const wifi = Object.entries(networkInterfaces()).some(
+    ([name, addrs]) => !/^(pdp_ip|rmnet|ccmni|utun|tun|ppp|ipsec|bridge|awdl|llw|lo)/i.test(name) && (addrs ?? []).some((a) => a.family === 'IPv4' && !a.internal && !a.address.startsWith('169.254.')),
+  )
+  return c.json({ wifi })
 })
 /** Body: { limitMb?, cleanDays? } — regole dello spazio dei download. */
 app.put('/api/offline/settings', async (c) => {

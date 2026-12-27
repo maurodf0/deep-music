@@ -15,6 +15,9 @@ import Artwork from './Artwork.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import PlaylistCover from './PlaylistCover.vue'
+import { useCircleStore } from '../stores/circle'
+import { useFriendsStore } from '../stores/friends'
+import { track as countUse } from '../services/usage'
 import { useTogetherStore } from '../stores/together'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import type { IconName } from './icons'
@@ -81,6 +84,8 @@ watch(
   { immediate: true },
 )
 const together = useTogetherStore()
+const circle = useCircleStore()
+const friends = useFriendsStore()
 const liked = computed(() => (track.value ? library.isLiked(track.value.id) : false))
 
 interface Action {
@@ -125,6 +130,12 @@ const actions = computed<Action[]>(() => {
   ]
   if (!t.podcast) list.splice(list.findIndex((a) => a.key === 'share'), 0, { key: 'credits', label: 'Crediti e info', icon: 'info', run: () => ((ui.sheetMode = 'credits'), void loadCredits(t)) })
   if (!t.podcast) list.splice(list.findIndex((a) => a.key === 'share'), 0, { key: 'dedica', label: 'Dedica a qualcuno…', icon: 'heart', run: () => (ui.closeSheet(), (ui.dedica = { mode: 'send', track: t })) })
+  if (!t.podcast) {
+    const at = () => list.findIndex((a) => a.key === 'share')
+    const old = library.memoriesOf(t.id)[0]
+    list.splice(at(), 0, { key: 'memory', label: old ? 'Il tuo ricordo' : 'Aggiungi un ricordo…', icon: 'edit', run: () => (ui.closeSheet(), (ui.memory = { track: t, id: old?.id })) })
+    if (friends.on && circle.mine?.id !== t.id) list.splice(at(), 0, { key: 'day', label: 'Scegli come brano del giorno', icon: 'sparkle', run: () => (ui.closeSheet(), circle.pick(t), countUse('day-pick')) })
+  }
   if (t.album?.id) list.push({ key: 'album', label: "Vai all'album", icon: 'disc', run: () => (nav.openAlbum(t.album), done()) })
   const artist = t.artists.find((a) => a.id)
   if (artist) list.push({ key: 'artist', label: "Vai all'artista", icon: 'user', run: () => (nav.openArtist(artist), done()) })

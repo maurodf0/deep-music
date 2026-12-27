@@ -3,6 +3,8 @@
 declare global {
   /** Iniettato da lynx.config.ts (source.define). */
   const __BRIDGE_URL__: string
+  /** versione di questa interfaccia, da version.json */
+  const __UI_VERSION__: string
 
   /** Informazioni di sistema esposte da Lynx (piattaforma, densità, dimensioni). */
   const SystemInfo:

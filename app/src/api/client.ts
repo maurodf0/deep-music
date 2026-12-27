@@ -328,7 +328,10 @@ export const api = {
     code: () => get<{ code: string }>('/api/friends/code', 5000),
     now: (b: { code: string; name: string; track: FriendTrack | null; playing: boolean }) => post<{ ok: boolean; error?: string }>('/api/friends/now', b, 30000),
     add: (b: { code: string; mine: string | null; name: string }) => post<{ code?: string; name?: string; error?: string }>('/api/friends/add', b, 30000),
-    status: (b: { codes: string[]; mine: string | null }) => post<{ friends: FriendStatus[]; hellos: { code: string; name: string }[] }>('/api/friends/status', b, 30000),
+    status: (b: { codes: string[]; mine: string | null }) => post<{ friends: FriendStatus[]; hellos: { code: string; name: string }[] } & CircleNews>('/api/friends/status', b, 30000),
+    day: (b: { code: string; name: string; day: string; track: FriendTrack }) => post<{ ok: boolean; error?: string }>('/api/friends/day', b, 30000),
+    heart: (b: { friend: string; mine: string; name: string; day: string; on: boolean }) => post<{ ok: boolean; error?: string }>('/api/friends/heart', b, 30000),
+    week: (b: { code: string; name: string; week: WeekShare }) => post<{ ok: boolean; error?: string }>('/api/friends/week', b, 30000),
   },
   blend: {
     start: (b: { name: string; tracks: TasteTrack[]; artists: string[] }) => post<{ code?: string; error?: string }>('/api/blend/start', b, 30000),
@@ -376,6 +379,7 @@ export const api = {
     list: () => get<OfflineList>('/api/offline', 8000),
     add: (tracks: Track[]) => post<OfflineList>('/api/offline', { tracks }),
     remove: (ids: string[]) => post<OfflineList>('/api/offline/remove', { ids }),
+    network: () => get<{ wifi: boolean }>('/api/offline/network', 5000),
     settings: (s: { limitMb?: number; cleanDays?: number }) =>
       request<OfflineList>('/api/offline/settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(s) }, 8000),
   },
@@ -471,6 +475,28 @@ export interface FriendStatus {
   track: FriendTrack | null
   playing: boolean
   at: number
+}
+
+/** brano del giorno di un amico */
+export interface DayPick {
+  code: string
+  name: string
+  at: number
+  /** AAAA-MM-GG */
+  day: string
+  track: FriendTrack
+}
+/** ultimi 7 giorni di chi partecipa alla classifica: [id, titolo, artista, ascolti] e [artista, minuti] */
+export interface WeekShare {
+  minutes: number
+  plays: number
+  tracks: [string, string, string, number][]
+  artists: [string, number][]
+}
+export interface CircleNews {
+  days: DayPick[]
+  weeks: ({ code: string; name: string; at: number } & WeekShare)[]
+  hearts: { code: string; name: string; day: string; on: boolean; at: number }[]
 }
 
 /** URL dello stream audio proxato dal bridge (supporta Range). */

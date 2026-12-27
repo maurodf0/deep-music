@@ -11,6 +11,7 @@ import Icon from '../components/Icon.vue'
 import M3Shape from '../components/M3Shape.vue'
 import PageHeader from '../components/PageHeader.vue'
 import { closeEqSheet, eqPresetLabel, openEqSheet } from '../services/eqSheet'
+import { useNewsStore } from '../stores/news'
 import { appVersion, isStandalone, platform } from '../config'
 import { canAlarm } from '../services/native'
 import { useAccountStore } from '../stores/account'
@@ -187,10 +188,10 @@ const engineLabel = computed(() =>
 const offlineSummary = computed(() => `${nTracks(offline.list.tracks.length)} · ${offline.sizeLabel}`)
 const spaceSummary = computed(() => {
   const st = offline.list.settings
-  const rules = [st?.limitMb ? `massimo ${st.limitMb >= 1024 ? st.limitMb / 1024 + ' GB' : st.limitMb + ' MB'}` : '', st?.cleanDays ? `pulizia dopo ${st.cleanDays} giorni` : '']
+  const rules = [prefs.state.autoDl.on ? 'scarico automatico acceso' : '', st?.limitMb ? `massimo ${st.limitMb >= 1024 ? st.limitMb / 1024 + ' GB' : st.limitMb + ' MB'}` : '', st?.cleanDays ? `pulizia dopo ${st.cleanDays} giorni` : '']
     .filter(Boolean)
     .join(' · ')
-  return rules || 'Limite, pulizia automatica e brani da togliere'
+  return rules ? rules[0].toUpperCase() + rules.slice(1) : 'Brani scaricati da soli, limite e pulizia'
 })
 const hasOffline = computed(() => offline.list.tracks.length > 0)
 const pendingCount = computed(() => offline.list.pending.filter((p) => !p.error).length)
@@ -375,6 +376,7 @@ async function removeCreator() {
 /* --------------------------------------------------------- informazioni */
 const standalone = isStandalone()
 const updates = useUpdateStore()
+const news = useNewsStore()
 /** versione in uso: quella aggiornata dall'app se c'è, altrimenti quella dell'APK */
 const version = computed(() => updates.status?.current ?? appVersion())
 if (has('about')) updates.check({ show: false })
@@ -668,7 +670,7 @@ const SERVICES = [
             </view>
             <view class="row set-row hairline-top" @tap="router.push('/offline/space')">
               <view class="fill">
-                <text class="set-row-title">Spazio</text>
+                <text class="set-row-title">Spazio e scarico automatico</text>
                 <text class="set-row-sub">{{ spaceSummary }}</text>
               </view>
               <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
@@ -908,6 +910,15 @@ const SERVICES = [
                 <text class="set-row-sub">{{ diagLines.length }} righe{{ diagErrors ? ` · ${diagErrors} errori` : '' }} · se una pagina resta vuota, condividi il registro</text>
               </view>
               <Icon name="share" :size="18" :color="ink.tertiary" />
+            </view>
+          </view>
+          <view v-if="news.latest" class="set-card set-card--gap">
+            <view class="row set-row" @tap="news.show()">
+              <view class="fill">
+                <text class="set-row-title">Novità</text>
+                <text class="set-row-sub">Le funzioni arrivate con la {{ news.latest.version }}</text>
+              </view>
+              <Icon name="sparkle" :size="18" :color="ink.tertiary" />
             </view>
           </view>
           <view v-if="updates.status?.enabled" class="set-card set-card--gap">

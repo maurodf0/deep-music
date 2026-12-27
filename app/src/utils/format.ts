@@ -55,6 +55,13 @@ export function dayKey(ts: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+/** «27 dicembre 2026» */
+export function longDate(ts: number): string {
+  const d = new Date(ts)
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+}
+
 export function relativeTime(ts: number, now = Date.now()): string {
   const diff = Math.max(0, now - ts) / 1000
   if (diff < 60) return 'ora'

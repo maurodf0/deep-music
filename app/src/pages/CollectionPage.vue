@@ -28,6 +28,9 @@ import { usePrefsStore } from '../stores/prefs'
 import { copyText, shareRawText } from '../services/share'
 import { sharePlaylist, syncShared } from '../services/sharedLists'
 import { useUiStore } from '../stores/ui'
+import RuleSheet from '../components/RuleSheet.vue'
+import { useRulesStore } from '../stores/rules'
+import { ruleText } from '../utils/rules'
 import { usePodcastsStore } from '../stores/podcasts'
 import { mix, neutralPalette, seedPalette } from '../utils/color'
 import { CHRISTMAS_RED, christmasPalette, isChristmasCollection, useChristmas } from '../services/christmas'
@@ -72,7 +75,15 @@ const localPalette = useResource<Palette>(
   { staleMs: 24 * 3600_000 },
 )
 
-const smart = computed(() => (props.kind === 'smart' ? stats.smartPlaylists(prefs.state.smartByYear).find((p) => p.id === props.id) : undefined))
+const rules = useRulesStore()
+/** playlist con regole: stessa pagina delle playlist intelligenti */
+const ruleList = computed(() => (props.kind === 'smart' ? rules.get(props.id) : undefined))
+const ruleOpen = ref(false)
+const smart = computed(() => {
+  const r = ruleList.value
+  if (r) return { id: r.id, title: r.name, description: ruleText(r.rule), color: r.color, tracks: rules.tracksOf(r.id) }
+  return props.kind === 'smart' ? stats.smartPlaylists(prefs.state.smartByYear).find((p) => p.id === props.id) : undefined
+})
 const smartArtworks = computed(() => {
   const seen = new Set<string>()
   for (const t of (props.kind === 'offline' ? offline.list.tracks : smart.value?.tracks) ?? []) if (t.artwork) seen.add(t.artwork)
@@ -91,7 +102,7 @@ const view = computed(() => {
     const imgs = smartArtworks.value
     return {
       title: isOff ? 'Scaricati' : sp!.title,
-      kicker: isOff ? `Sul telefono · ${offline.sizeLabel}` : 'Creata per te da Deep',
+      kicker: isOff ? `Sul telefono · ${offline.sizeLabel}` : ruleList.value ? 'Playlist con regole · Tua' : 'Creata per te da Deep',
       footer: `${nTracks(tracks.length)}${secs ? ' · ' + formatDuration(secs) : ''}`,
       images: imgs.length >= 4 ? imgs : imgs.slice(0, 1),
       fallbackColor: color,
@@ -428,6 +439,7 @@ function openShare() {
             >
               <view v-if="dlState === 'pending'" class="cp-dl-dot" :style="{ backgroundColor: surface.chipText }" />
             </IconButton>
+            <IconButton v-if="ruleList" class="cp-gap" icon="sliders" variant="tonal" size="md" label="Modifica le regole" @tap="ruleOpen = true" />
             <IconButton
               v-if="kind !== 'smart' && kind !== 'offline'"
               class="cp-gap"
@@ -471,8 +483,8 @@ function openShare() {
             <StateView
               v-else-if="!view.tracks.length"
               kind="empty"
-              :title="kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
-              :message="kind === 'offline' ? 'Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
+              :title="ruleList ? 'Nessun brano, per ora' : kind === 'liked' ? 'Nessun brano preferito' : kind === 'offline' ? 'Nessun brano scaricato' : 'Playlist vuota'"
+              :message="ruleList ? 'Si riempie da sola quando qualche brano rispetta le regole' : kind === 'offline' ? 'Apri un album o una playlist e tocca «Scarica» per ascoltarli senza rete' : 'Usa il menu ⋯ di un brano per aggiungerlo qui'"
             />
             <VirtualRows v-slot="{ item: t, i }" :items="view.tracks" :scroll="scrollY">
             <TrackRow
@@ -495,6 +507,7 @@ function openShare() {
         <view class="bottom-spacer" />
       </view>
     </scroll-view>
+    <RuleSheet v-if="kind === 'smart'" :open="ruleOpen" :pl="ruleList" @close="ruleOpen = false" />
     <PlaylistEditSheet v-if="kind === 'local'" :open="editOpen" :pl="localPlaylist" @close="editOpen = false" />
   </view>
 </template>

@@ -4,6 +4,16 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.27.0
+
+- Scarico automatico: Deep tiene scaricati da sola i Mi piace, «In loop» e le playlist che scegli, solo con il Wi-Fi e mentre è aperta. I brani scaricati da te non li tocca mai. Si accende in Impostazioni → Ascolto → Spazio e scarico automatico
+- Playlist con regole: in Libreria tocca + e scegli cosa vuoi, per esempio «Mi piace che non ascolto da 3 mesi». La playlist si riempie e si aggiorna da sola
+- Ricordi: dal menu ⋯ di un brano scrivi cosa ti ricorda. Il ricordo torna in Home negli stessi giorni degli anni dopo e nel riepilogo dell'anno; li trovi tutti in Libreria
+- Brano del giorno: scegli una canzone al giorno, i tuoi amici la vedono in Home e possono mandarti un cuore
+- Classifica della settimana fra amici: i brani e gli artisti più ascoltati da tutti, solo per chi partecipa. Si apre da Libreria → Cosa ascoltano gli amici
+- Novità in un colpo d'occhio: dopo un aggiornamento importante Deep ti mostra le funzioni nuove in poche schede da sfogliare. Le rivedi in Impostazioni → Aiuto e info
+- Mac, Windows e iPhone: nel sondaggio e nell'importazione da un elenco il testo che scrivi ora viene preso davvero
+
 ## 0.26.0
 
 - Porta in Deep tutta la tua libreria di Spotify in un colpo: playlist, brani preferiti, album e artisti, dal file con i tuoi dati che ti manda Spotify. In Libreria → «Porta qui la tua musica» una guida spiega come fare; l'importazione può continuare in background, anche ad app chiusa. Vanno bene anche gli elenchi CSV di altri servizi

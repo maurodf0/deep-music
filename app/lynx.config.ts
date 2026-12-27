@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 
 import { pluginQRCode } from '@lynx-js/qrcode-rsbuild-plugin'
@@ -18,6 +19,9 @@ function defaultBridgeUrl(): string {
   return `http://${lan ?? 'localhost'}:8787`
 }
 
+/** versione di questa interfaccia: serve al popup «Novità» dopo un aggiornamento */
+const uiVersion = (JSON.parse(readFileSync(new URL('../version.json', import.meta.url), 'utf8')) as { version: string }).version
+
 export default defineConfig({
   environments: {
     lynx: {},
@@ -27,6 +31,7 @@ export default defineConfig({
     entry: { main: './src/index.ts' },
     define: {
       __BRIDGE_URL__: JSON.stringify(defaultBridgeUrl()),
+      __UI_VERSION__: JSON.stringify(uiVersion),
     },
   },
   plugins: [

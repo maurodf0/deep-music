@@ -11,6 +11,7 @@ import { useUiStore } from '../stores/ui'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import Chip from './m3/Chip.vue'
+import TextArea from './TextArea.vue'
 import M3Button from './m3/M3Button.vue'
 
 /**
@@ -100,9 +101,9 @@ async function send() {
       </template>
 
       <text class="sv-q">Qualcosa che non funziona o ti dà fastidio?</text>
-      <textarea class="sv-input" :value="a.bad" placeholder="Es. quando apro un album la musica si ferma" :maxlength="SURVEY_TEXT_MAX" @input="(e: any) => (a.bad = e.detail.value)" />
+      <TextArea v-model="a.bad" class="sv-input" placeholder="Es. quando apro un album la musica si ferma" :maxlength="SURVEY_TEXT_MAX" />
       <text class="sv-q">Un'idea, una funzione nuova?</text>
-      <textarea class="sv-input" :value="a.idea" placeholder="Scrivi quello che ti piacerebbe vedere" :maxlength="SURVEY_TEXT_MAX" @input="(e: any) => (a.idea = e.detail.value)" />
+      <TextArea v-model="a.idea" class="sv-input" placeholder="Scrivi quello che ti piacerebbe vedere" :maxlength="SURVEY_TEXT_MAX" />
       <text class="sv-note">Non scrivere dati personali: il messaggio arriva senza il tuo nome.</text>
     </scroll-view>
 

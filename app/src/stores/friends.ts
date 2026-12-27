@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue-lynx'
 
-import { api, type FriendStatus } from '../api/client'
+import { api, type CircleNews, type FriendStatus } from '../api/client'
 import { copyText, deepLink, shareRawText } from '../services/share'
 import { usePlayerStore } from './player'
 import { usePrefsStore } from './prefs'
@@ -29,6 +29,8 @@ export const useFriendsStore = defineStore('friends', () => {
   const code = computed(() => prettyCode(prefs.state.friendCode))
   /** ultimo stato di ciascun amico (solo chi ha ascoltato qualcosa nelle ultime 24 ore) */
   const list = shallowRef<FriendStatus[]>([])
+  /** brani del giorno, classifica e cuori appena arrivati (li tiene stores/circle.ts) */
+  const news = shallowRef<CircleNews | null>(null)
   const loading = ref(false)
   const busy = ref(false)
   const error = ref('')
@@ -144,6 +146,7 @@ export const useFriendsStore = defineStore('friends', () => {
     try {
       const r = await api.friends.status({ codes: prefs.state.friends.map((f) => f.id), mine: prefs.state.friendCode })
       list.value = r.friends
+      news.value = { days: r.days ?? [], weeks: r.weeks ?? [], hearts: r.hearts ?? [] }
       // il nome può essere cambiato
       let changed = false
       const friends = prefs.state.friends.map((f) => {
@@ -226,5 +229,5 @@ export const useFriendsStore = defineStore('friends', () => {
     )
   }
 
-  return { on, code, list, active, loading, busy, error, loadedOnce, statusOf, enable, disable, rotate, invite, add, remove, refresh, start }
+  return { on, code, myName, news, list, active, loading, busy, error, loadedOnce, statusOf, enable, disable, rotate, invite, add, remove, refresh, start }
 })

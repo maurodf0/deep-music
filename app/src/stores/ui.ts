@@ -65,6 +65,8 @@ export const useUiStore = defineStore('ui', () => {
     if (tint.value?.owner === owner) tint.value = null
   }
 
+  /** foglio «Ricordo»: il brano e, se si modifica, il ricordo */
+  const memory = shallowRef<{ track: Track; id?: string } | null>(null)
   /** contenuto aperto nel foglio di condivisione (null = chiuso) */
   const shareTarget = shallowRef<ShareTarget | null>(null)
   function openShare(t: ShareTarget) {
@@ -259,6 +261,7 @@ export const useUiStore = defineStore('ui', () => {
     sheetMode,
     toast,
     linkOpening,
+    memory,
     tint,
     setTint,
     shareTarget,

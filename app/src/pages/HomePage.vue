@@ -30,10 +30,12 @@ import { prefetchPalette } from '../services/palettes'
 import { usePlayerStore, playContext } from '../stores/player'
 import { usePrefsStore } from '../stores/prefs'
 import { mix, rgba, moodColor } from '../utils/color'
-import { artistNames, fitFont, formatTime, greeting, hiRes } from '../utils/format'
+import { artistNames, fitFont, formatTime, greeting, hiRes, longDate } from '../utils/format'
 import type { IconName } from '../components/icons'
 import { useStatsStore } from '../stores/stats'
 import { useUiStore } from '../stores/ui'
+import { useCircleStore } from '../stores/circle'
+import { useLibraryStore } from '../stores/library'
 import { useFriendsStore } from '../stores/friends'
 import type { FriendStatus } from '../api/client'
 import { useAccountStore } from '../stores/account'
@@ -56,6 +58,29 @@ const account = useAccountStore()
 const stats = useStatsStore()
 const ui = useUiStore()
 const friends = useFriendsStore()
+const circle = useCircleStore()
+const library = useLibraryStore()
+const artOf = (t: { id: string; artwork?: string }) => t.artwork ?? `https://i.ytimg.com/vi/${t.id}/hqdefault.jpg`
+/** brani del giorno: i miei amici e, se l'ho scelto, il mio */
+const dayPicks = computed(() => [
+  ...circle.days.map((d) => ({ key: d.code, name: d.name, track: d.track, art: artOf(d.track) })),
+  ...(circle.mine ? [{ key: 'me', name: circle.myHearts.length ? `Il tuo · piace a ${circle.myHearts.length}` : 'Il tuo', track: circle.mine, art: artOf(circle.mine) }] : []),
+])
+/** un ricordo scritto in questi giorni (tre prima o dopo), in un anno passato */
+const memory = computed(() => {
+  const now = new Date()
+  return library.state.memories.find((m) => {
+    const y = now.getFullYear() - new Date(m.at).getFullYear()
+    if (y < 1) return false
+    // anche a cavallo di Capodanno
+    return [y - 1, y, y + 1].some((k) => {
+      if (k < 1) return false
+      const d = new Date(m.at)
+      d.setFullYear(d.getFullYear() + k)
+      return Math.abs(d.getTime() - now.getTime()) < 3.5 * 86400_000
+    })
+  })
+})
 const friendArt = (f: FriendStatus) => f.track?.artwork ?? (f.track ? `https://i.ytimg.com/vi/${f.track.id}/hqdefault.jpg` : undefined)
 /* modalità Natale (8 dicembre – 6 gennaio): saluti, neve, luci e playlist delle feste */
 const christmas = useChristmas()
@@ -440,6 +465,33 @@ function openMood(m: MoodChip) {
         </view>
       </view>
 
+      <!-- un ricordo di questi giorni -->
+      <view v-if="memory" class="row resume mem pressable" :style="{ backgroundColor: scheme.surfaceContainerHigh }" @tap="player.playTrack(memory.track, 'I tuoi ricordi')">
+        <Artwork :src="memory.track.artwork" :size="64" :seed="memory.track.id" :radius="12" />
+        <view class="fill resume-text">
+          <text class="mem-cap" :style="{ color: scheme.primary }">Ricordo del {{ longDate(memory.at) }}</text>
+          <text class="mem-text" text-maxline="3" :style="{ color: scheme.onSurface }">{{ memory.text }}</text>
+          <text class="resume-sub" text-maxline="1" :style="{ color: scheme.onSurfaceVariant }">{{ memory.track.title }} · {{ artistNames(memory.track.artists, '') }}</text>
+        </view>
+      </view>
+
+      <!-- brani del giorno (solo se attivato) -->
+      <template v-if="friends.on && dayPicks.length">
+        <view class="row qa-head fh-head" @tap="router.push('/circle')">
+          <text class="t-title fill">Brano del giorno</text>
+          <Icon name="chevronRight" :size="18" :color="ink.secondary" />
+        </view>
+        <scroll-view class="h-scroll" scroll-orientation="horizontal">
+          <view class="h-scroll-inner">
+            <view v-for="d in dayPicks" :key="d.key" class="fh-card pressable" @tap="router.push('/circle')">
+              <Artwork :src="d.art" :size="112" :seed="d.track.id" :radius="16" />
+              <view class="row fh-name-row"><text class="fh-name" text-maxline="1">{{ d.name }}</text></view>
+              <text class="fh-track" text-maxline="1">{{ d.track.title }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </template>
+
       <!-- cosa ascoltano gli amici (solo se attivato) -->
       <template v-if="friends.on && friends.active.length">
         <view class="row qa-head fh-head" :class="{ cascade: cascading }" :style="cascade(2)" @tap="ui.friendsOpen = true">
@@ -496,6 +548,15 @@ function openMood(m: MoodChip) {
 </template>
 
 <style>
+.mem-cap {
+  font-size: var(--fs-label-m);
+  font-weight: 600;
+}
+.mem-text {
+  margin: 3px 0;
+  font-size: var(--fs-body-l);
+  line-height: 22px;
+}
 .home-root {
   position: relative;
   width: 100%;

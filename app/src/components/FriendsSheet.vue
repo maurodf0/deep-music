@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue-lynx'
 
+import { useRouter } from 'vue-router'
+
 import { api } from '../api/client'
 import { safeAreaBottom } from '../config'
 import { useFriendsStore } from '../stores/friends'
@@ -48,6 +50,12 @@ const rows = computed(() =>
   }),
 )
 const thumb = (r: { track: { id: string; artwork?: string } | null }) => r.track?.artwork ?? (r.track ? `https://i.ytimg.com/vi/${r.track.id}/mqdefault.jpg` : undefined)
+
+const router = useRouter()
+function openCircle() {
+  close()
+  void router.push('/circle')
+}
 
 function close() {
   ui.friendsOpen = false
@@ -140,6 +148,9 @@ async function listen(r: { name: string; track: { id: string } | null }) {
       <text v-else class="dk-sub fr-empty">Ancora nessun amico. Manda il tuo link: quando lo apre, vi vedete a vicenda.</text>
 
       <view class="fr-invite">
+        <M3Button label="Brano del giorno e classifica" icon="stats" variant="tonal" size="md" block @tap="openCircle" />
+      </view>
+      <view class="fr-invite fr-invite--next">
         <M3Button label="Invita un amico" icon="share" size="md" block @tap="friends.invite()" />
       </view>
 
@@ -261,6 +272,9 @@ async function listen(r: { name: string; track: { id: string } | null }) {
 }
 .fr-invite {
   margin-top: 14px;
+}
+.fr-invite--next {
+  margin-top: 8px;
 }
 .fr-or {
   align-items: center;
