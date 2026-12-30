@@ -97,6 +97,8 @@ object PlayerHub {
     private val STALL_MS = 10_000L
     private var stallRetries = 0
     private var stallFrom = 0L
+    /** fermata tecnica tra stop() e prepare(): l'interfaccia non deve vederla */
+    private var restarting = false
     private val stallCheck = object : Runnable {
         var lastBuffered = -1L
         var lastItem: String? = null
@@ -111,16 +113,24 @@ object PlayerHub {
                 main.postDelayed(this, STALL_MS)
                 return
             }
-            if (stallRetries >= 3) return
-            stallRetries++
             val pos = p.currentPosition
+            // un blocco più avanti nel brano è un problema nuovo: i tentativi ripartono
+            if (pos > stallFrom + 15_000) stallRetries = 0
+            if (stallRetries >= 3) {
+                // meglio dirlo che restare in caricamento per sempre
+                Log.w("Deep", "buffering ancora fermo dopo 3 tentativi")
+                emit(JSONObject().put("type", "state").put("state", "error").put("error", "STALL"))
+                return
+            }
+            stallRetries++
             stallFrom = pos
             Log.w("Deep", "buffering fermo da ${STALL_MS / 1000}s a ${pos / 1000}s: nuovo tentativo $stallRetries/3")
-            p.seekTo(pos)
+            // in buffering un seekTo sullo stesso punto non fa nulla e prepare() vale solo da fermo:
+            // stop() chiude la connessione piantata e tiene brano e posizione, prepare() ne apre una nuova
+            restarting = true
+            p.stop()
+            restarting = false
             p.prepare()
-            p.playWhenReady = true
-            lastItem = null
-            lastBuffered = -1L
         }
         fun arm(p: ExoPlayer) {
             main.removeCallbacks(this)
@@ -139,6 +149,7 @@ object PlayerHub {
         override fun onIsPlayingChanged(isPlaying: Boolean) { emitState(); DeepWidget.refresh(appContext) }
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { active?.let { watchStall(it) } }
         override fun onPlaybackStateChanged(state: Int) {
+            if (restarting) return
             if (state == Player.STATE_READY) {
                 codecRetried = false; netRetries = 0
                 active?.let { if (it.currentPosition > stallFrom + 15_000) stallRetries = 0 }

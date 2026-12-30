@@ -82,6 +82,9 @@ const STALL_MS = 8000
 let stallTimer = null
 let stallTries = 0
 let stallFrom = 0
+/** punto da ritrovare dopo la ricarica; null = nessuna ricarica in corso (un altro brano la annulla) */
+let stallAt = null
+audio.addEventListener('loadedmetadata', () => { if (stallAt != null) { audio.currentTime = stallAt; stallAt = null } })
 const bufEnd = () => (audio.buffered.length ? audio.buffered.end(audio.buffered.length - 1) : 0)
 const stallDisarm = () => { clearTimeout(stallTimer); stallTimer = null }
 const stallArm = () => {
@@ -95,15 +98,19 @@ const stallArm = () => {
     if (audio.src !== src || audio.paused || audio.ended || !audio.src) return
     if (audio.readyState >= 3) return // ha ripreso da solo
     if (bufEnd() > seen + 0.5) return stallArm() // arriva qualcosa: lenta ma viva
-    if (stallTries >= 3) return
+    // ricarica ferma prima dei metadati: currentTime è 0, vale il punto della ricarica
+    const at = stallAt ?? audio.currentTime
+    // un blocco più avanti nel brano è un problema nuovo: i tentativi ripartono
+    if (at > stallFrom + 15) stallTries = 0
+    if (stallTries >= 3) return state('error', { error: 'blocco in caricamento' })
     stallTries++
-    const at = audio.currentTime
     stallFrom = at
+    stallAt = at
     audio.load()
-    const resume = () => { audio.currentTime = at; audio.play().catch(() => {}) }
-    audio.addEventListener('loadedmetadata', resume, { once: true })
+    // play() subito: se anche la ricarica si pianta, «waiting» fa ripartire il controllo.
+    // Il punto si ritrova appena si conosce la durata (vedi loadedmetadata)
+    audio.play().catch(() => {})
     state('loading')
-    stallArm()
   }, wait)
 }
 audio.addEventListener('waiting', () => { state('loading'); stallArm() })
@@ -238,7 +245,7 @@ const handlers = {
     userVol = 1
     applyVol()
     cutShort = false
-    stallTries = 0; stallFrom = 0
+    stallTries = 0; stallFrom = 0; stallAt = null
     audio.src = new URL(url, location.href).href
     state('loading')
     if (ms) {
