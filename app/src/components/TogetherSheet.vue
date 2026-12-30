@@ -174,7 +174,8 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       </view>
       <view class="tg-cta tg-cta--ghost tg-cta--next" :class="{ 'tg-cta--busy': together.busy }" @tap="!together.busy && openParty()">
         <Icon name="qr" :size="20" color="#ffffff" />
-        <text class="tg-cta-t">Serata con gli amici (QR)</text>
+        <text class="tg-cta-t">Serata con gli amici</text>
+        <view class="tg-beta"><text class="tg-beta-t">Beta</text></view>
       </view>
       <text class="tg-note">I messaggi passano cifrati da un relay pubblico (ntfy.sh): senza il codice nessuno può leggerli o entrare.</text>
     </view>
@@ -198,6 +199,10 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
         <image :src="together.qr" class="tg-qr-img" mode="aspectFit" />
         <text class="tg-qr-t">Fai inquadrare questo QR agli amici</text>
         <text class="tg-qr-s">Cercano un brano dal loro telefono, anche senza l’app. Tu approvi con un tocco.</text>
+        <view class="row tg-qr-beta">
+          <view class="tg-beta tg-beta--first"><text class="tg-beta-t">Beta</text></view>
+          <text class="tg-qr-beta-t">Funzione in prova: qualcosa può non andare.</text>
+        </view>
       </view>
       <!-- con il QR in vista il codice non serve: è già nel link -->
       <view v-if="!together.qr" class="tg-code-card" @tap="together.copyCode()">
@@ -216,7 +221,8 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       </view>
       <view v-if="together.isHost" class="tg-cta tg-cta--ghost tg-cta--next tg-cta--tight" @tap="together.qr ? (together.qr = '') : openParty()">
         <Icon name="qr" :size="20" color="#ffffff" />
-        <text class="tg-cta-t">{{ together.qr ? 'Nascondi il QR' : 'Mostra il QR per gli amici' }}</text>
+        <text class="tg-cta-t">{{ together.qr ? 'Nascondi il QR' : 'QR per gli amici' }}</text>
+        <view v-if="!together.qr" class="tg-beta"><text class="tg-beta-t">Beta</text></view>
       </view>
 
       <text class="tg-label">{{ together.status.party ? 'Alla serata' : 'In ascolto' }} · {{ together.people.length }}</text>
@@ -379,6 +385,32 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
   height: 220px;
   border-radius: var(--shape-l);
   background-color: #ffffff;
+}
+.tg-beta {
+  margin-left: 10px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 11px;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--md-secondary-container);
+}
+.tg-beta--first {
+  margin-left: 0;
+}
+.tg-beta-t {
+  font-size: var(--fs-label-m);
+  font-weight: 700;
+  color: var(--md-on-secondary-container);
+}
+.tg-qr-beta {
+  margin-top: 14px;
+  align-items: center;
+}
+.tg-qr-beta-t {
+  margin-left: 8px;
+  font-size: var(--fs-body-s);
+  color: var(--md-on-surface-variant);
 }
 .tg-qr-t {
   margin-top: 16px;

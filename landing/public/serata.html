@@ -19,6 +19,7 @@
     main { position: relative; width: 100%; max-width: 440px; margin: 0 auto; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; margin-bottom: 24px; }
     .brand img { width: 34px; height: 34px; border-radius: 10px; }
+    .beta { padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--ghost); }
     h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.15; }
     .sub { color: var(--text2); margin: 0 0 24px; }
     .label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); margin: 0 0 8px; }
@@ -49,7 +50,7 @@
 <body>
   <div class="glow"></div>
   <main>
-    <div class="brand"><img src="icon.png" alt="" />Deep Music</div>
+    <div class="brand"><img src="icon.png" alt="" />Deep Music<span class="beta">Beta</span></div>
 
     <section id="join" class="hidden">
       <h1>Proponi un brano alla serata</h1>
@@ -74,7 +75,8 @@
       <div id="results" class="list" style="margin-top:12px"></div>
     </section>
 
-    <p class="app">Hai Deep Music? <a id="openApp" href="#">Apri la serata nell’app</a></p>
+    <p class="app">La serata è in beta: qualcosa può ancora non andare.</p>
+    <p class="app" style="margin-top:8px">Hai Deep Music? <a id="openApp" href="#">Apri la serata nell’app</a></p>
   </main>
 
   <script>
