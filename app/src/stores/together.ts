@@ -50,7 +50,8 @@ export const useTogetherStore = defineStore('together', () => {
   const isHost = computed(() => active.value && status.value.role === 'host')
   const isGuest = computed(() => active.value && status.value.role === 'guest')
   /** richieste degli amici dal web, in attesa del tuo ok */
-  const requests = computed(() => (isHost.value ? (status.value.requests ?? []) : []))
+  const answering = ref<string[]>([])
+  const requests = computed(() => (isHost.value ? (status.value.requests ?? []).filter((r) => !answering.value.includes(r.id)) : []))
   const host = computed(() => status.value.members?.find((m) => m.role === 'host'))
   /** tutti i partecipanti, io compreso */
   const people = computed(() => {
@@ -82,27 +83,33 @@ export const useTogetherStore = defineStore('together', () => {
 
   /** Serata via QR: avvia la sessione se serve e prepara il QR da far inquadrare. */
   async function openParty() {
+    if (busy.value) return
     if (!active.value) await start()
     if (!isHost.value) return
     try {
       qr.value = (await api.together.qr()).qr
     } catch {
-      error.value = 'Non riesco a creare il QR: sei online?'
+      ui.showToast('Non riesco a creare il QR: riprova')
     }
   }
 
   /** Approva (in coda per tutti) o rifiuta la richiesta di un amico. */
   async function answer(id: string, ok: boolean) {
     // sparisce subito dall'elenco, senza aspettare il motore
-    status.value = { ...status.value, requests: (status.value.requests ?? []).filter((r) => r.id !== id) }
+    if (answering.value.includes(id)) return
+    answering.value = [...answering.value, id]
     try {
       const r = await api.together.answer(id, ok)
       if (ok && r.track) {
+        if (r.by) suggestedBy[r.track.id] = r.by
         player.addToQueue(r.track)
         ui.showToast('Aggiunto alla coda di tutti')
       }
+      await refresh()
     } catch {
       ui.showToast('Non sono riuscito a rispondere: riprova')
+    } finally {
+      answering.value = answering.value.filter((x) => x !== id)
     }
   }
 
@@ -214,7 +221,7 @@ export const useTogetherStore = defineStore('together', () => {
       setTimeout(() => (reactions.value = reactions.value.filter((x) => x.id !== r.id)), 2600)
       if (!mine && !ui.nowPlayingOpen) ui.showToast(`${e.name} ${e.emoji}`)
     } else if (e.kind === 'join' && !mine) {
-      ui.showToast(`${e.name} ascolta con te`)
+      ui.showToast(e.web ? `${e.name} partecipa alla serata` : `${e.name} ascolta con te`)
     } else if (e.kind === 'leave') {
       ui.showToast(`${e.name} è uscito dalla sessione`)
     } else if (e.kind === 'say' && e.text) {

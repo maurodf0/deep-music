@@ -70,8 +70,8 @@
       </div>
       <p class="label">Cerca un brano</p>
       <form id="form"><input id="q" type="search" enterkeyhint="search" placeholder="Titolo o artista" autocomplete="off" maxlength="100" /></form>
+      <p id="status" class="status" role="status"></p>
       <div id="results" class="list" style="margin-top:12px"></div>
-      <p id="status" class="status"></p>
     </section>
 
     <p class="app">Hai Deep Music? <a id="openApp" href="#">Apri la serata nell’app</a></p>
@@ -84,7 +84,10 @@
     const q = new URLSearchParams(location.search)
     const code = (q.get('c') || '').toUpperCase().replace(/[^A-Z0-9]/g, '')
     const $ = (i) => document.getElementById(i)
-    const me = (crypto.getRandomValues(new Uint8Array(6)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), ''))
+    const hex = (n) => crypto.getRandomValues(new Uint8Array(n)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), '')
+    // il telefono può ricaricare la pagina da solo: chi sei e cosa hai proposto restano
+    const saved = (() => { try { return JSON.parse(sessionStorage.getItem(`deep-party-${code}`)) || {} } catch { return {} } })()
+    const me = saved.me || hex(6)
     const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`
     const enc = new TextEncoder()
     const b64 = {
@@ -99,8 +102,17 @@
     let ended = false
     let lastState = 0
     const seen = new Set()
-    const requested = new Map() // id brano → 'wait' | 'done' | 'no'
-    const rids = new Map() // id brano → rid
+    const requested = new Map(saved.requested || []) // id brano → { st: 'wait' | 'done' | 'no', title }
+    const save = () => { try { sessionStorage.setItem(`deep-party-${code}`, JSON.stringify({ me, requested: [...requested] })) } catch {} }
+    // chi conduce accetta 8 ricerche e 6 proposte al minuto da ognuno: oltre si avvisa qui, senza mandarle
+    const sent = { ask: [], req: [] }
+    function tooMany(k, n) {
+      sent[k] = sent[k].filter((t) => Date.now() - t < 65000)
+      if (sent[k].length >= n) return true
+      sent[k].push(Date.now())
+      return false
+    }
+    const streams = new Set()
 
     async function sha(s) { return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))) }
     async function setup() {
@@ -135,14 +147,19 @@
       ;(async () => {
         let wait = 1000
         for (;;) {
+          const ctrl = new AbortController(); streams.add(ctrl)
+          // il relay manda un segnale ogni minuto circa: silenzio più lungo = collegamento caduto
+          let dog; const alive = () => { clearTimeout(dog); dog = setTimeout(() => ctrl.abort(), 120000) }
           try {
-            const res = await fetch(`${relay}/${topic}/json?since=${since}`)
+            alive()
+            const res = await fetch(`${relay}/${topic}/json?since=${since}`, { signal: ctrl.signal })
             if (!res.ok || !res.body) throw new Error()
             wait = 1000
             const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = ''
             for (;;) {
               const { done, value } = await reader.read()
               if (done) break
+              alive()
               buf += dec.decode(value, { stream: true })
               let nl
               while ((nl = buf.indexOf('\n')) >= 0) {
@@ -160,6 +177,8 @@
               }
             }
           } catch {}
+          clearTimeout(dog); streams.delete(ctrl)
+          if (ended) return
           await new Promise((r) => setTimeout(r, wait)); wait = Math.min(wait * 2, 15000)
         }
       })()
@@ -188,26 +207,31 @@
         const nx = m.state.next || []
         $('nextBox').classList.toggle('hidden', !nx.length)
         $('next').replaceChildren(...nx.map((t) => row(t)))
-        setStatus('')
+        if ($('status').dataset.linking) setStatus('')
       } else if (m.k === 'end' && m.role === 'host') {
         ended = true
         setStatus('La serata è finita. Grazie di aver partecipato!')
+        $('q').disabled = true
+        $('now').classList.add('hidden'); $('nextBox').classList.add('hidden')
+        items = []; renderResults()
       } else if (m.k === 'found' && m.to === me && m.rid === lastRid) {
-        showResults(m.items || [])
-      } else if (m.k === 'ans' && m.to === me) {
-        requested.set(m.id, m.ok ? 'done' : 'no')
-        renderResults()
-        setStatus(m.ok ? 'Aggiunto alla coda!' : 'Questa volta no, prova con un altro brano')
+        showResults(m.items || [], m.err)
+      } else if (m.k === 'ans' && (!m.to || m.to === me) && requested.get(m.id)?.st === 'wait') {
+        const r = requested.get(m.id)
+        if (m.err) requested.delete(m.id)
+        else r.st = m.ok ? 'done' : 'no'
+        save(); renderResults()
+        setStatus(m.err ? `«${r.title}» non è partito: cercalo di nuovo e riprova` : m.ok ? `«${r.title}» è in coda!` : `«${r.title}» questa volta no: prova con un altro brano`)
       }
     }
 
-    function setStatus(t) { $('status').textContent = t }
+    function setStatus(t, linking) { $('status').textContent = t; $('status').dataset.linking = linking ? '1' : '' }
     let lastRid = ''
     let items = []
-    function showResults(list) { items = list; renderResults(); setStatus(list.length ? '' : 'Nessun risultato: prova con un altro titolo') }
+    function showResults(list, err) { items = list; renderResults(); setStatus(err ? 'La ricerca non è riuscita: riprova tra poco' : list.length ? '' : 'Nessun risultato: prova con un altro titolo') }
     function renderResults() {
       $('results').replaceChildren(...items.map((t) => {
-        const st = requested.get(t.id)
+        const st = requested.get(t.id)?.st
         const b = document.createElement('button'); b.className = 'chip ' + (st || '')
         b.textContent = st === 'wait' ? 'In attesa…' : st === 'done' ? 'In coda ✓' : st === 'no' ? 'Non ora' : 'Proponi'
         if (!st) b.onclick = () => request(t)
@@ -215,21 +239,24 @@
       }))
     }
     async function request(t) {
-      requested.set(t.id, 'wait'); renderResults()
+      if (ended) return
+      if (tooMany('req', 6)) return setStatus('Tante proposte in poco tempo: aspetta un minuto')
+      requested.set(t.id, { st: 'wait', title: t.title }); save(); renderResults()
       const ok = await send({ k: 'req', id: t.id, rid: lastRid })
-      if (!ok) { requested.delete(t.id); renderResults(); setStatus('Non riesco a inviare: controlla la connessione') }
-      else setStatus('Richiesta inviata: aspetta che chi organizza la approvi')
+      if (!ok) { requested.delete(t.id); save(); renderResults(); setStatus('Non riesco a inviare: controlla la connessione') }
+      else if (requested.get(t.id)?.st === 'wait') setStatus('Richiesta inviata: aspetta che chi organizza la approvi')
     }
     $('form').onsubmit = async (e) => {
       e.preventDefault()
       const text = $('q').value.trim()
-      if (!text) return
+      if (!text || ended) return
+      if (tooMany('ask', 8)) return setStatus('Tante ricerche in poco tempo: aspetta un minuto')
       $('q').blur()
-      lastRid = crypto.getRandomValues(new Uint8Array(4)).reduce((s, b) => s + b.toString(16).padStart(2, '0'), '')
+      const rid = lastRid = hex(4)
       items = []; renderResults(); setStatus('Cerco…')
       const ok = await send({ k: 'ask', q: text, rid: lastRid })
+      if (lastRid !== rid) return
       if (!ok) return setStatus('Non riesco a inviare: controlla la connessione')
-      const rid = lastRid
       setTimeout(() => { if (lastRid === rid && !items.length && $('status').textContent === 'Cerco…') setStatus('Nessuna risposta: la serata è ancora attiva?') }, 12000)
     }
 
@@ -237,11 +264,20 @@
       name = $('name').value.trim().slice(0, 30) || 'Ospite'
       try { localStorage.setItem('deep-party-name', name) } catch {}
       $('join').classList.add('hidden'); $('room').classList.remove('hidden')
-      setStatus('Mi collego alla serata…')
-      for (const r of RELAYS) listen(r, '3m')
-      await send({ k: 'hello' }) // chi conduce risponde con lo stato attuale
-      setInterval(() => { if (!ended) send({ k: 'hello' }) }, 60000)
-      setTimeout(() => { if (!lastState && !ended) setStatus('Non vedo la serata: il link è ancora valido?') }, 10000)
+      setStatus('Mi collego alla serata…', true)
+      save()
+      // proposte in sospeso da prima di un ricaricamento: si recuperano anche le risposte più vecchie
+      const waiting = [...requested.values()].some((r) => r.st === 'wait')
+      for (const r of RELAYS) listen(r, waiting ? '2h' : '3m')
+      // al ritorno sulla pagina (telefono sbloccato) i collegamenti possono essere morti: si rifanno
+      let hiddenAt = 0
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) hiddenAt = Date.now()
+        else if (hiddenAt && Date.now() - hiddenAt > 10000) for (const c of [...streams]) c.abort()
+      })
+      setTimeout(() => { if (!lastState && !ended) setStatus('Non vedo la serata: il link è ancora valido?', true) }, 10000)
+      // un solo saluto: chi conduce risponde con lo stato attuale (niente battiti, il relay ha un limite di messaggi)
+      await send({ k: 'hello', web: true })
     }
 
     ;(async () => {

@@ -84,6 +84,8 @@ export interface TogetherEvent {
   emoji?: string
   text?: string
   track?: Track
+  /** ospite dalla pagina web della serata */
+  web?: boolean
 }
 export interface TogetherStatus {
   active: boolean
@@ -353,7 +355,7 @@ export const api = {
     react: (emoji: string) => post<{ ok: boolean }>('/api/together/send', { kind: 'react', emoji }),
     suggest: (track: Track) => post<{ ok: boolean }>('/api/together/send', { kind: 'suggest', track }),
     qr: () => post<{ url: string; qr: string }>('/api/together/qr', {}),
-    answer: (id: string, ok: boolean) => post<{ ok: boolean; track?: Track }>('/api/together/request', { id, ok }),
+    answer: (id: string, ok: boolean) => post<{ ok: boolean; track?: Track; by?: string }>('/api/together/request', { id, ok }),
   },
   update: {
     check: (force = false) => get<UpdateStatus>(`/api/update${force ? '?force=1' : ''}`, 15000),

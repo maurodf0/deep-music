@@ -39,6 +39,7 @@ export interface TogetherEvent {
   emoji?: string
   text?: string
   track?: Track
+  web?: boolean
 }
 
 interface Msg {
@@ -57,16 +58,19 @@ interface Msg {
   id?: string
   ok?: boolean
   to?: string
+  /** ospite dalla pagina web: propone brani ma non ascolta, e non manda battiti */
+  web?: boolean
+  /** ricerca non riuscita, oppure richiesta che non si può accettare (da rifare) */
+  err?: boolean
 }
 
 /** Richiesta di un ospite della serata, in attesa che chi conduce la approvi */
 export interface PartyRequest {
+  /** id del brano */
   id: string
-  from: string
-  name: string
-  rid: string
   track: Track
-  at: number
+  /** chi l'ha chiesto (id ospite → nome): lo stesso brano può interessare a più persone */
+  by: Map<string, string>
 }
 
 interface Session {
@@ -75,7 +79,7 @@ interface Session {
   me: { id: string; name: string }
   topic: string
   key: Buffer
-  members: Map<string, { name: string; role: Role; seen: number }>
+  members: Map<string, { name: string; role: Role; seen: number; web?: boolean }>
   state: SharedState | null
   /** quando è arrivato lo stato (ora locale): per stimare la posizione attuale */
   stateAt: number
@@ -102,8 +106,9 @@ export function setPartySearcher(fn: (q: string) => Promise<Track[]>) {
   partySearcher = fn
 }
 
-/** max `n` messaggi per ospite ogni minuto */
-function allowed(s: Session, from: string, n: number): boolean {
+/** max `n` messaggi di un tipo per ospite ogni minuto */
+function allowed(s: Session, m: Msg, n: number): boolean {
+  const from = `${m.k}:${m.from}`
   const now = Date.now()
   const hits = (s.rate.get(from) ?? []).filter((t) => now - t < 60_000)
   if (hits.length >= n) {
@@ -117,17 +122,18 @@ function allowed(s: Session, from: string, n: number): boolean {
 
 async function answerAsk(s: Session, m: Msg) {
   const q = String(m.q ?? '').trim().slice(0, 100)
-  if (!q || !m.rid || !partySearcher || !allowed(s, m.from, 8)) return
+  if (!q || !m.rid || !partySearcher || !allowed(s, m, 8)) return
   let tracks: Track[] = []
+  let err: true | undefined
   try {
     tracks = (await partySearcher(q)).slice(0, 6)
   } catch {
-    /* nessun risultato */
+    err = true // l'ospite legge «riprova», non «nessun risultato»
   }
   for (const t of tracks) s.found.set(t.id, slim(t))
   if (s.found.size > 200) for (const k of [...s.found.keys()].slice(0, s.found.size - 200)) s.found.delete(k)
   const items = tracks.map((t) => ({ id: t.id, title: t.title.slice(0, 70), artist: String(t.artists?.[0]?.name ?? '').slice(0, 40) }))
-  await publish(s, { k: 'found', rid: m.rid, to: m.from, items })
+  await publish(s, { k: 'found', rid: m.rid, to: m.from, items, err })
 }
 
 /* -------------------------------------------------------------- codici */
@@ -178,10 +184,12 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
   if (!m?.from || m.from === s.me.id) return
   const known = s.members.has(m.from)
   if (m.k === 'found' || m.k === 'ans') return
-  if (m.k !== 'bye' && m.k !== 'end' && m.k !== 'ask' && m.k !== 'req') s.members.set(m.from, { name: String(m.name ?? 'Ospite').slice(0, 40), role: m.role, seen: Date.now() })
+  if (m.k !== 'bye' && m.k !== 'end' && m.k !== 'ask' && m.k !== 'req') s.members.set(m.from, { name: String(m.name ?? 'Ospite').slice(0, 40), role: m.role, seen: Date.now(), web: !!m.web })
   switch (m.k) {
     case 'hello':
-      if (!known) pushEvent(s, { kind: 'join', from: m.from, name: m.name })
+      if (!known) pushEvent(s, { kind: 'join', from: m.from, name: m.name, web: !!m.web })
+      // la pagina web legge da sola gli ultimi 3 minuti: se lo stato è recente non serve un altro messaggio
+      if (m.web && s.lastSent && Date.now() - s.lastSent.at < 2 * 60_000) break
       // chi arriva riceve subito lo stato attuale
       if (s.role === 'host' && s.lastSent && s.state) void publish(s, { k: 'state', state: s.state })
       break
@@ -196,7 +204,8 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
       if (s.members.delete(m.from)) pushEvent(s, { kind: 'leave', from: m.from, name: m.name })
       break
     case 'end':
-      if (m.role === 'host') {
+      // solo chi conduce può chiudere: a chi conduce non lo può dire nessun altro
+      if (m.role === 'host' && s.role === 'guest') {
         s.ended = true
         pushEvent(s, { kind: 'end', from: m.from, name: m.name })
       }
@@ -215,12 +224,21 @@ function handle(s: Session, m: Msg, sentAt = Date.now()) {
       break
     case 'req': {
       // richiesta di un ospite dal web: chi conduce la approva con un tocco
-      if (s.role !== 'host' || !s.party || !m.id || !allowed(s, m.from, 6)) break
+      if (s.role !== 'host' || !s.party || !m.id || !allowed(s, m, 6)) break
       const track = s.found.get(String(m.id))
-      if (!track || s.requests.some((r) => r.id === track.id) || s.requests.length >= 30) break
-      const rid = String(m.rid ?? '').slice(0, 20)
-      s.requests.push({ id: track.id, from: m.from, name: String(m.name ?? 'Ospite').slice(0, 40), rid, track, at: Date.now() })
-      pushEvent(s, { kind: 'request', from: m.from, name: String(m.name ?? 'Ospite').slice(0, 40), track })
+      const name = String(m.name ?? 'Ospite').slice(0, 40)
+      // stesso brano già in attesa: una sola richiesta, con entrambi i nomi
+      const same = track && s.requests.find((r) => r.id === track.id)
+      if (same) {
+        same.by.set(m.from, name)
+        break
+      }
+      if (!track || s.requests.length >= 30) {
+        void publish(s, { k: 'ans', to: m.from, id: String(m.id).slice(0, 20), ok: false, err: true })
+        break
+      }
+      s.requests.push({ id: track.id, track, by: new Map([[m.from, name]]) })
+      pushEvent(s, { kind: 'request', from: m.from, name, track })
       break
     }
   }
@@ -253,11 +271,13 @@ function open(code: string, role: Role, name: string): Session {
   // battito: l'host ripubblica lo stato, gli ospiti dicono che ci sono ancora
   s.timer = setInterval(() => {
     const now = Date.now()
-    for (const [id, m] of s.members) if (now - m.seen > MEMBER_TTL) {
+    for (const [id, m] of s.members) if (!m.web && now - m.seen > MEMBER_TTL) {
       s.members.delete(id)
       pushEvent(s, { kind: 'leave', from: id, name: m.name })
     }
-    if (s.role === 'host' && s.state && (!s.lastSent || now - s.lastSent.at >= HEARTBEAT_MS)) sendState(s, s.state, true)
+    // il battito serve a chi ascolta con l'app; senza nessuno che ascolta si risparmiano messaggi (il relay ne concede pochi al giorno)
+    const listeners = [...s.members.values()].some((m) => !m.web)
+    if (listeners && s.role === 'host' && s.state && (!s.lastSent || now - s.lastSent.at >= HEARTBEAT_MS)) sendState(s, s.state, true)
     if (s.role === 'guest' && !s.ended) void publish(s, { k: 'hello' })
   }, HEARTBEAT_MS)
   s.timer.unref?.()
@@ -282,7 +302,7 @@ function sendState(s: Session, st: SharedState, force = false) {
   if (!force && prev) {
     const expected = prev.pos + (prev.playing ? (now - prev.at) / 1000 : 0)
     const same = prev.id === st.track.id && prev.playing === st.playing && Math.abs(expected - st.pos) < 3 && prev.next === nextKey(st)
-    if (same && now - prev.at < HEARTBEAT_MS) return
+    if (same) return // il battito lo manda il timer della sessione
   }
   s.lastSent = { id: st.track.id, playing: st.playing, pos: st.pos, at: now, next: nextKey(st) }
   void publish(s, { k: 'state', state: st })
@@ -311,6 +331,8 @@ export function startParty(): { code: string; name: string } | null {
   return { code: s.code, name: s.me.name }
 }
 
+const names = (r: PartyRequest) => [...new Set(r.by.values())].join(', ')
+
 /** Chi conduce approva o rifiuta una richiesta: l'ospite sul web lo vede subito. */
 export function answerRequest(id: string, ok: boolean) {
   const s = session
@@ -318,8 +340,9 @@ export function answerRequest(id: string, ok: boolean) {
   const i = s.requests.findIndex((r) => r.id === id)
   if (i < 0) return { ok: false }
   const [r] = s.requests.splice(i, 1)
-  void publish(s, { k: 'ans', to: r.from, rid: r.rid, id: r.id, ok })
-  return { ok: true, track: ok ? r.track : undefined }
+  // un solo messaggio per tutti quelli che l'avevano chiesto
+  void publish(s, { k: 'ans', id: r.id, ok })
+  return { ok: true, track: ok ? r.track : undefined, by: names(r) }
 }
 
 export function leaveSession() {
@@ -373,7 +396,7 @@ export function sessionStatus(after = 0) {
     // posizione stimata adesso: quella ricevuta più il tempo passato
     state: st ? { ...st, pos: st.pos + (st.playing ? (now - s.stateAt) / 1000 + (s.role === 'guest' ? 0.25 : 0) : 0) } : null,
     party: s.party,
-    requests: s.requests.map((r) => ({ id: r.id, name: r.name, track: r.track })),
+    requests: s.requests.map((r) => ({ id: r.id, name: names(r), track: r.track })),
     events: s.events.filter((e) => e.id > after),
     lastEvent: s.nextEvent,
   }

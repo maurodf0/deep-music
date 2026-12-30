@@ -67,6 +67,7 @@ test('serata via QR: ricerca, richiesta, approvazione', async () => {
 
   // un id mai restituito dalla ricerca non passa
   await publish(topic, key, { ...guest, k: 'req', id: 'inventato', rid: 'r2' })
+  await wait(() => got.some((m) => m.k === 'ans' && m.id === 'inventato' && m.err === true))
   await publish(topic, key, { ...guest, k: 'req', id: song.id, rid: 'r1' })
   await wait(() => (t.sessionStatus() as any).requests.length === 1)
   const st = t.sessionStatus() as any
@@ -74,9 +75,25 @@ test('serata via QR: ricerca, richiesta, approvazione', async () => {
   assert.equal(st.requests[0].name, 'Giulia')
   assert.ok(st.events.some((e: any) => e.kind === 'request'))
 
+  // un secondo amico chiede lo stesso brano: una richiesta sola, con i due nomi
+  await publish(topic, key, { ...guest, from: 'web2', name: 'Luca', k: 'req', id: song.id, rid: 'r3' })
+  await wait(() => (t.sessionStatus() as any).requests[0].name === 'Giulia, Luca')
+
+  // un ospite non può chiudere la serata fingendosi chi conduce
+  await publish(topic, key, { ...guest, role: 'host', k: 'end' })
+  // tante ricerche non consumano il limite delle proposte
+  for (let i = 0; i < 9; i++) await publish(topic, key, { ...guest, k: 'ask', q: 'canzone', rid: `x${i}` })
+  await wait(() => got.filter((m) => m.k === 'found').length === 8)
+  const before = got.filter((m) => m.k === 'ans').length
+  await publish(topic, key, { ...guest, k: 'req', id: 'altro', rid: 'r4' })
+  await wait(() => got.filter((m) => m.k === 'ans').length === before + 1)
+  assert.equal(t.sessionStatus().ended, false)
+
+  // la risposta è una sola, per tutti quelli che l'avevano chiesto
   const r = t.answerRequest(song.id, true)
   assert.equal(r.track?.id, song.id)
-  await wait(() => got.some((m) => m.k === 'ans' && m.ok === true && m.to === 'webguest'))
+  assert.equal(r.by, 'Giulia, Luca')
+  await wait(() => got.some((m) => m.k === 'ans' && m.ok === true && !m.to && m.id === song.id))
   assert.equal((t.sessionStatus() as any).requests.length, 0)
 
   sub.close()

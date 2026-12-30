@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue-lynx'
 
-import { safeAreaBottom } from '../config'
+import { keyboard, safeAreaBottom, safeAreaTop, screenHeight } from '../config'
 import { blockSheetDrag } from '../composables/sheetDrag'
 import { useCastStore } from '../stores/cast'
 import { usePlayerStore } from '../stores/player'
@@ -33,6 +33,8 @@ const castSub = computed(() => {
   return together.isHost ? 'Tutti sentono la musica, anche chi è con te in stanza' : 'Ascolta su una TV o un altoparlante'
 })
 const bottom = safeAreaBottom()
+/** sessione aperta: quello che non sta nello schermo (QR, richieste, chat) scorre, l'intestazione resta ferma */
+const bodyMax = computed(() => Math.max(200, screenHeight() - keyboard.h - safeAreaTop() - bottom - 130))
 
 const code = ref('')
 const name = ref('')
@@ -178,7 +180,7 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
     </view>
 
     <!-- sessione aperta -->
-    <view v-else class="tg-body">
+    <scroll-view v-else class="tg-body" scroll-orientation="vertical" :style="{ maxHeight: `${bodyMax}px` }" @touchstart="blockSheetDrag">
       <!-- amici dal web: chiedono un brano, tu lo approvi con un tocco -->
       <view v-if="together.requests.length" class="tg-reqs">
         <text class="tg-label">Richieste · {{ together.requests.length }}</text>
@@ -197,11 +199,12 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
         <text class="tg-qr-t">Fai inquadrare questo QR agli amici</text>
         <text class="tg-qr-s">Cercano un brano dal loro telefono, anche senza l’app. Tu approvi con un tocco.</text>
       </view>
-      <view class="tg-code-card" @tap="together.copyCode()">
+      <!-- con il QR in vista il codice non serve: è già nel link -->
+      <view v-if="!together.qr" class="tg-code-card" @tap="together.copyCode()">
         <text class="tg-code-k">CODICE</text>
         <text class="tg-code">{{ pretty }}</text>
       </view>
-      <view class="row tg-actions">
+      <view v-if="!together.qr" class="row tg-actions">
         <view class="tg-act" :style="{ backgroundColor: accent }" @tap="together.invite()">
           <Icon name="share" :size="18" :color="onAccent" />
           <text class="tg-act-t" :style="{ color: onAccent }">Invita</text>
@@ -211,12 +214,12 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
           <text class="tg-act-t">Copia codice</text>
         </view>
       </view>
-      <view v-if="together.isHost && !together.qr" class="tg-cta tg-cta--ghost tg-cta--next tg-cta--tight" @tap="openParty">
+      <view v-if="together.isHost" class="tg-cta tg-cta--ghost tg-cta--next tg-cta--tight" @tap="together.qr ? (together.qr = '') : openParty()">
         <Icon name="qr" :size="20" color="#ffffff" />
-        <text class="tg-cta-t">Mostra il QR per gli amici</text>
+        <text class="tg-cta-t">{{ together.qr ? 'Nascondi il QR' : 'Mostra il QR per gli amici' }}</text>
       </view>
 
-      <text class="tg-label">In ascolto · {{ together.people.length }}</text>
+      <text class="tg-label">{{ together.status.party ? 'Alla serata' : 'In ascolto' }} · {{ together.people.length }}</text>
       <scroll-view scroll-orientation="horizontal" class="tg-people" @touchstart="blockSheetDrag">
         <view v-for="p in together.people" :key="p.id" class="tg-person">
           <view class="tg-avatar" :style="{ backgroundColor: hue(p.id) }">
@@ -273,7 +276,7 @@ const hue = (id: string) => HUES[[...id].reduce((a, c, i) => a + c.charCodeAt(0)
       <view class="tg-leave" @tap="together.leave()">
         <text class="tg-leave-t">{{ together.isHost ? 'Termina la sessione per tutti' : 'Esci dalla sessione' }}</text>
       </view>
-    </view>
+    </scroll-view>
   </BottomSheet>
 </template>
 
