@@ -101,7 +101,7 @@ function save() {
     <text class="pe-label">NOME</text>
     <input class="pe-input" :value="name" placeholder="Nome della playlist" :maxlength="60" @input="(e: any) => (name = e.detail.value)" />
 
-    <text class="pe-label">COPERTINA</text>
+    <text class="pe-label">Copertina</text>
     <scroll-view class="h-scroll pe-row" scroll-orientation="horizontal" @touchstart="blockSheetDrag">
       <view class="row">
         <view
@@ -143,7 +143,7 @@ function save() {
 
     <text v-else class="dk-sub pe-hint">{{ mode === 'auto' ? 'La copertina del primo brano, e il mosaico in cima alla playlist' : 'Le copertine dei primi quattro brani' }}</text>
 
-    <text class="pe-label">CARTELLA</text>
+    <text class="pe-label">Cartella</text>
     <scroll-view class="h-scroll pe-row" scroll-orientation="horizontal" @touchstart="blockSheetDrag">
       <view class="row">
         <view class="pe-chip" :style="!folder ? { backgroundColor: prefs.accent.colors[0] } : undefined" @tap="folder = undefined">
@@ -189,8 +189,8 @@ function save() {
   margin-top: 16px;
   margin-bottom: 8px;
   font-size: var(--fs-label-m);
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-weight: 600;
+  letter-spacing: 0px;
   color: var(--md-on-surface-variant);
 }
 .pe-input {

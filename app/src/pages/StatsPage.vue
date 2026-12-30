@@ -154,7 +154,7 @@ const weekLines = computed(() => {
 })
 const weekCard = computed(() => {
   const [a, b] = prefs.accent.colors
-  return { backgroundImage: `linear-gradient(135deg, ${rgba(a, 0.38)} 0%, ${rgba(b ?? a, 0.14)} 55%, ${rgba(b ?? a, 0.06)} 100%)`, backgroundColor: prefs.scheme.surfaceContainerHigh }
+  return { backgroundImage: `linear-gradient(135deg, ${rgba(a, 0.16)} 0%, ${rgba(b ?? a, 0.08)} 100%)`, backgroundColor: prefs.scheme.surfaceContainerHigh }
 })
 function shareWeek() {
   const w = weekRecap.value
@@ -214,7 +214,7 @@ function playTop() {
           <view class="st-wrapped-body">
             <view class="row">
               <view class="st-wrapped-dot" :style="{ backgroundColor: prefs.accent.colors[0] }" />
-              <text class="st-wrapped-k">DEEP REWIND · {{ new Date().getFullYear() }}</text>
+              <text class="st-wrapped-k">Deep Rewind · {{ new Date().getFullYear() }}</text>
             </view>
             <text class="st-wrapped-t">Il tuo anno in musica</text>
             <view class="row st-wrapped-foot">
@@ -228,12 +228,12 @@ function playTop() {
         <view v-if="weekRecap.plays" class="st-week" :style="weekCard">
           <view class="row">
             <view class="fill">
-              <text class="st-cap">LA TUA SETTIMANA</text>
+              <text class="st-cap">La tua settimana</text>
               <view class="row st-hero-num-row">
                 <text class="st-week-num">{{ weekTime.value }}</text>
                 <text class="st-hero-unit">{{ weekTime.unit }}</text>
               </view>
-              <text v-if="weekRecap.delta != null" class="st-week-delta">{{ weekRecap.delta >= 0 ? '+' : '−' }}{{ Math.abs(Math.round(weekRecap.delta)) }}% rispetto alla settimana prima</text>
+              <text v-if="weekRecap.delta != null" class="st-week-delta">{{ Math.round(weekRecap.delta) === 0 ? 'Come la settimana prima' : `${weekRecap.delta > 0 ? '+' : '−'}${Math.abs(Math.round(weekRecap.delta))}% rispetto alla settimana prima` }}</text>
             </view>
           </view>
           <view v-for="l in weekLines" :key="l.k" class="row st-week-line">
@@ -250,7 +250,7 @@ function playTop() {
 
         <!-- tempo di ascolto -->
         <view class="st-hero" :style="hero">
-          <text class="st-cap">TEMPO DI ASCOLTO</text>
+          <text class="st-cap">Tempo di ascolto</text>
           <view class="row st-hero-num-row">
             <text class="st-hero-num">{{ time.value }}</text>
             <text class="st-hero-unit">{{ time.unit }}</text>
@@ -597,9 +597,9 @@ function playTop() {
   border-radius: var(--shape-sheet);
 }
 .st-cap {
-  font-size: var(--fs-label-s);
-  font-weight: 800;
-  letter-spacing: 1px;
+  font-size: var(--fs-label-m);
+  font-weight: 600;
+  letter-spacing: 0px;
   color: var(--label-2);
 }
 .st-hero-num-row {
@@ -941,9 +941,9 @@ function playTop() {
   margin-right: 8px;
 }
 .st-wrapped-k {
-  font-size: var(--fs-label-s);
-  font-weight: 800;
-  letter-spacing: 2.2px;
+  font-size: var(--fs-label-m);
+  font-weight: 600;
+  letter-spacing: 0px;
   color: #ffffff;
 }
 .st-wrapped-t {
