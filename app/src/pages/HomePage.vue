@@ -517,6 +517,7 @@ function openMood(m: MoodChip) {
         v-else-if="home.error.value && !home.data.value"
         kind="error"
         title="Home non disponibile"
+        retry-label="Ricarica la Home"
         :message="home.error.value"
         @retry="home.reload()"
       />

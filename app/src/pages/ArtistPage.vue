@@ -87,7 +87,7 @@ function mix() {
     <scroll-view class="page-scroll" scroll-orientation="vertical" @scroll="onScroll">
       <view>
         <Skeleton v-if="artist.loading.value && !a" variant="artist" :rows="5" />
-        <StateView v-else-if="artist.error.value && !a" kind="error" :message="artist.error.value" :style="{ paddingTop: `${top + 80}px` }" @retry="artist.reload()" />
+        <StateView v-else-if="artist.error.value && !a" kind="error" retry-label="Ricarica l'artista" :message="artist.error.value" :style="{ paddingTop: `${top + 80}px` }" @retry="artist.reload()" />
 
         <template v-else-if="a">
           <HeroArtwork :images="a.artwork ? [a.artwork] : []" :surface="surface" :ratio="1.3" :parallax="scrollY" :fallback-color="palette.primary" fallback-icon="user">
