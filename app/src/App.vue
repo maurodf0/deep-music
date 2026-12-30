@@ -20,6 +20,11 @@ import TogetherSheet from './components/TogetherSheet.vue'
 import BlendSheet from './components/BlendSheet.vue'
 import DedicaSheet from './components/DedicaSheet.vue'
 import FriendsSheet from './components/FriendsSheet.vue'
+import NewsSheet from './components/NewsSheet.vue'
+import MemorySheet from './components/MemorySheet.vue'
+import { useAutoDlStore } from './stores/autodl'
+import { useNewsStore } from './stores/news'
+import { useCircleStore } from './stores/circle'
 import { useBlendStore } from './stores/blend'
 import { useFriendsStore } from './stores/friends'
 import SyncRequestSheet from './components/SyncRequestSheet.vue'
@@ -395,6 +400,8 @@ onMounted(async () => {
     (ok) => ok && setAlarm(prefs.state.alarm),
     { immediate: true },
   )
+  // prima le novità dell'aggiornamento; gli altri avvisi aspettano che si chiudano
+  setTimeout(() => void useNewsStore().checkOnLaunch(), 1200)
   setTimeout(maybeImportNews, 2000)
   setTimeout(maybeChristmas, 2500)
   setTimeout(maybeAskSurvey, 90_000)
@@ -415,6 +422,10 @@ onMounted(async () => {
   void useBlendStore().load()
   // cosa ascoltano gli amici (solo se attivato)
   useFriendsStore().start()
+  // brano del giorno e classifica fra amici
+  void useCircleStore().start()
+  // scarico automatico (se acceso)
+  useAutoDlStore().start()
   // importazione di una libreria lasciata a metà
   useImportAllStore().resume()
   // suono diverso per cuffie, auto e altoparlante
@@ -463,6 +474,8 @@ onMounted(async () => {
     <BlendSheet />
     <DedicaSheet />
     <FriendsSheet />
+    <MemorySheet />
+    <NewsSheet />
     <SyncRequestSheet />
     <DevicesSheet />
     <QrLoginSheet />

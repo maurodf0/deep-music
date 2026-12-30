@@ -10,6 +10,8 @@ import BadgesPage from './pages/BadgesPage.vue'
 import StoragePage from './pages/StoragePage.vue'
 import HomePage from './pages/HomePage.vue'
 import LibraryPage from './pages/LibraryPage.vue'
+import CirclePage from './pages/CirclePage.vue'
+import MemoriesPage from './pages/MemoriesPage.vue'
 import MoodPage from './pages/MoodPage.vue'
 import SearchPage from './pages/SearchPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
@@ -48,6 +50,8 @@ const router = createRouter({
     { path: '/offline/space', component: StoragePage },
     { path: '/offline', component: CollectionPage, props: () => ({ kind: 'offline', id: 'offline' }) },
     { path: '/smart/:id', component: CollectionPage, props: (r) => ({ kind: 'smart', id: r.params.id }) },
+    { path: '/circle', component: CirclePage },
+    { path: '/memories', component: MemoriesPage },
     { path: '/wrapped', component: WrappedPage },
     { path: '/artist/:id', component: ArtistPage, props: true },
     { path: '/mood/:id', component: MoodPage, props: (r) => ({ id: r.params.id, params: r.query.params, title: r.query.title }) },

@@ -17,6 +17,8 @@ import { useImportAllStore } from '../stores/importall'
 import { useLibraryStore, type PlaylistFolder } from '../stores/library'
 import BottomSheet from '../components/BottomSheet.vue'
 import FolderSheet from '../components/FolderSheet.vue'
+import RuleSheet from '../components/RuleSheet.vue'
+import { useRulesStore } from '../stores/rules'
 import DescribeSheet from '../components/DescribeSheet.vue'
 import { safeAreaBottom, screenWidth } from '../config'
 import { useOfflineStore } from '../stores/offline'
@@ -63,6 +65,7 @@ const importAll = useImportAllStore()
 const account = useAccountStore()
 const offline = useOfflineStore()
 const stats = useStatsStore()
+const rules = useRulesStore()
 const smart = computed(() => stats.smartPlaylists(prefs.state.smartByYear))
 /** salvati qui + quelli dell'account YouTube Music (senza doppioni) */
 const saved = computed(() => {
@@ -131,13 +134,14 @@ function playResult(i: number) {
 }
 const showLocal = computed(() => filter.value === 'all' || filter.value === 'playlist')
 const isEmpty = computed(
-  () => !library.state.liked.length && !library.state.playlists.length && !saved.value.length,
+  () => !library.state.liked.length && !library.state.playlists.length && !library.state.rules.length && !saved.value.length,
 )
 
 /* nuova playlist o cartella */
 const newOpen = ref(false)
 const folderOpen = ref(false)
 const describeOpen = ref(false)
+const ruleOpen = ref(false)
 const folderEdit = ref<PlaylistFolder | null>(null)
 const openFolders = ref<string[]>([])
 function toggleFolder(id: string) {
@@ -147,11 +151,12 @@ function editFolder(f: PlaylistFolder) {
   folderEdit.value = f
   folderOpen.value = true
 }
-function pickNew(what: 'playlist' | 'folder' | 'describe') {
+function pickNew(what: 'playlist' | 'folder' | 'describe' | 'rule') {
   newOpen.value = false
   setTimeout(() => {
     if (what === 'playlist') newPlaylist()
     else if (what === 'describe') describeOpen.value = true
+    else if (what === 'rule') ruleOpen.value = true
     else {
       folderEdit.value = null
       folderOpen.value = true
@@ -367,8 +372,29 @@ onPageHide(() => blurInput('lib-search-input'))
           <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
         </view>
 
+        <!-- ricordi sui brani -->
+        <view v-if="filter === 'all' && library.state.memories.length" class="lib-row" @tap="router.push('/memories')">
+          <view class="lib-cover" :style="tileGradient(prefs.accent.colors[0])">
+            <Icon name="edit" :size="26" :color="inkOn(prefs.accent.colors[0])" />
+          </view>
+          <view class="lib-text">
+            <text class="lib-title">I tuoi ricordi</text>
+            <text class="t-sub">{{ library.state.memories.length === 1 ? '1 ricordo' : `${library.state.memories.length} ricordi` }} legati ai brani</text>
+          </view>
+          <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+        </view>
+
         <!-- cartelle e playlist locali -->
         <template v-if="showLocal">
+          <view v-for="r in library.state.rules" :key="r.id" class="lib-row" @tap="router.push(`/smart/${r.id}`)">
+            <Artwork v-if="rules.tracksOf(r.id)[0]" :src="rules.tracksOf(r.id)[0].artwork" :size="64" :seed="r.id" :radius="10" />
+            <view v-else class="lib-cover" :style="tileGradient(r.color)"><Icon name="sliders" :size="26" :color="inkOn(r.color)" /></view>
+            <view class="lib-text">
+              <text class="lib-title" text-maxline="1">{{ r.name }}</text>
+              <text class="t-sub">Con regole · {{ nTracks(rules.tracksOf(r.id).length) }}</text>
+            </view>
+            <Icon name="chevronRight" :size="16" :color="ink.tertiary" />
+          </view>
           <template v-for="f in library.state.folders" :key="f.id">
             <view class="lib-row" @tap="toggleFolder(f.id)">
               <view class="lib-cover lib-folder" :style="{ backgroundColor: openFolders.includes(f.id) ? prefs.accent.colors[0] : 'rgba(255,255,255,0.08)' }">
@@ -461,6 +487,13 @@ onPageHide(() => blurInput('lib-search-input'))
         <text class="lib-new-s">Scrivi cosa vuoi ascoltare e Deep la prepara</text>
       </view>
     </view>
+    <view class="row lib-new" @tap="pickNew('rule')">
+      <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="sliders" :size="22" :color="prefs.accent.colors[0]" /></view>
+      <view class="fill">
+        <text class="lib-new-t">Playlist con regole</text>
+        <text class="lib-new-s">Si riempie da sola, es. «Mi piace che non ascolto da 3 mesi»</text>
+      </view>
+    </view>
     <view class="row lib-new" @tap="pickNew('folder')">
       <view class="lib-new-ic" :style="{ backgroundColor: 'rgba(255,255,255,0.1)' }"><Icon name="folder" :size="22" :color="prefs.accent.colors[0]" /></view>
       <view class="fill">
@@ -470,6 +503,7 @@ onPageHide(() => blurInput('lib-search-input'))
     </view>
   </BottomSheet>
   <FolderSheet :open="folderOpen" :folder="folderEdit" @close="folderOpen = false" />
+  <RuleSheet :open="ruleOpen" @close="ruleOpen = false" />
   <DescribeSheet :open="describeOpen" @close="describeOpen = false" />
   </view>
 </template>

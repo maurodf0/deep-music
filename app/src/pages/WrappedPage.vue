@@ -132,9 +132,12 @@ const dateLabel = (ts: number) => {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
 
+/** ricordi scritti quest'anno: i primi tre, dal più vecchio */
+const memories = computed(() => library.state.memories.filter((m) => new Date(m.at).getFullYear() === year).slice(-3).reverse())
+
 /* --------------------------------------------------------------- schede */
-type Slide = 'intro' | 'minutes' | 'first' | 'artist' | 'songs' | 'genre' | 'loop' | 'discover' | 'persona' | 'summary'
-const ORDER: Slide[] = ['intro', 'minutes', 'first', 'artist', 'songs', 'genre', 'loop', 'discover', 'persona', 'summary']
+type Slide = 'intro' | 'minutes' | 'first' | 'memories' | 'artist' | 'songs' | 'genre' | 'loop' | 'discover' | 'persona' | 'summary'
+const ORDER: Slide[] = ['intro', 'minutes', 'first', 'artist', 'songs', 'genre', 'loop', 'memories', 'discover', 'persona', 'summary']
 const slides = computed<Slide[]>(() =>
   ORDER.filter((s) => {
     if (s === 'first') return !!firstPlay.value && yearPlays.value.length > 20
@@ -142,6 +145,7 @@ const slides = computed<Slide[]>(() =>
     if (s === 'songs') return !!tracks.value.length
     if (s === 'genre') return !!genres.value.items.length
     if (s === 'loop') return !!loop.value && loop.value.plays >= 3
+    if (s === 'memories') return memories.value.length > 0
     if (s === 'discover') return discoveryNames.value.length >= 3 && discoveries.value.length < sum.value.artists
     return true
   }),
@@ -165,6 +169,7 @@ const soundtrackOf = computed<Record<Slide, Track | undefined>>(() => {
     songs: r[0],
     genre: (genre ? topWhere((p) => !!p.artists[0] && stats.genres[p.artists[0].name] === genre) : undefined) ?? r[2] ?? r[0],
     loop: loop.value?.track ?? r[0],
+    memories: memories.value[0]?.track ?? r[0],
     discover: topWhere((p) => sameArtist(p, disc)) ?? r[3] ?? r[0],
     persona: topWhere((p) => new Date(p.at).getHours() === peak) ?? r[0],
     summary: r[0],
@@ -528,6 +533,21 @@ function playTop() {
           <text class="wr-lead cascade" :style="{ animationDelay: '420ms' }">Il {{ dateLabel(loop.day) }} l'hai ascoltata {{ loop.plays }} volte. Lo sappiamo, è quella giusta.</text>
         </view>
 
+        <!-- ricordi -->
+        <view v-else-if="slide === 'memories'" class="wr-top">
+          <text class="wr-kicker cascade">I TUOI RICORDI</text>
+          <view v-for="(m, k) in memories" :key="m.id" class="wr-mem cascade" :style="{ animationDelay: `${140 + k * 160}ms` }">
+            <text class="wr-lead wr-left wr-mem-t" text-maxline="4">{{ m.text }}</text>
+            <view class="row wr-song">
+              <Artwork :src="m.track.artwork" :size="52" :seed="m.track.id" :radius="10" />
+              <view class="fill wr-song-text">
+                <text class="wr-song-t" text-maxline="1">{{ m.track.title }}</text>
+                <text class="wr-song-s" text-maxline="1" :style="{ color: hi }">{{ dateLabel(m.at) }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+
         <!-- scoperte -->
         <view v-else-if="slide === 'discover'" class="wr-center">
           <text class="wr-kicker cascade">ORIZZONTI NUOVI</text>
@@ -624,6 +644,12 @@ function playTop() {
 </template>
 
 <style>
+.wr-mem {
+  margin-top: 18px;
+}
+.wr-mem-t {
+  margin-bottom: 6px;
+}
 @keyframes wr-float-a {
   0% { transform: translate(-30%, -20%) scale(1); }
   50% { transform: translate(25%, 30%) scale(1.3); }

@@ -15,6 +15,7 @@ import { useUiStore } from '../stores/ui'
 import { artistNames } from '../utils/format'
 import { ink } from '../utils/tokens'
 import Artwork from './Artwork.vue'
+import TextArea from './TextArea.vue'
 import BottomSheet from './BottomSheet.vue'
 import Icon from './Icon.vue'
 import type { IconName } from './icons'
@@ -289,13 +290,12 @@ function play() {
             <text class="imp-help">Playlist, album o brano pubblico. Dall'app Spotify: tocca Condividi e poi «Copia link», oppure scegli Deep Music.</text>
           </template>
           <template v-else>
-            <textarea
+            <TextArea
+              v-model="listText"
               @touchstart="blockSheetDrag"
               class="imp-input imp-area"
-              :value="listText"
               placeholder="Un brano per riga, es.&#10;Måneskin - Beggin&#10;The Weeknd - Blinding Lights"
               :maxlength="20000"
-              @input="(e: any) => (listText = e.detail.value)"
             />
             <text class="imp-help">Funziona con elenchi copiati da Apple Music, Tidal, siti, appunti: «Artista - Titolo» o «Titolo by Artista».</text>
           </template>

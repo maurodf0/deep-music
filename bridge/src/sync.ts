@@ -41,7 +41,7 @@ export const SYNC_KEYS = ['library', 'history', 'genres', 'prefs'] as const
 /** in `base`: dati svuotati apposta dall'utente e non ancora sincronizzati */
 const CLEARED = '_cleared'
 /** preferenze che restano del singolo dispositivo */
-const LOCAL_PREFS = ['bridgeUrl', 'onboarded', 'audioQuality', 'alarm']
+const LOCAL_PREFS = ['bridgeUrl', 'onboarded', 'audioQuality', 'alarm', 'autoDl']
 
 const PERIOD_MS = 3 * 60_000
 const AFTER_CHANGE_MS = 15_000

@@ -201,7 +201,7 @@ const scheme = useScheme()
         </scroll-view>
 
         <Skeleton v-if="results.loading.value" variant="list" />
-        <StateView v-else-if="results.error.value" kind="error" :message="results.error.value" @retry="results.reload()" />
+        <StateView v-else-if="results.error.value" kind="error" retry-label="Cerca di nuovo" :message="results.error.value" @retry="results.reload()" />
         <template v-else-if="r">
           <!-- risultato principale -->
           <view v-if="filter === 'all' && r.top" class="top-result" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="openSuggestion(r.top)">
@@ -292,7 +292,7 @@ const scheme = useScheme()
         <view class="section">
           <SectionHeader title="Sfoglia" subtitle="Mood e generi" />
           <Skeleton v-if="explore.loading.value && !explore.data.value" variant="grid" :rows="8" />
-          <StateView v-else-if="explore.error.value && !explore.data.value" kind="error" :message="explore.error.value" @retry="explore.reload()" />
+          <StateView v-else-if="explore.error.value && !explore.data.value" kind="error" retry-label="Ricarica Sfoglia" :message="explore.error.value" @retry="explore.reload()" />
           <view v-else class="browse-grid">
             <view v-for="m in explore.data.value?.moods ?? []" :key="m.title + m.params" class="browse-cell">
               <view class="browse-tile" :style="{ backgroundColor: mix(moodColor(m.title), '#0b0b10', 0.66) }" @tap="openMood(m)">

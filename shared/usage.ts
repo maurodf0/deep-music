@@ -32,6 +32,9 @@ export const USAGE_FEATURES = {
   bedside: 'Modalità comodino',
   wrapped: 'Riepilogo annuale',
   'home-edit': 'Personalizza Home',
+  rules: 'Playlist con regole',
+  memory: 'Ricordo su un brano',
+  'day-pick': 'Brano del giorno',
   survey: 'Sondaggio compilato',
 } as const
 export type UsageFeature = keyof typeof USAGE_FEATURES
@@ -51,6 +54,8 @@ export const USAGE_PAGES = {
   smart: 'Playlist intelligenti',
   local: 'Playlist locali',
   wrapped: 'Riepilogo annuale',
+  circle: 'Con gli amici',
+  memories: 'I tuoi ricordi',
   settings: 'Impostazioni',
   appearance: 'Aspetto',
   devices: 'Dispositivi',
@@ -66,6 +71,8 @@ export const USAGE_SETTINGS = {
   sync: 'Sincronizzazione tra dispositivi',
   lastfm: 'Last.fm',
   friendsOn: 'Amici attivo',
+  friendsWeek: 'Classifica fra amici',
+  autoDl: 'Scarico automatico',
   accentFixed: 'Accento non dalla copertina',
   vivid: 'Colori accesi',
   darkSurfaces: 'Pagine sempre scure',

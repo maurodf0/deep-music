@@ -29,10 +29,11 @@ compare un avviso con le novità e il pulsante «Aggiorna ora». Lo trovi anche 
 | **Player** | Copertina a tutto schermo che «vola» dal mini player, colori presi dalla copertina, barra a onda, gesti |
 | **Testi** | Sincronizzati parola per parola (LRCLIB), con traduzione |
 | **Coda** | Riordino, «riproduci dopo», radio infinita dal brano in corso |
-| **Libreria** | Brani che ti piacciono, playlist, album, artisti, playlist intelligenti |
-| **Offline** | Download dei brani per ascoltarli senza rete |
+| **Libreria** | Brani che ti piacciono, playlist, album, artisti, playlist intelligenti e con regole tue, ricordi legati ai brani |
+| **Offline** | Download dei brani per ascoltarli senza rete, anche automatico con il Wi-Fi |
 | **Audio** | Qualità standard / alta (Opus) / massima, crossfade, equalizzatore, timer di spegnimento |
 | **Dispositivi** | Come Spotify Connect: con la sincronizzazione attiva suona un solo dispositivo, gli altri (telefono, Mac, PC) ne sono il telecomando; «Ascolta qui» riprende la musica alla stessa posizione |
+| **Amici** | Ascolta insieme, brano del giorno, classifica della settimana, playlist e mix in comune |
 | **Altro** | Chromecast, Android Auto, scrobbling Last.fm, riepilogo annuale stile «Wrapped», widget |
 
 ## Come funziona

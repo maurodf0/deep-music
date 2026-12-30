@@ -46,7 +46,7 @@ const pinned = computed(() => prefs.state.pinnedMoods.includes(title.value))
         </view>
 
         <Skeleton v-if="mood.loading.value && !mood.data.value" variant="home" />
-        <StateView v-else-if="mood.error.value && !mood.data.value" kind="error" :message="mood.error.value" @retry="mood.reload()" />
+        <StateView v-else-if="mood.error.value && !mood.data.value" kind="error" retry-label="Ricarica i brani" :message="mood.error.value" @retry="mood.reload()" />
         <ShelfSection v-for="s in mood.data.value?.shelves ?? []" :key="s.id" :shelf="s" />
 
         <view class="bottom-spacer" />

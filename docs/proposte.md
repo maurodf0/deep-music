@@ -244,6 +244,25 @@ M = qualche giorno, L = una settimana o più.
 10. **Esporta e importa i tuoi dati** (S). Un file con libreria, playlist e
     cronologia, per chi non usa la sincronizzazione e cambia telefono.
 
+### Prossimi passi (dicembre 2026)
+
+- **Mix per la corsa** (L, rimandato). Brani al ritmo dei passi. Provato e poi
+  tolto prima della 0.27. Cosa si è visto: Deezer pubblica i BPM per pochi
+  brani, ma si ricavano dalle sue anteprime MP3 senza decodificare l'audio.
+  Bastano le intestazioni dei blocchi: `global_gain` che sale rispetto ai due
+  precedenti, più i blocchi corti (`block_type` 2), dà i colpi; si toglie la
+  media mobile di un secondo e si cerca l'intervallo che si ripete
+  (autocorrelazione su 1–4 battiti, 70–200 BPM). 320 KB per brano, circa 20 ms
+  sul Mac. Su 23 brani noti quelli sbagliati avevano quasi tutti una chiarezza
+  sotto 0,27: scartandoli il ritmo è affidabile. Metà e doppio del ritmo vanno
+  bene per correre.
+- **Passo dall'orologio** (M, dopo il mix). L'app Wear OS c'è già
+  (`android/wear`): legge il passo dal sensore e lo manda al telefono con
+  `WearHub`, così il mix segue la corsa. Serve un permesso in più
+  sull'orologio e un aggiornamento della parte nativa.
+- **Foto nei ricordi** (M). Oggi i ricordi sono solo testo: su Mac, Windows e
+  iPhone il selettore di file accetta solo zip, json e csv.
+
 ### Da valutare con i dati
 
 - **App per smartwatch / CarPlay / versione da browser**: sono già tra le

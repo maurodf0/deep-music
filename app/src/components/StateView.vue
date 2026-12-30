@@ -21,6 +21,8 @@ const props = withDefaults(
     icon?: IconName
     /** pulsante principale per gli stati vuoti (es. "Cerca musica") */
     action?: string
+    /** testo del pulsante di nuovo tentativo: dice cosa si ricarica (es. "Cerca di nuovo") */
+    retryLabel?: string
   }>(),
   {},
 )
@@ -68,7 +70,7 @@ const second = computed(() =>
       <text class="state-title">{{ shownTitle }}</text>
       <text v-if="shownMessage" class="state-msg">{{ shownMessage }}</text>
       <view v-if="kind === 'error'" class="row state-actions">
-        <view class="state-btn m3s-md-round" :style="{ backgroundColor: scheme.primary }" @tap="emit('retry')"><text class="state-btn-t" :style="{ color: scheme.onPrimary }">Riprova</text></view>
+        <view class="state-btn m3s-md-round" :style="{ backgroundColor: scheme.primary }" @tap="emit('retry')"><text class="state-btn-t" :style="{ color: scheme.onPrimary }">{{ retryLabel ?? 'Riprova' }}</text></view>
         <view v-if="second" class="state-btn state-settings m3s-md-round" :style="{ backgroundColor: scheme.secondaryContainer }" @tap="router.push(second.go)"><text class="state-btn-t" :style="{ color: scheme.onSecondaryContainer }">{{ second.label }}</text></view>
       </view>
       <view v-else-if="action" class="row state-actions">

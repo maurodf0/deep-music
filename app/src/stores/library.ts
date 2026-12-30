@@ -5,6 +5,7 @@ import { reactive, ref, watch } from 'vue-lynx'
 import type { CollectionCard, Track } from '../../../shared/music'
 import { haptic } from '../services/native'
 import { restoreState, saveState } from '../services/storage'
+import type { PlaylistRule } from '../utils/rules'
 
 export interface LocalPlaylist {
   id: string
@@ -81,7 +82,27 @@ export interface EpisodeBookmark {
   at: number
 }
 
+/** playlist che si riempie da sola secondo una regola (brani in stores/rules.ts) */
+export interface RulePlaylist {
+  id: string
+  name: string
+  color: string
+  rule: PlaylistRule
+  createdAt: number
+}
+
+/** ricordo legato a un brano: una nota che torna negli anni dopo */
+export interface SongMemory {
+  id: string
+  track: Track
+  text: string
+  /** quando è stato scritto (non cambia modificandolo) */
+  at: number
+}
+
 interface LibraryState {
+  rules: RulePlaylist[]
+  memories: SongMemory[]
   folders: PlaylistFolder[]
   bookmarks: EpisodeBookmark[]
   liked: Track[]
@@ -99,7 +120,7 @@ export const PLAYLIST_COLORS = ['#7f5af0', '#fa2d48', '#2cb67d', '#ff8906', '#3d
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 export const useLibraryStore = defineStore('library', () => {
-  const state = reactive<LibraryState>({ folders: [], bookmarks: [], liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
+  const state = reactive<LibraryState>({ rules: [], memories: [], folders: [], bookmarks: [], liked: [], saved: [], playlists: [], hiddenTracks: [], hiddenArtists: [], podcasts: [], newEpisodes: [] })
   const loaded = ref(false)
 
   /** @returns false se la libreria salvata per ora non si legge (si riprova da soli) */
@@ -117,6 +138,8 @@ export const useLibraryStore = defineStore('library', () => {
         state.saved = join(saved.saved, state.saved)
         state.playlists = join(saved.playlists, state.playlists)
         state.folders = join(saved.folders, state.folders)
+        state.rules = join(saved.rules, state.rules)
+        state.memories = join(saved.memories, state.memories)
         state.bookmarks = join(saved.bookmarks, state.bookmarks)
         state.hiddenTracks = join(saved.hiddenTracks, state.hiddenTracks)
         state.hiddenArtists = join(saved.hiddenArtists, state.hiddenArtists)
@@ -250,6 +273,48 @@ export const useLibraryStore = defineStore('library', () => {
     }
   }
 
+  /* ------------------------------------------------- playlist con regole */
+  /** crea (senza `id`) o modifica; @returns l'id */
+  function saveRule(name: string, rule: PlaylistRule, id?: string): string {
+    const old = id ? state.rules.find((r) => r.id === id) : undefined
+    if (old) {
+      state.rules = state.rules.map((r) => (r.id === id ? { ...r, name: name.trim() || r.name, rule } : r))
+      return old.id
+    }
+    const r: RulePlaylist = {
+      id: `rule-${uid()}`,
+      name: name.trim() || 'Playlist automatica',
+      color: PLAYLIST_COLORS[state.rules.length % PLAYLIST_COLORS.length],
+      rule,
+      createdAt: Date.now(),
+    }
+    state.rules = [r, ...state.rules]
+    return r.id
+  }
+  function deleteRule(id: string): () => void {
+    const r = state.rules.find((x) => x.id === id)
+    state.rules = state.rules.filter((x) => x.id !== id)
+    return () => {
+      if (r && !state.rules.some((x) => x.id === id)) state.rules = [r, ...state.rules]
+    }
+  }
+
+  /* ------------------------------------------------------------- ricordi */
+  function saveMemory(track: Track, text: string, id?: string) {
+    const clean = text.trim()
+    if (!clean) return
+    if (id && state.memories.some((m) => m.id === id)) state.memories = state.memories.map((m) => (m.id === id ? { ...m, text: clean } : m))
+    else state.memories = [{ id: `mem-${uid()}`, track, text: clean, at: Date.now() }, ...state.memories]
+  }
+  function deleteMemory(id: string): () => void {
+    const m = state.memories.find((x) => x.id === id)
+    state.memories = state.memories.filter((x) => x.id !== id)
+    return () => {
+      if (m && !state.memories.some((x) => x.id === id)) state.memories = [...state.memories, m].sort((a, b) => b.at - a.at)
+    }
+  }
+  const memoriesOf = (trackId: string) => state.memories.filter((m) => m.track.id === trackId)
+
   /* ------------------------------------------------------------ cartelle */
   function createFolder(name: string): PlaylistFolder {
     const f: PlaylistFolder = { id: `folder-${uid()}`, name: name.trim() || `Cartella ${state.folders.length + 1}`, createdAt: Date.now() }
@@ -346,6 +411,11 @@ export const useLibraryStore = defineStore('library', () => {
     setPlaylistCover,
     addBookmark,
     removeBookmark,
+    saveRule,
+    deleteRule,
+    saveMemory,
+    deleteMemory,
+    memoriesOf,
     createFolder,
     renameFolder,
     deleteFolder,

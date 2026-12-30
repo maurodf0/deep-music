@@ -10,7 +10,7 @@ const APP = 'deep-music'
 /** dati della copia (chiavi di /api/state) */
 const KEYS = ['library', 'history', 'genres', 'prefs', 'episodes'] as const
 /** preferenze legate a questo dispositivo o personali: non si copiano */
-const PRIVATE_PREFS = ['bridgeUrl', 'onboarded', 'alarm', 'friendCode', 'tips']
+const PRIVATE_PREFS = ['bridgeUrl', 'onboarded', 'alarm', 'friendCode', 'tips', 'autoDl']
 
 export interface Backup {
   app: typeof APP
