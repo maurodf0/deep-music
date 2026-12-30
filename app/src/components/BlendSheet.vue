@@ -69,7 +69,7 @@ function openMix() {
 
     <!-- mix pronto -->
     <view v-if="blend.lastMix" class="bl-done">
-      <text class="bl-aff-k">AFFINITÀ</text>
+      <text class="bl-aff-k">Affinità</text>
       <text class="bl-aff">{{ blend.lastMix.affinity }}%</text>
       <text class="dk-sub">«{{ blend.lastMix.name }}» è in Libreria</text>
       <view class="dk-actions">
@@ -190,9 +190,9 @@ function openMix() {
   margin-top: 6px;
 }
 .bl-aff-k {
-  font-size: var(--fs-label-s);
+  font-size: var(--fs-label-m);
   font-weight: 600;
-  letter-spacing: 2px;
+  letter-spacing: 0px;
   color: var(--label-2);
 }
 .bl-aff {

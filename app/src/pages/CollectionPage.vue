@@ -414,16 +414,6 @@ function openShare() {
           </HeroArtwork>
 
           <SurfaceBody :surface="surface">
-          <!-- playlist con gli amici: chi c'è e il link per invitare -->
-          <view v-if="kind === 'local' && localPlaylist" class="row cp-shared" :style="{ backgroundColor: surface.chipBg }" @tap="inviteFriends">
-            <Icon name="together" :size="20" :color="surface.chipText" />
-            <view class="fill cp-shared-text">
-              <text class="cp-shared-t" :style="{ color: surface.chipText }">{{ localPlaylist.shared ? 'Playlist con gli amici' : 'Falla insieme agli amici' }}</text>
-              <text class="cp-shared-s" text-maxline="1" :style="{ color: surface.chipText }">{{ sharedSub }}</text>
-            </view>
-            <text class="cp-shared-cta" :style="{ color: surface.chipText }">{{ sharing ? '…' : 'Invita' }}</text>
-          </view>
-
           <!-- comandi: casuale · Riproduci · salva/modifica -->
           <view class="cp-actions">
             <IconButton icon="shuffle" variant="tonal" size="md" label="Casuale" @tap="play(true)" />
@@ -450,6 +440,16 @@ function openShare() {
               :label="kind === 'local' ? 'Modifica' : isShow ? (following ? 'Segui già' : 'Segui') : 'Salva'"
               @tap="kind === 'local' ? startEdit() : toggleSave()"
             />
+          </view>
+
+          <!-- playlist con gli amici: chi c'è e il link per invitare -->
+          <view v-if="kind === 'local' && localPlaylist" class="row cp-shared" :style="{ backgroundColor: surface.chipBg }" @tap="inviteFriends">
+            <Icon name="together" :size="20" :color="surface.chipText" />
+            <view class="fill cp-shared-text">
+              <text class="cp-shared-t" :style="{ color: surface.chipText }">{{ localPlaylist.shared ? 'Playlist con gli amici' : 'Falla insieme agli amici' }}</text>
+              <text class="cp-shared-s" text-maxline="1" :style="{ color: surface.chipText }">{{ sharedSub }}</text>
+            </view>
+            <text class="cp-shared-cta" :style="{ color: surface.chipText }">{{ sharing ? '…' : 'Invita' }}</text>
           </view>
 
           <view v-if="isShow && followSub" class="row cp-follow">
@@ -515,7 +515,7 @@ function openShare() {
 <style>
 .cp-shared {
   align-items: center;
-  margin: 4px 20px 12px 20px;
+  margin: 8px 20px 12px 20px;
   padding: 12px 16px;
   border-radius: var(--shape-card);
 }
