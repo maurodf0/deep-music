@@ -75,8 +75,42 @@ const liveEnd = () => { nowSync(); try { native?.postMessage({ type: 'liveEnd' }
 // comandi dai pulsanti dell'attività dal vivo
 window.deepRemote = (command) => emit('deepAudio', { type: 'remote', command })
 
-audio.addEventListener('waiting', () => state('loading'))
-audio.addEventListener('playing', () => { state('playing'); if (ms) ms.playbackState = 'playing'; liveSync() })
+/* Blocco silenzioso: il flusso si pianta a metà e l'elemento audio resta in «waiting» senza errore.
+   Dopo STALL_MS senza che il buffer avanzi si ricarica lo stesso brano dal punto in cui era (fino a 3 volte).
+   Pausa, cambio brano e rete lenta ma viva (il buffer cresce) non fanno scattare niente. */
+const STALL_MS = 8000
+let stallTimer = null
+let stallTries = 0
+let stallFrom = 0
+const bufEnd = () => (audio.buffered.length ? audio.buffered.end(audio.buffered.length - 1) : 0)
+const stallDisarm = () => { clearTimeout(stallTimer); stallTimer = null }
+const stallArm = () => {
+  stallDisarm()
+  const src = audio.src
+  const seen = bufEnd()
+  // senza nemmeno i metadati (avvio) il browser non mostra ancora cosa arriva: più pazienza
+  const wait = audio.readyState === 0 ? STALL_MS * 3 : STALL_MS
+  stallTimer = setTimeout(() => {
+    stallTimer = null
+    if (audio.src !== src || audio.paused || audio.ended || !audio.src) return
+    if (audio.readyState >= 3) return // ha ripreso da solo
+    if (bufEnd() > seen + 0.5) return stallArm() // arriva qualcosa: lenta ma viva
+    if (stallTries >= 3) return
+    stallTries++
+    const at = audio.currentTime
+    stallFrom = at
+    audio.load()
+    const resume = () => { audio.currentTime = at; audio.play().catch(() => {}) }
+    audio.addEventListener('loadedmetadata', resume, { once: true })
+    state('loading')
+    stallArm()
+  }, wait)
+}
+audio.addEventListener('waiting', () => { state('loading'); stallArm() })
+audio.addEventListener('stalled', () => { if (!audio.paused && audio.readyState < 3) stallArm() })
+audio.addEventListener('pause', stallDisarm)
+audio.addEventListener('emptied', stallDisarm)
+audio.addEventListener('playing', () => { stallDisarm(); if (audio.currentTime > stallFrom + 15) stallTries = 0; state('playing'); if (ms) ms.playbackState = 'playing'; liveSync() })
 audio.addEventListener('seeked', () => { if (audio.currentTime < (Number(meta?.duration) || 0)) cutShort = false })
 audio.addEventListener('pause', () => { if (!audio.ended && !cutShort) { state('paused'); if (ms) ms.playbackState = 'paused'; liveSync() } })
 audio.addEventListener('seeked', liveSync)
@@ -204,6 +238,7 @@ const handlers = {
     userVol = 1
     applyVol()
     cutShort = false
+    stallTries = 0; stallFrom = 0
     audio.src = new URL(url, location.href).href
     state('loading')
     if (ms) {
@@ -213,7 +248,7 @@ const handlers = {
       })
     }
     liveSync()
-    if (autoplay) audio.play().catch(() => state('paused'))
+    if (autoplay) { audio.play().catch(() => state('paused')); stallArm() }
   },
   play() { audio.play().catch(() => {}) },
   pause() { audio.pause() },

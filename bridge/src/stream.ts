@@ -13,6 +13,7 @@ import { BLOCK, forget, isWhole, keep, kept, readKept, storeKept, touch, type Ke
 import { getCookie } from './auth.js'
 import { getYT, getYTAnon, renewYTAnon, resetYTAnon } from './yt.js'
 import { MIN } from './cache.js'
+import { fetchBlock, StallError } from './idlefetch.js'
 
 /**
  * Da fine 2025 googlevideo serve solo il primo MB senza PO token per la
@@ -278,6 +279,11 @@ function fetchRange(s: ResolvedStream, from: number, to: number) {
   return fetch(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua }, signal: AbortSignal.timeout(20_000) })
 }
 
+/** Un blocco intero, con limite sul silenzio (vedi idlefetch.ts) invece che sul tempo totale. */
+function fetchBlockRange(s: ResolvedStream, from: number, to: number) {
+  return fetchBlock(s.url, { headers: { Range: `bytes=${from}-${to}`, 'User-Agent': s.ua } })
+}
+
 /**
  * Segna il client come non valido per il brano e passa a un altro che offra
  * lo stesso identico file (stesso formato e stessa lunghezza). A metà
@@ -497,15 +503,15 @@ export async function proxyStream(videoId: string, range: string | undefined, fo
     let buf: Uint8Array | null = null
     for (let attempt = 0; ; attempt++) {
       try {
-        let up = await fetchRange(s, a, b)
+        let up = await fetchBlockRange(s, a, b)
         if ((up.status === 403 || up.status === 410) && retries < 2) {
           console.warn(`[stream] ${videoId}: ${s.client}/${s.itag} ${up.status} a ${a}-${b} di ${total}`)
           retries++
           s = await nextClient(videoId, s, forceAac)
-          up = await fetchRange(s, a, b)
+          up = await fetchBlockRange(s, a, b)
         }
         if (!up.ok) throw new Error(`upstream ${up.status}`)
-        buf = new Uint8Array(await up.arrayBuffer())
+        buf = up.buf
         break
       } catch (err) {
         const msg = String((err as Error)?.message ?? err)
@@ -572,16 +578,24 @@ export async function downloadAudio(
   if (total == null) throw new Error('lunghezza sconosciuta')
   let pos = 0
   let retries = 0
+  let stalls = 0
   while (pos < total) {
     const end = Math.min(pos + CHUNK - 1, total - 1)
-    let up = await fetchRange(s, pos, end)
+    let up: Awaited<ReturnType<typeof fetchBlockRange>>
+    try {
+      up = await fetchBlockRange(s, pos, end)
+    } catch (err) {
+      // blocco fermo: un solo nuovo tentativo per blocco, poi l'errore arriva a chi scarica
+      if (!(err instanceof StallError) || stalls++ >= 2) throw err
+      continue
+    }
     if ((up.status === 403 || up.status === 410) && retries < 3) {
       retries++
       s = await nextClient(videoId, s)
       continue
     }
     if (!up.ok) throw new Error(`upstream ${up.status}`)
-    const buf = new Uint8Array(await up.arrayBuffer())
+    const buf = up.buf
     if (!buf.byteLength) break
     await write(buf)
     pos += buf.byteLength

@@ -89,10 +89,61 @@ object PlayerHub {
         code == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ||
         code == PlaybackException.ERROR_CODE_TIMEOUT
 
+    /**
+     * Blocco silenzioso: il player resta in buffering con la musica «in play» e non arriva nessun errore
+     * (connessione piantata a metà). Passati STALL_MS senza che il buffer avanzi si riparte dallo stesso punto,
+     * fino a 3 volte. Pausa, cambio brano o rete lenta ma viva (il buffer cresce) non fanno scattare niente.
+     */
+    private val STALL_MS = 10_000L
+    private var stallRetries = 0
+    private var stallFrom = 0L
+    private val stallCheck = object : Runnable {
+        var lastBuffered = -1L
+        var lastItem: String? = null
+        override fun run() {
+            val p = active as? ExoPlayer ?: return
+            if (p.playbackState != Player.STATE_BUFFERING || !p.playWhenReady || p.currentMediaItem == null) return
+            val item = p.currentMediaItem?.mediaId
+            val buffered = p.bufferedPosition
+            if (item == lastItem && buffered > lastBuffered) {
+                // sta arrivando qualcosa: rete lenta ma viva, si ricontrolla dopo
+                lastBuffered = buffered
+                main.postDelayed(this, STALL_MS)
+                return
+            }
+            if (stallRetries >= 3) return
+            stallRetries++
+            val pos = p.currentPosition
+            stallFrom = pos
+            Log.w("Deep", "buffering fermo da ${STALL_MS / 1000}s a ${pos / 1000}s: nuovo tentativo $stallRetries/3")
+            p.seekTo(pos)
+            p.prepare()
+            p.playWhenReady = true
+            lastItem = null
+            lastBuffered = -1L
+        }
+        fun arm(p: ExoPlayer) {
+            main.removeCallbacks(this)
+            lastItem = p.currentMediaItem?.mediaId
+            lastBuffered = p.bufferedPosition
+            main.postDelayed(this, STALL_MS)
+        }
+        fun disarm() { main.removeCallbacks(this) }
+    }
+    private fun watchStall(p: Player) {
+        if (p is ExoPlayer && p === active && p.playbackState == Player.STATE_BUFFERING && p.playWhenReady) stallCheck.arm(p)
+        else stallCheck.disarm()
+    }
+
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) { emitState(); DeepWidget.refresh(appContext) }
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { active?.let { watchStall(it) } }
         override fun onPlaybackStateChanged(state: Int) {
-            if (state == Player.STATE_READY) { codecRetried = false; netRetries = 0 }
+            if (state == Player.STATE_READY) {
+                codecRetried = false; netRetries = 0
+                active?.let { if (it.currentPosition > stallFrom + 15_000) stallRetries = 0 }
+            }
+            active?.let { watchStall(it) }
             emitState()
             if (state == Player.STATE_ENDED && mode == Mode.APP && !JsEvents.isAlive) continueNatively()
         }
@@ -142,7 +193,7 @@ object PlayerHub {
             emit(JSONObject().put("type", "state").put("state", "error").put("error", error.errorCodeName))
         }
         override fun onMediaItemTransition(item: MediaItem?, reason: Int) {
-            netRetries = 0
+            netRetries = 0; stallRetries = 0; stallFrom = 0
             if (mode == Mode.NATIVE && item != null) {
                 // coda nativa: il guadagno del brano precedente non vale per questo
                 if (gain != 1f) { gain = 1f; if (!fading && active === exo) exo.volume = userVolume }
