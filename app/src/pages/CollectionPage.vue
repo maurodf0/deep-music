@@ -515,7 +515,7 @@ function openShare() {
 <style>
 .cp-shared {
   align-items: center;
-  margin: 8px 20px 12px 20px;
+  margin: 24px 20px 12px 20px;
   padding: 12px 16px;
   border-radius: var(--shape-card);
 }
