@@ -212,7 +212,7 @@ function save() {
 
     <!-- cosa ha capito -->
     <view v-if="desc && understood.length" class="row ds-tags">
-      <text class="ds-tags-k">HO CAPITO</text>
+      <text class="ds-tags-k">Ho capito</text>
       <view v-for="u in understood" :key="u" class="ds-tag" :style="{ backgroundColor: prefs.accent.colors[0] }">
         <text class="ds-tag-t" :style="{ color: prefs.onAccent }">{{ u }}</text>
       </view>
@@ -305,9 +305,9 @@ function save() {
 .ds-tags-k {
   margin-right: 8px;
   margin-bottom: 6px;
-  font-size: var(--fs-label-s);
-  font-weight: 700;
-  letter-spacing: 1.5px;
+  font-size: var(--fs-label-m);
+  font-weight: 600;
+  letter-spacing: 0px;
   color: var(--md-on-surface-variant);
 }
 .ds-tag {

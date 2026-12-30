@@ -277,8 +277,8 @@ onPageHide(() => blurInput('lib-search-input'))
           <view class="h-scroll-inner">
             <view v-for="p in smart" :key="p.id" class="lib-smart-card" @tap="router.push(`/smart/${p.id}`)">
               <view class="lib-smart-cover">
-                <Artwork :src="p.tracks[0]?.artwork" :size="64" :seed="p.id" :radius="12" />
-                <view class="lib-smart-dot" :style="{ backgroundColor: p.color }" />
+                <Artwork :src="p.tracks[0]?.artwork" :size="136" :seed="p.id" :radius="24" />
+                <view class="lib-smart-scrim" />
                 <text class="lib-smart-name" text-maxline="2">{{ p.title }}</text>
               </view>
               <text class="lib-smart-sub" text-maxline="1">{{ nTracks(p.tracks.length) }}</text>
@@ -739,25 +739,25 @@ onPageHide(() => blurInput('lib-search-input'))
   width: 136px;
   height: 136px;
   border-radius: var(--shape-card);
-  padding: 12px;
-  justify-content: space-between;
-  background-color: var(--card);
-  border-width: 0.5px;
-  border-style: solid;
-  border-color: var(--card-line);
+  overflow: hidden;
+  justify-content: flex-end;
 }
-.lib-smart-dot {
+.lib-smart-scrim {
   position: absolute;
-  right: 12px;
-  top: 12px;
-  width: 10px;
-  height: 10px;
-  border-radius: 5px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 84px;
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.7));
 }
 .lib-smart-name {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 10px;
   font-size: var(--fs-title-m);
   font-weight: 900;
-  color: var(--label);
+  color: #ffffff;
   letter-spacing: -0.3px;
 }
 .lib-smart-sub {

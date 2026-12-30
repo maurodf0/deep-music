@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
             <text class="dnp-info-k" :style="{ color: tone.text3 }">ALBUM</text>
             <text class="dnp-info-v dnp-link" @tap="openAlbum">{{ player.current.album.name }}</text>
           </template>
-          <text class="dnp-info-k" :style="{ color: tone.text3 }">ARTISTI</text>
+          <text class="dnp-info-k" :style="{ color: tone.text3 }">Artisti</text>
           <text class="dnp-info-v dnp-link" @tap="openArtist">{{ artistNames(player.current.artists, '') }}</text>
         </view>
       </view>
@@ -348,9 +348,9 @@ onBeforeUnmount(() => {
 }
 .dnp-info-k {
   margin-top: 16px;
-  font-size: var(--fs-label-s);
-  font-weight: 700;
-  letter-spacing: 1px;
+  font-size: var(--fs-label-m);
+  font-weight: 600;
+  letter-spacing: 0px;
 }
 .dnp-info-v {
   margin-top: 4px;
