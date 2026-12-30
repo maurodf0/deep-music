@@ -1,10 +1,10 @@
 /** Popup «Novità» dopo un aggiornamento. Funzioni pure (provate in app/test). */
 export interface NewsSlide {
   /** disegno della scheda (components/NewsArt.vue) */
-  art: 'download' | 'rules' | 'memory' | 'circle'
+  art: 'download' | 'rules' | 'memory' | 'circle' | 'party'
   title: string
   text: string
-  /** pagina da aprire per provare subito */
+  /** pagina da aprire per provare subito, oppure «together» per il foglio Ascolta insieme */
   to: string
   cta: string
 }

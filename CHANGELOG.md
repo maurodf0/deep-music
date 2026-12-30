@@ -4,6 +4,16 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.28.0
+
+- Serata con gli amici (in beta): mostri un QR, i tuoi amici lo inquadrano e propongono brani dal loro telefono, anche senza l'app. Tu li approvi con un tocco e vanno in coda. Si apre dal player, in «Ascolta insieme». È una funzione in prova: qualcosa può ancora non andare
+- Se la musica resta ferma in caricamento a metà brano, Deep riprende da sola dallo stesso punto (Android, PC, Mac e iPhone). Le reti lente ma attive non interrompono più il brano
+- Libreria: le playlist intelligenti hanno la copertina a tutta scheda
+- Playlist: l'invito agli amici è più discreto e lascia spazio ai brani
+- Statistiche: la scheda «La tua settimana» ha colori più tenui, e i titoletti sono più leggibili in tutta l'app
+- Quando qualcosa non si carica, il pulsante dice cosa succede: «Cerca di nuovo», «Ricarica la Home», «Ricarica i generi»
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.27.0
 
 - Scarico automatico: Deep tiene scaricati da sola i Mi piace, «In loop» e le playlist che scegli, solo con il Wi-Fi e mentre è aperta. I brani scaricati da te non li tocca mai. Si accende in Impostazioni → Ascolto → Spazio e scarico automatico

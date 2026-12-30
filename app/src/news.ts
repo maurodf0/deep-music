@@ -9,6 +9,12 @@ import type { NewsRelease } from './utils/news'
 
 export const NEWS: NewsRelease[] = [
   {
+    version: '0.28.0',
+    slides: [
+      { art: 'party', title: 'Serata con gli amici (beta)', text: 'Inquadrano il QR e propongono brani, anche senza l\u2019app. Tu li approvi.', to: 'together', cta: 'Provala' },
+    ],
+  },
+  {
     version: '0.27.0',
     slides: [
       { art: 'download', title: 'La tua musica, già scaricata', text: 'Con il Wi-Fi Deep tiene pronti da sola i brani che ami.', to: '/offline/space', cta: 'Accendi' },

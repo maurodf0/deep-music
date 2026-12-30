@@ -47,7 +47,7 @@ function next() {
 function tryIt(s: NewsSlide) {
   close()
   // il foglio esce, poi si cambia pagina
-  setTimeout(() => void router.push(s.to), 260)
+  setTimeout(() => (s.to === 'together' ? (ui.togetherOpen = true) : void router.push(s.to)), 260)
 }
 
 type Touch = { touches?: Array<{ pageX?: number; clientX?: number; x?: number }> }

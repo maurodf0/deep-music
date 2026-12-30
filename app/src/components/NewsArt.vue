@@ -66,6 +66,14 @@ const BARS = [0.92, 0.68, 0.44]
       <view class="na-abs na-badge na-badge--s" :style="{ left: '248px', top: '84px', backgroundColor: c.primary }"><Icon name="edit" :size="20" :color="c.onPrimary" /></view>
     </template>
 
+    <!-- il QR da inquadrare e il brano proposto -->
+    <template v-else-if="art === 'party'">
+      <view class="na-abs na-qr na-tilt-l" style="left: 44px; top: 34px"><Icon name="qr" :size="92" color="#0b0b10" /></view>
+      <view class="na-abs na-tilt-r" style="left: 164px; top: 62px"><Artwork :src="covers[0].artwork" :seed="covers[0].id" :size="100" :radius="20" /></view>
+      <view class="na-abs na-badge" :style="{ left: '222px', top: '134px', backgroundColor: c.primary }"><Icon name="plus" :size="26" :color="c.onPrimary" /></view>
+      <view class="na-abs row na-chip" :style="{ left: '26px', top: '150px', backgroundColor: c.surfaceContainerHighest }"><text class="na-chip-t" :style="{ color: c.onSurface, marginLeft: '0px' }">Beta</text></view>
+    </template>
+
     <!-- il brano di un amico, il cuore e la classifica -->
     <template v-else>
       <view class="na-abs" style="left: 34px; top: 40px"><Artwork :src="covers[2].artwork" :seed="covers[2].id" :size="116" :radius="22" /></view>
@@ -106,6 +114,14 @@ const BARS = [0.92, 0.68, 0.44]
   border-radius: 28px;
   align-items: center;
   justify-content: center;
+}
+.na-qr {
+  width: 120px;
+  height: 120px;
+  border-radius: 22px;
+  align-items: center;
+  justify-content: center;
+  background-color: #ffffff;
 }
 .na-badge--s {
   width: 42px;
