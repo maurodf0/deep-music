@@ -443,11 +443,11 @@ function openShare() {
           </view>
 
           <!-- playlist con gli amici: chi c'è e il link per invitare -->
-          <view v-if="kind === 'local' && localPlaylist" class="row cp-shared" :style="{ backgroundColor: surface.chipBg }" @tap="inviteFriends">
+          <view v-if="kind === 'local' && localPlaylist" class="row cp-shared" @tap="inviteFriends">
             <Icon name="together" :size="20" :color="surface.chipText" />
             <view class="fill cp-shared-text">
               <text class="cp-shared-t" :style="{ color: surface.chipText }">{{ localPlaylist.shared ? 'Playlist con gli amici' : 'Falla insieme agli amici' }}</text>
-              <text class="cp-shared-s" text-maxline="1" :style="{ color: surface.chipText }">{{ sharedSub }}</text>
+              <text v-if="localPlaylist.shared" class="cp-shared-s" text-maxline="1" :style="{ color: surface.chipText }">{{ sharedSub }}</text>
             </view>
             <text class="cp-shared-cta" :style="{ color: surface.chipText }">{{ sharing ? '…' : 'Invita' }}</text>
           </view>
@@ -515,16 +515,15 @@ function openShare() {
 <style>
 .cp-shared {
   align-items: center;
-  margin: 24px 20px 12px 20px;
-  padding: 12px 16px;
-  border-radius: var(--shape-card);
+  margin: 20px 20px 4px 20px;
+  padding: 4px 4px;
 }
 .cp-shared-text {
   margin-left: 12px;
 }
 .cp-shared-t {
-  font-size: var(--fs-body-l);
-  font-weight: 700;
+  font-size: var(--fs-body-m);
+  font-weight: 600;
 }
 .cp-shared-s {
   font-size: var(--fs-body-s);

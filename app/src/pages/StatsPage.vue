@@ -154,7 +154,7 @@ const weekLines = computed(() => {
 })
 const weekCard = computed(() => {
   const [a, b] = prefs.accent.colors
-  return { backgroundImage: `linear-gradient(135deg, ${rgba(a, 0.38)} 0%, ${rgba(b ?? a, 0.14)} 55%, ${rgba(b ?? a, 0.06)} 100%)`, backgroundColor: prefs.scheme.surfaceContainerHigh }
+  return { backgroundImage: `linear-gradient(135deg, ${rgba(a, 0.16)} 0%, ${rgba(b ?? a, 0.08)} 100%)`, backgroundColor: prefs.scheme.surfaceContainerHigh }
 })
 function shareWeek() {
   const w = weekRecap.value
