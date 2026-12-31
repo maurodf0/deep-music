@@ -556,7 +556,8 @@ app.get('/api/search', async (c) => {
     const [res, songsRes, artistsRes]: Node[] = await Promise.all([
       yt.music.search(q),
       yt.music.search(q, { type: 'song' }).catch(() => null),
-      yt.music.search(q, { type: 'artist' }).catch(() => null),
+      // un errore passeggero qui nascondeva gli artisti per 30 minuti: si riprova una volta
+      yt.music.search(q, { type: 'artist' }).catch(() => yt.music.search(q, { type: 'artist' }).catch(() => null)),
     ])
     const out: SearchResults = { query: q, songs: [], videos: [], albums: [], artists: [], playlists: [] }
     const seen = new Set<string>()
@@ -599,11 +600,27 @@ app.get('/api/search', async (c) => {
     // e, in cima, l'artista in evidenza. Gli omonimi poco seguiti e i profili
     // dei canali (non sono artisti musicali) restano in fondo.
     for (const sec of (artistsRes?.contents ?? []) as Node[]) for (const n of sec.contents ?? []) add(n)
-    const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')
+    // Confronto tra nomi senza accenti e maiuscole, valido per ogni alfabeto
+    // (prima il cirillico, il giapponese ecc. diventavano stringhe vuote e
+    // gli artisti venivano scartati come «omonimi»).
+    const norm = (v: string) => v.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, '')
+    // Gli artisti mostrati nei suggerimenti devono trovarsi anche nei risultati
+    const fromSuggest = await yt.music
+      .getSearchSuggestions(q)
+      .then((secs: Node[]) => secs.flatMap((sec) => (sec.contents ?? []) as Node[]).filter((n) => n.type !== 'SearchSuggestion'))
+      .catch(() => [] as Node[])
+    for (const n of fromSuggest) {
+      const it = toShelfItem(n)
+      if (it?.type === 'collection' && it.collection.kind === 'artist') add(n)
+    }
     const topArtist = out.top?.type === 'collection' && out.top.collection.kind === 'artist' ? out.top.collection : null
     const isProfile = (a: CollectionCard) => /^(profilo|profile|canale|channel)\b/i.test(a.subtitle ?? '')
     let artists = out.artists.filter((a) => !(topArtist && a.id !== topArtist.id && norm(a.title) === norm(topArtist.title)))
     artists = [...artists.filter((a) => !isProfile(a)), ...artists.filter(isProfile)]
+    // il nome identico a quanto scritto viene prima di tutto il resto (stabile)
+    const nq = norm(q)
+    const exact = (a: CollectionCard) => norm(a.title) === nq && !isProfile(a)
+    if (nq) artists = [...artists.filter(exact), ...artists.filter((a) => !exact(a))]
     if (topArtist) artists = [topArtist, ...artists.filter((a) => a.id !== topArtist.id)]
     out.artists = artists
     if (out.top?.type === 'track') await fixArtworks([out.top.track])
