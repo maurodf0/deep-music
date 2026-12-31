@@ -4,6 +4,13 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
+## 0.28.1
+
+- Ricerca: i risultati tornano quelli giusti. Con l'account collegato YouTube poteva togliere i brani espliciti e mostrarne altri che non c'entravano; ora Deep cerca in tutto il catalogo, anche quando importi una playlist o usi «Che brano è?»
+- Ricerca: gli artisti che vedi mentre scrivi ci sono anche nei risultati, chi ha proprio il nome cercato è in cima e si trovano anche i nomi in altri alfabeti
+- Widget: torna la copertina del brano in ascolto, anche quando la musica continua con l'app chiusa
+- Questo aggiornamento installa anche la parte nativa dell'app
+
 ## 0.28.0
 
 - Serata con gli amici (in beta): mostri un QR, i tuoi amici lo inquadrano e propongono brani dal loro telefono, anche senza l'app. Tu li approvi con un tocco e vanno in coda. Si apre dal player, in «Ascolta insieme». È una funzione in prova: qualcosa può ancora non andare
