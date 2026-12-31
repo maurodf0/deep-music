@@ -14,7 +14,7 @@ import { fixArtworks } from './artwork.js'
 import { matchTrack, overlap, type ForeignTrack } from './import.js'
 import type { ForeignLibrary } from './libraryfile.js'
 import { toCollection } from './normalize.js'
-import { getYT } from './yt.js'
+import { searchMusic } from './yt.js'
 
 const DIR = path.join(process.env.DATA_DIR ?? path.resolve('data'), 'import')
 const FILE = path.join(DIR, 'job.json')
@@ -58,8 +58,7 @@ function save() {
 
 /** Il primo risultato che è davvero quell'album o quell'artista. */
 async function findCard(query: string, kind: 'album' | 'artist', title: string, by = ''): Promise<CollectionCard | null> {
-  const yt = await getYT()
-  const res: any = await yt.music.search(query, { type: kind })
+  const res: any = await searchMusic(query, kind)
   for (const sec of (res?.contents ?? []) as any[]) {
     for (const n of (sec.contents ?? []) as any[]) {
       const c = toCollection(n)

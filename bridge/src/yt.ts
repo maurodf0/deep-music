@@ -82,6 +82,24 @@ export function resetYTAnon() {
 }
 
 /**
+ * Ricerca nel catalogo, senza account. Con l'account collegato YouTube applica
+ * alla ricerca le sue impostazioni: con la «modalità con restrizioni» i brani
+ * espliciti spariscono dai risultati (i suggerimenti invece li mostrano) e al
+ * loro posto escono brani che non c'entrano. Se la sessione anonima non
+ * risponde si ripiega su quella con l'account.
+ */
+export async function searchMusic(query: string, type?: 'song' | 'album' | 'artist') {
+  const run = async (session: Promise<Innertube>) => (await session).music.search(query, type ? { type } : undefined)
+  try {
+    return await run(getYTAnon())
+  } catch (err) {
+    if (!getCookie()) throw err
+    console.warn('[search] sessione anonima:', err instanceof Error ? err.message : err)
+    return run(getYT())
+  }
+}
+
+/**
  * Sessione anonima completamente nuova: anche i dati salvati su disco
  * (visitor data) vengono buttati. Serve quando YouTube blocca a metà file
  * tutti i client: di solito è la sessione, non il brano.

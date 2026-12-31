@@ -49,7 +49,7 @@ import * as lastfm from './lastfm.js'
 import { listCode, newListCode, pullOps, pushOps, type SharedOp } from './sharedlist.js'
 import { recognizeFile, recognizeStatus, setRecognizeToken } from './recognize.js'
 import { enforceLimits, enqueue, isOffline, listOffline, setOfflineSettings, offlineLoudness, offlineLyrics, offlineMime, removeOffline, serveOffline, setLyricsFetcher } from './offline.js'
-import { getYT, resetYT } from './yt.js'
+import { getYT, resetYT, searchMusic } from './yt.js'
 import { applyUpdate, apkProgress, checkUpdate, downloadApk, markBootHealthy } from './update.js'
 import { importSpotify, importText } from './import.js'
 import { announceTvs, listTvs, pairTv, removeTv, renameTv, trustedRequests, tvAllowed, tvByToken, TV_CORS } from './tv.js'
@@ -523,12 +523,11 @@ app.get('/api/search/lyrics', async (c) => {
   if (q.length < 8) return c.json({ results: [] })
   const data = await cached(`lyricsearch:${q.toLowerCase()}`, HOUR, async () => {
     const found = await searchByLyrics(q)
-    const yt = await getYT()
     const results = (
       await Promise.all(
         found.map(async (f) => {
           try {
-            const res: Node = await yt.music.search(`${f.title} ${f.artist}`, { type: 'song' })
+            const res: Node = await searchMusic(`${f.title} ${f.artist}`, 'song')
             const node = res.contents?.flatMap((s: Node) => s.contents ?? [])[0]
             const track = node ? toTrack(node) : null
             return track ? { track, line: f.line } : null
@@ -550,13 +549,12 @@ app.get('/api/search', async (c) => {
   const q = (c.req.query('q') ?? '').trim()
   if (!q) return c.json({ error: 'q mancante' }, 400)
   const data = await cached(`search:${q.toLowerCase()}`, 30 * MIN, async (): Promise<SearchResults> => {
-    const yt = await getYT()
     // La ricerca generica omette spesso artista/album dei brani: quella filtrata
     // per "song" li ha completi, quindi le facciamo in parallelo.
     const [res, songsRes, artistsRes]: Node[] = await Promise.all([
-      yt.music.search(q),
-      yt.music.search(q, { type: 'song' }).catch(() => null),
-      yt.music.search(q, { type: 'artist' }).catch(() => null),
+      searchMusic(q),
+      searchMusic(q, 'song').catch(() => null),
+      searchMusic(q, 'artist').catch(() => null),
     ])
     const out: SearchResults = { query: q, songs: [], videos: [], albums: [], artists: [], playlists: [] }
     const seen = new Set<string>()
@@ -780,8 +778,7 @@ app.post('/api/backup/restore', async (c) => {
 /** Numero tra "•" e "ascoltatori" nel sottotitolo del risultato artista ("36,2 Mln"). */
 async function monthlyListeners(artistId: string, name: string): Promise<string | undefined> {
   try {
-    const yt = await getYT()
-    const res: Node = await yt.music.search(name, { type: 'artist' })
+    const res: Node = await searchMusic(name, 'artist')
     for (const sec of (res?.contents ?? []) as Node[]) {
       for (const n of (sec.contents ?? []) as Node[]) {
         if ((n.id ?? n.endpoint?.payload?.browseId) !== artistId) continue
@@ -1014,8 +1011,7 @@ app.post('/api/friends/week', async (c) => {
 
 /* ------------------------------------------------------ ascolta insieme */
 setPartySearcher(async (q) => {
-  const yt = await getYT()
-  const res: Node = await yt.music.search(q, { type: 'song' })
+  const res: Node = await searchMusic(q, 'song')
   const out: Track[] = []
   for (const s of res?.contents ?? []) for (const n of s.contents ?? []) {
     const t = toTrack(n)

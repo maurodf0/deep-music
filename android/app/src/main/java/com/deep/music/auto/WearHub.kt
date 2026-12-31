@@ -71,7 +71,7 @@ class WearHub : WearableListenerService() {
                 .put("id", p.currentMediaItem?.mediaId ?: "")
                 .put("title", m.title?.toString() ?: "")
                 .put("artist", m.artist?.toString() ?: "")
-                .put("art", m.artworkUri?.toString() ?: "")
+                .put("art", ArtProvider.webUrl(m.artworkUri) ?: "")
                 .put("playing", p.isPlaying)
                 .put("pos", p.currentPosition.coerceAtLeast(0))
                 .put("dur", p.duration.takeIf { it > 0 } ?: 0)

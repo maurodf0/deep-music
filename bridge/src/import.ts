@@ -16,7 +16,7 @@ import { fixArtworks } from './artwork.js'
 import { cached, HOUR } from './cache.js'
 import { fold } from './fold.js'
 import { toTrack } from './normalize.js'
-import { getYT } from './yt.js'
+import { searchMusic } from './yt.js'
 
 type Node = any
 
@@ -164,9 +164,8 @@ function scoreOne(f: ForeignTrack, t: Track): number {
 export function matchTrack(f: ForeignTrack): Promise<Track | null> {
   const key = `match:${clean(f.artist)}|${clean(f.title)}|${f.duration ?? ''}`
   return cached(key, 24 * HOUR, async () => {
-    const yt = await getYT()
     const q = `${f.title} ${f.artist.split(',')[0]}`.trim()
-    const res: Node = await yt.music.search(q, { type: 'song' })
+    const res: Node = await searchMusic(q, 'song')
     const found: Track[] = []
     for (const sec of (res?.contents ?? []) as Node[]) {
       for (const n of (sec.contents ?? []) as Node[]) {

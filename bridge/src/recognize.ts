@@ -13,7 +13,7 @@ import path from 'node:path'
 import type { Track } from '../../shared/music.js'
 import { toTrack } from './normalize.js'
 import { seal, unseal } from './secret.js'
-import { getYT } from './yt.js'
+import { searchMusic } from './yt.js'
 
 const DIR = process.env.DATA_DIR ?? path.resolve('data')
 const FILE = path.join(DIR, 'recognize.json')
@@ -71,8 +71,7 @@ export async function recognizeFile(file: string): Promise<Recognized | null> {
   if (!r?.title || !r.artist) return null
   const out: Recognized = { title: r.title, artist: r.artist, album: r.album }
   try {
-    const yt = await getYT()
-    const s: any = await yt.music.search(`${r.artist} ${r.title}`, { type: 'song' })
+    const s: any = await searchMusic(`${r.artist} ${r.title}`, 'song')
     for (const shelf of s?.contents ?? []) {
       for (const n of shelf.contents ?? []) {
         const tr = toTrack(n)

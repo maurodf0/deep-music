@@ -17,7 +17,7 @@ import path from 'node:path'
 import type { AlbumRef, ArtistRef, Track } from '../../shared/music.js'
 import { cached, HOUR } from './cache.js'
 import { artworkOf, toTrack } from './normalize.js'
-import { getYT } from './yt.js'
+import { getYT, searchMusic } from './yt.js'
 
 type Node = any
 const DAY = 24 * HOUR
@@ -102,11 +102,10 @@ async function resolve(track: Track): Promise<Entry> {
   const dash = cleanTitle(track.title).match(/^(.+?)\s+[-–]\s+(.+)$/)
   if (dash) candidates.unshift({ title: dash[2], artists: [{ name: dash[1] }, ...track.artists] })
 
-  const yt = await getYT()
   for (const c of candidates) {
     const artist = c.artists[0]?.name ?? ''
     if (!artist) continue
-    const res: Node = await yt.music.search(`${c.title} ${artist}`, { type: 'song' })
+    const res: Node = await searchMusic(`${c.title} ${artist}`, 'song')
     const songs = (res.contents ?? []).flatMap((s: Node) => s.contents ?? []).slice(0, 6)
     for (const n of songs) {
       const t = toTrack(n)

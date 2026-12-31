@@ -22,6 +22,13 @@ class ArtProvider : ContentProvider() {
             return Uri.Builder().scheme("content").authority(AUTHORITY)
                 .appendPath("img").appendQueryParameter("u", url).build()
         }
+
+        /** Indirizzo web della copertina: quello dentro il content:// oppure l'indirizzo stesso. */
+        fun webUrl(uri: Uri?): String? {
+            if (uri == null) return null
+            val url = if (uri.authority == AUTHORITY) uri.getQueryParameter("u") else uri.toString()
+            return url?.takeIf { it.startsWith("http") }
+        }
     }
 
     override fun onCreate() = true
