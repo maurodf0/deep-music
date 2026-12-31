@@ -36,6 +36,7 @@ import { blendStatus, joinBlend, startBlend, type Taste } from './blend.js'
 import { addFriend, friendsStatus, newFriendCode, sendHeart, shareDay, shareNow, shareWeek, type FriendTrack, type WeekShare } from './friends.js'
 import { artworkOf, isPodcastShow, text, toCollection, upscale, toMood, toShelf, toShelfItem, toTrack } from './normalize.js'
 import { fixArtworks, preferSongCounterpart } from './artwork.js'
+import { fold } from './fold.js'
 import { artistGenres } from './genre.js'
 import { getPalette, loadPalette } from './palette.js'
 import { keepData } from './shrink.js'
@@ -551,10 +552,16 @@ app.get('/api/search', async (c) => {
   const data = await cached(`search:${q.toLowerCase()}`, 30 * MIN, async (): Promise<SearchResults> => {
     // La ricerca generica omette spesso artista/album dei brani: quella filtrata
     // per "song" li ha completi, quindi le facciamo in parallelo.
-    const [res, songsRes, artistsRes]: Node[] = await Promise.all([
+    const [res, songsRes, artistsRes, fromSuggest]: Node[] = await Promise.all([
       searchMusic(q),
       searchMusic(q, 'song').catch(() => null),
-      searchMusic(q, 'artist').catch(() => null),
+      // un errore passeggero qui nascondeva gli artisti per 30 minuti: si riprova una volta
+      searchMusic(q, 'artist').catch(() => searchMusic(q, 'artist').catch(() => null)),
+      // stessa sessione di /api/suggest: gli artisti mostrati lì devono trovarsi anche nei risultati
+      getYT()
+        .then((yt) => yt.music.getSearchSuggestions(q))
+        .then((secs: Node[]) => secs.flatMap((sec) => (sec.contents ?? []) as Node[]).filter((n) => n.type !== 'SearchSuggestion'))
+        .catch(() => [] as Node[]),
     ])
     const out: SearchResults = { query: q, songs: [], videos: [], albums: [], artists: [], playlists: [] }
     const seen = new Set<string>()
@@ -597,11 +604,23 @@ app.get('/api/search', async (c) => {
     // e, in cima, l'artista in evidenza. Gli omonimi poco seguiti e i profili
     // dei canali (non sono artisti musicali) restano in fondo.
     for (const sec of (artistsRes?.contents ?? []) as Node[]) for (const n of sec.contents ?? []) add(n)
-    const norm = (v: string) => v.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '')
+    // Confronto tra nomi senza accenti e maiuscole, valido per ogni alfabeto
+    // (prima il cirillico, il giapponese ecc. diventavano stringhe vuote e
+    // gli artisti venivano scartati come «omonimi»). Niente \p{…} né
+    // normalize: il Node del telefono non ha ICU.
+    const norm = (v: string) => fold(v).replace(/[^a-z0-9\u0370-\u1fff\u3005\u3040-\ufefe]+/g, '')
+    for (const n of fromSuggest) {
+      const it = toShelfItem(n)
+      if (it?.type === 'collection' && it.collection.kind === 'artist') add(n)
+    }
     const topArtist = out.top?.type === 'collection' && out.top.collection.kind === 'artist' ? out.top.collection : null
     const isProfile = (a: CollectionCard) => /^(profilo|profile|canale|channel)\b/i.test(a.subtitle ?? '')
-    let artists = out.artists.filter((a) => !(topArtist && a.id !== topArtist.id && norm(a.title) === norm(topArtist.title)))
+    let artists = out.artists.filter((a) => !(topArtist && a.id !== topArtist.id && norm(a.title) !== '' && norm(a.title) === norm(topArtist.title)))
     artists = [...artists.filter((a) => !isProfile(a)), ...artists.filter(isProfile)]
+    // il nome identico a quanto scritto viene prima di tutto il resto (stabile)
+    const nq = norm(q)
+    const exact = (a: CollectionCard) => norm(a.title) === nq && !isProfile(a)
+    if (nq) artists = [...artists.filter(exact), ...artists.filter((a) => !exact(a))]
     if (topArtist) artists = [topArtist, ...artists.filter((a) => a.id !== topArtist.id)]
     out.artists = artists
     if (out.top?.type === 'track') await fixArtworks([out.top.track])
