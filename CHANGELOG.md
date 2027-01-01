@@ -4,14 +4,14 @@ Ogni versione pubblicata qui arriva nell'app: all'apertura compare un avviso
 con queste note e il pulsante «Aggiorna». Formato: un titolo `## x.y.z — data`
 seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 
-## 0.28.1
+## 0.28.1 — 2026-12-31
 
 - Ricerca: i risultati tornano quelli giusti. Con l'account collegato YouTube poteva togliere i brani espliciti e mostrarne altri che non c'entravano; ora Deep cerca in tutto il catalogo, anche quando importi una playlist o usi «Che brano è?»
 - Ricerca: gli artisti che vedi mentre scrivi ci sono anche nei risultati, chi ha proprio il nome cercato è in cima e si trovano anche i nomi in altri alfabeti
 - Widget: torna la copertina del brano in ascolto, anche quando la musica continua con l'app chiusa
 - Questo aggiornamento installa anche la parte nativa dell'app
 
-## 0.28.0
+## 0.28.0 — 2026-12-30
 
 - Serata con gli amici (in beta): mostri un QR, i tuoi amici lo inquadrano e propongono brani dal loro telefono, anche senza l'app. Tu li approvi con un tocco e vanno in coda. Si apre dal player, in «Ascolta insieme». È una funzione in prova: qualcosa può ancora non andare
 - Se la musica resta ferma in caricamento a metà brano, Deep riprende da sola dallo stesso punto (Android, PC, Mac e iPhone). Le reti lente ma attive non interrompono più il brano
@@ -21,7 +21,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Quando qualcosa non si carica, il pulsante dice cosa succede: «Cerca di nuovo», «Ricarica la Home», «Ricarica i generi»
 - Questo aggiornamento installa anche la parte nativa dell'app
 
-## 0.27.0
+## 0.27.0 — 2026-12-27
 
 - Scarico automatico: Deep tiene scaricati da sola i Mi piace, «In loop» e le playlist che scegli, solo con il Wi-Fi e mentre è aperta. I brani scaricati da te non li tocca mai. Si accende in Impostazioni → Ascolto → Spazio e scarico automatico
 - Playlist con regole: in Libreria tocca + e scegli cosa vuoi, per esempio «Mi piace che non ascolto da 3 mesi». La playlist si riempie e si aggiorna da sola
@@ -35,11 +35,11 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Mac, Windows e iPhone: nel sondaggio e nell'importazione da un elenco il testo che scrivi ora viene preso davvero
 - Questo aggiornamento installa anche la parte nativa dell'app
 
-## 0.26.1
+## 0.26.1 — 2026-12-24
 
 - Corretta la musica che non partiva su alcuni brani (soprattutto su Windows): quando YouTube rifiuta il formato più fedele, Deep passa subito a quello standard invece di fermarsi
 
-## 0.26.0
+## 0.26.0 — 2026-12-22
 
 - Porta in Deep tutta la tua libreria di Spotify in un colpo: playlist, brani preferiti, album e artisti, dal file con i tuoi dati che ti manda Spotify. In Libreria → «Porta qui la tua musica» una guida spiega come fare; l'importazione può continuare in background, anche ad app chiusa. Vanno bene anche gli elenchi CSV di altri servizi
 - Quello che riascolti parte subito, anche senza rete: Deep tiene pronti gli ultimi brani ascoltati (quanto spazio usare lo scegli in Impostazioni → Ascolto → Spazio)
@@ -54,17 +54,17 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Corrette le maiuscole dopo le lettere accentate nei mix con un amico
 - Questo aggiornamento installa anche la parte nativa dell'app
 
-## 0.25.2
+## 0.25.2 — 2026-12-22
 
 - Android Auto: la copertina si vede anche quando il brano parte dall'auto
 
-## 0.25.1
+## 0.25.1 — 2026-12-21
 
 - Aprendo un album, una playlist o un artista, copertina e titolo compaiono subito e restano: si aspetta solo l'elenco dei brani
 - Le prime playlist e album della Home si preparano da soli
 - Le pagine già viste si riaprono subito, anche dopo aver chiuso l'app
 
-## 0.25.0
+## 0.25.0 — 2026-12-21
 
 - Statistiche e libreria non si azzerano più se all'avvio il motore tarda a rispondere
 - Interfaccia rifinita: margini, contrasto, testi, fogli e impostazioni più ordinati; meno avvisi, sempre in basso; titolo del player leggibile anche sulle copertine chiare
@@ -75,23 +75,23 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Home: scorrendo di lato tra i brani non si mette più per sbaglio un brano in coda (nelle liste il gesto resta)
 - Caricamenti più rapidi: copertine dei brani vicini e pagine di album, artisti e playlist preparate in anticipo; nel player la copertina precedente resta finché arriva la nuova
 
-## 0.24.15
+## 0.24.15 — 2026-12-13
 
 - Android Auto: se il decoder audio si blocca («MediaCodecAudioRenderer error») l'app prova un decoder di riserva e riprende da sola dallo stesso punto, invece di fermarsi con l'errore
 
-## 0.24.14
+## 0.24.14 — 2026-12-11
 
 - Mac e Windows: i clic non vanno più persi se il mouse si muove un poco mentre premi, i pulsanti si illuminano al passaggio del mouse, la barra spaziatrice mette in pausa e riprende, Ctrl/Cmd + frecce cambiano brano
 - Libreria e pagina artista: i pulsanti tondi affiancati non sono più attaccati
 - Cerca: la griglia di mood e generi è allineata ai bordi della pagina
 
-## 0.24.13
+## 0.24.13 — 2026-12-11
 
 - I fogli che si aprono dal basso (come «Crea» in Libreria) non finiscono più sotto il mini player e la barra di navigazione: mentre sono aperti, mini player e barra si fanno da parte
 - Mac e Windows: un clic sulla barra di avanzamento ora salta davvero a quel punto, e minuti e secondi si aggiornano
 - Mac e Windows: più spazio sopra i comandi di riproduzione nella barra in basso
 
-## 0.24.12
+## 0.24.12 — 2026-12-11
 
 - Riproduzione tra dispositivi come Spotify Connect: dal telefono comandi la musica che suona su un altro dispositivo, con «Ascolta qui» la sposti su quello che hai in mano, e se il dispositivo sparisce la riproduzione riprende dove era rimasta
 - Impostazioni → Aspetto più semplice: meno opzioni doppie e scelte chiare al posto degli interruttori. «Barra di avanzamento» (Linea, Ondulata, Profilo), «Colori animati» (Accesi, Spenti) e «Comandi» (Normali, Essenziali, In capsula)
@@ -100,7 +100,7 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - In riproduzione: la striscia «Dopo» è opaca, più ariosa e non tocca più il titolo; i pulsanti tondi accanto al titolo non hanno più il bordo nero; i titoli lunghi restano più grandi e vanno a capo
 - Rifiniture: in Home meno vuoto sotto «Ascolta subito», in Impostazioni riepiloghi più leggibili, nelle Statistiche le tessere hanno tutte la stessa misura e dicono «giorni» per intero
 
-## 0.24.11
+## 0.24.11 — 2026-12-11
 
 - Nelle liste scorri un brano verso destra per metterlo in riproduzione dopo quello attuale
 - Menu del brano: nuova voce «Crediti e info» con autori, etichetta e data di uscita, quando YouTube Music li pubblica
@@ -109,53 +109,53 @@ seguito da un elenco puntato (una voce per riga, in linguaggio semplice).
 - Vibrazione leggera su Mi piace, play/pausa e sul tocco di un brano, con interruttore in Aspetto
 - Schermata «In riproduzione»: copertina in stile Apple Music, ombra colorata sotto la copertina (opzione), sfondo a macchie di colore (opzione), testi a tutto schermo (opzione) e una striscia «Dopo» con il brano successivo negli ultimi secondi
 
-## 0.24.10
+## 0.24.10 — 2026-12-11
 
 - Nuova opzione in Impostazioni → Aspetto: «Mini player semitrasparente», che lascia intravedere la pagina sotto il mini player
 - Schermata «In riproduzione» con uno sfondo sfumato a più colori, preso dalla copertina
 
-## 0.24.9
+## 0.24.9 — 2026-12-09
 
 - Pagine vuote risolte davvero: con l'emulatore abbiamo trovato la causa. Libreria e altre pagine usavano una funzione per ordinare i nomi con gli accenti che il motore JavaScript di Android non ha: la pagina andava in errore al primo disegno e restava solo lo sfondo. Ora l'ordinamento usa una versione nostra che funziona ovunque
 - Niente più frecce e pulsanti di altre pagine sopra quella aperta: su Android restavano disegnati anche quando la loro pagina era nascosta, e coprivano le informazioni senza funzionare
 - Nuove animazioni tra le pagine, più morbide: la pagina nuova non lampeggia più piena prima di entrare, e i suoi blocchi salgono e si accendono uno dopo l'altro
 - Più spazio tra le playlist di Natale e il riquadro «Usa Deep anche sul computer»
 
-## 0.24.8
+## 0.24.8 — 2026-12-09
 
 - Pagine vuote (Libreria, «Personalizza Home» e altre): una pagina nuova ora nasce nascosta e compare solo quando è costruita del tutto; intanto resta a schermo quella di prima, così non si vede mai lo sfondo vuoto. È lo stesso percorso che già funzionava sempre: una pagina pronta che torna visibile
 - Apertura più tranquilla: la Home e le playlist di Natale restano salvate sul telefono e compaiono subito, invece di arrivare dopo qualche secondo spingendo giù tutta la pagina
 - Nuova voce in Impostazioni → Aiuto e info → «Diagnostica pagine»: se una pagina resta vuota, condividi il registro e capiamo esattamente cosa è successo
 
-## 0.24.7
+## 0.24.7 — 2026-12-09
 
 - Basta pagine vuote cambiando pagina (per esempio da Cerca a Libreria, o tornando alla Home): trovata la causa vera. Lasciando una pagina, Deep la staccava dallo schermo per tenerla in memoria e poi la riattaccava; su Android questo spostamento a volte faceva sparire tutto il disegno della pagina. Ora ogni pagina viene creata una volta e resta al suo posto: cambiare pagina vuol dire solo mostrarla o nasconderla, quindi non può più restare vuota
 - Nuova animazione di cambio pagina, più morbida: tra le tab una dissolvenza incrociata in cui la pagina nuova affiora appena; entrando in un album, un artista o le impostazioni la pagina scivola dolcemente da destra, e tornando indietro fa il percorso inverso
 
-## 0.24.6
+## 0.24.6 — 2026-12-09
 
 - Pagine vuote o lente a comparire: con il colore dalla copertina, a ogni brano nuovo tutte le pagine venivano buttate e ricostruite da zero, e sul telefono la ricostruzione a volte restava vuota o impiegava più di un secondo. Ora le pagine restano in memoria e prendono il colore nuovo da sole
 - In Impostazioni, «Aiuto e info» mostra la versione davvero in uso (prima quella dell'app installata, ferma all'ultimo APK)
 
-## 0.24.5
+## 0.24.5 — 2026-12-09
 
 - Niente più schermo vuoto tra una tab e l'altra: la pagina nuova sostituisce subito la vecchia, con un'entrata leggera che parte già visibile. Prima la vecchia usciva del tutto e la nuova arrivava solo dopo, e nel mezzo si vedeva solo lo sfondo
 
-## 0.24.4
+## 0.24.4 — 2026-12-09
 
 - Pagine vuote cambiando tab (Home, Libreria e altre): su Android la pagina appena creata con l'animazione d'entrata a volte non veniva disegnata. Ora le pagine hanno sempre un contenitore vero e compaiono subito
 - La Home torna a restare in memoria: tornandoci è di nuovo istantanea e mantiene la posizione
 
-## 0.24.3
+## 0.24.3 — 2026-12-09
 
 - Home vuota tornando indietro: la Home non si tiene più in memoria e si ricrea ogni volta che ci torni, come all'avvio. Il problema nasceva quando la Home veniva rimessa al suo posto dopo un cambio di colore
 - Tornata l'animazione di cambio pagina della 0.24.1
 
-## 0.24.2
+## 0.24.2 — 2026-12-09
 
 - Home vuota tornando indietro: tolta la transizione tra le pagine che su alcuni telefoni non finiva e lasciava la pagina nuova fuori dallo schermo. Ora la pagina nuova entra con un'animazione semplice che finisce sempre con la pagina visibile
 
-## 0.24.1
+## 0.24.1 — 2026-12-09
 
 - Corretta la Home che a volte restava vuota tornando indietro da un'altra pagina
 - «Che brano è?»: Deep si mette in pausa anche se il brano sta ancora caricando, e resta in pausa per tutto l'ascolto

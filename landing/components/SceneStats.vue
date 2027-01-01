@@ -19,8 +19,8 @@ const total = DAYS.reduce((a, x) => a + x.m, 0)
   <section id="statistiche" ref="el" class="scene wrap" :class="{ 'scene--on': grown }">
     <div class="scene-text" data-reveal>
       <h2 class="display scene-h">I tuoi ascolti, contati davvero.</h2>
-      <p class="lead">Ogni settimana una scheda con il tempo passato in musica, l’artista e il brano che hai ascoltato di più e il giorno con più musica. A fine anno c’è Deep Rewind, un riepilogo da sfogliare che suona mentre lo guardi.</p>
-      <p class="sub note">Un ascolto conta dopo 30 secondi. Tutto resta sui tuoi dispositivi.</p>
+      <p class="lead">Ogni settimana una scheda con il tempo passato in musica, l’artista e il brano che hai ascoltato di più e il giorno con più musica. A fine anno c’è Deep Rewind, un riepilogo da sfogliare che suona mentre lo guardi, e durante l’anno i traguardi da raggiungere.</p>
+      <p class="sub note">Un ascolto conta dopo 30 secondi. I tuoi ascolti restano sui tuoi dispositivi, se non scegli tu di condividerli.</p>
     </div>
 
     <div class="card" data-reveal style="--d: 120ms">

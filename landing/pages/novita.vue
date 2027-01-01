@@ -17,11 +17,11 @@ useHead({ title: 'Novità · Deep Music' })
         <div class="rel-h">
           <span class="rel-dot"><Shape :name="i === 0 ? 'cookie9' : 'circle'" size="100%" color="var(--md-primary)" :spin="i === 0 ? 30 : 0" /></span>
           <h2 class="display rel-v">{{ r.version }}</h2>
-          <span v-if="i === 0" class="rel-new">Ultima</span>
-          <time class="sub rel-d" :datetime="r.date">{{ giorno(r.date) }}</time>
+          <span v-if="i === 0" class="tag">Ultima</span>
+          <time v-if="r.date" class="sub rel-d" :datetime="r.date">{{ giorno(r.date) }}</time>
         </div>
         <ul class="rel-l">
-          <li v-for="(it, j) in r.items" :key="j"><b v-if="it.lead">{{ it.lead }}. </b>{{ it.rest }}</li>
+          <li v-for="(it, j) in r.items" :key="j"><b v-if="it.lead">{{ it.lead }}: </b>{{ it.rest }}</li>
         </ul>
       </li>
     </ol>
@@ -38,7 +38,6 @@ useHead({ title: 'Novità · Deep Music' })
 .rel-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; align-content: start; }
 .rel-dot { width: 22px; height: 22px; }
 .rel-v { font-size: clamp(32px, 3.6vw, 48px); }
-.rel-new { padding: 4px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; background: var(--md-primary); color: var(--md-on-primary); }
 .rel-d { flex-basis: 100%; font-size: 15px; }
 .rel-l { margin: 0; padding-left: 20px; display: grid; gap: 14px; max-width: 70ch; }
 .rel-l li::marker { color: var(--md-primary); }

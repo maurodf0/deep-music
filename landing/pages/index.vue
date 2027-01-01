@@ -14,10 +14,12 @@ const heroHref = computed(() => (here.value === 'other' ? undefined : rel.value[
 const heroLabel = computed(() => (here.value === 'other' ? 'Scarica Deep' : `Scarica per ${NAMES[here.value]}`))
 
 const more: Feature[] = [
+  { icon: 'spotify', t: 'Porta qui la tua musica', tag: 'Nuovo', d: 'Playlist, preferiti, album e artisti da Spotify, tutti insieme, con un solo file.' },
+  { icon: 'downloaded', t: 'Scarico automatico', tag: 'Nuovo', d: 'Con il Wi-Fi Deep tiene pronti i brani che ami, anche per quando la rete non c’è.' },
+  { icon: 'sliders', t: 'Playlist con regole', tag: 'Nuovo', d: '«Mi piace che non ascolto da 3 mesi»: scegli la regola, al resto pensa Deep.' },
   { icon: 'sparkle', t: 'Playlist da una frase', d: 'Scrivi «rock tranquillo per studiare» e la playlist è pronta.' },
   { icon: 'stats', t: 'Statistiche vere', d: 'La tua settimana in musica e, a fine anno, Deep Rewind.' },
-  { icon: 'downloaded', t: 'Senza rete', d: 'Scarichi album e playlist e li ascolti ovunque.' },
-  { icon: 'cast', t: 'TV e auto', d: 'Chromecast e Android Auto, con copertina e comandi grandi.' },
+  { icon: 'cast', t: 'TV, auto e orologio', d: 'Chromecast, Android TV, Android Auto e Wear OS.' },
 ]
 useHead({ title: 'Deep Music · il lettore che si colora con la musica' })
 </script>
@@ -33,7 +35,7 @@ useHead({ title: 'Deep Music · il lettore che si colora con la musica' })
           <NuxtLink v-else class="btn btn--fill" to="/scarica"><AppIcon name="download" :size="22" />{{ heroLabel }}</NuxtLink>
           <NuxtLink class="btn btn--ghost" to="/funzioni">Cosa fa</NuxtLink>
         </div>
-        <p class="sub hero-note">Gratis · Android, Android TV, iPhone, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
+        <p class="sub hero-note">Gratis · Android, Android TV, Wear OS, iPhone, Windows e Mac<template v-if="rel.version"> · versione {{ rel.version }}</template></p>
       </div>
       <div class="hero-demo">
         <PhonePlayer :cover="cover" :index="index" />
@@ -47,6 +49,7 @@ useHead({ title: 'Deep Music · il lettore che si colora con la musica' })
 
     <SceneLyrics :cover="cover" />
     <SceneTogether :cover="cover" />
+    <SceneParty />
     <FeatureRows title="E molto altro." :items="more" />
     <div class="wrap all" data-reveal>
       <NuxtLink to="/funzioni" class="btn btn--tonal">Tutte le funzioni<AppIcon name="chevronRight" :size="20" /></NuxtLink>

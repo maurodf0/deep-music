@@ -9,6 +9,7 @@ useHead({ title: 'Scarica · Deep Music' })
 const REQ = [
   { k: 'Android', v: 'Android 8 o successivo. Funziona anche con Android Auto e Chromecast.' },
   { k: 'Android TV', v: 'Android TV o Google TV con Android 8 o successivo, anche a 32 bit.' },
+  { k: 'Wear OS', v: 'Orologio con Wear OS 3 o successivo, abbinato a un telefono Android con Deep.' },
   { k: 'Windows', v: 'Windows 10 o 11, a 64 bit.' },
   { k: 'Mac', v: 'Mac con chip Apple (M1 o successivo). I Mac con processore Intel non sono supportati.' },
   { k: 'iPhone', v: 'iOS 15 o successivo. Il file non è firmato: si installa con AltStore o Sideloadly (Apple ID gratuito, firma da rinnovare ogni 7 giorni) o con un tuo certificato.' },
@@ -26,9 +27,9 @@ const REQ = [
         <h2 class="display">Aggiornamenti automatici</h2>
         <p>Installi una volta sola. Quando esce una nuova versione Deep te lo dice all’apertura, con le novità e il pulsante «Aggiorna». Le correzioni più piccole arrivano anche senza reinstallare.</p>
         <NuxtLink v-if="last" to="/novita" class="latest">
-          <span class="sub">Ultima versione · {{ giorno(last.date) }}</span>
+          <span class="sub">Ultima versione<template v-if="last.date"> · {{ giorno(last.date) }}</template></span>
           <b class="display">{{ rel.version || last.version }}</b>
-          <span class="latest-l">{{ last.items[0]?.lead || last.items[0]?.rest }}</span>
+          <span class="latest-l"><template v-if="last.items[0]?.lead">{{ last.items[0].lead }}: </template>{{ last.items[0]?.rest }}</span>
           <span class="latest-go">Leggi le novità<AppIcon name="chevronRight" :size="18" /></span>
         </NuxtLink>
       </div>
@@ -66,6 +67,7 @@ const REQ = [
 .latest:hover { background: var(--md-surface-container-highest); border-radius: 20px; }
 .latest .sub { font-size: 13px; }
 .latest b { font-size: 34px; color: var(--md-primary); }
+.latest-l { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .latest-go, .link { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--md-primary); }
 .link { margin-top: 16px; text-decoration: none; }
 .req { display: grid; grid-template-columns: auto 1fr; gap: 14px 24px; margin: 0; }
